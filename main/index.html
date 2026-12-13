@@ -1335,7 +1335,7 @@ const CREATURES = {
     look:{ desat:.5, mul:'#a49594', mulA:.7, lift:'#261719', liftA:.22 },
     idleMotion:'uncanny',
     attack:{
-      type:'reach', label:'팔 뻗기', pose:'attack',
+      type:'reach', label:'팔 뻗기', pose:'attack', cues:[{t:0,sfx:'flesh'}],
       timeline:{ marks:[0,190,250,340,450,720], names:['준비','전환','타격','유지','복귀'] },
       impactAt:250, hitstop:100, shake:18, fx:'claw', fxAt:'victim', sfx:'claw', warp:true, dmg:[9,15], ghost:'ash',
       reachGap:70,                // 팔끝이 상대 몸 앞면에서 몇 px 앞에서 멈출지 (팔 길이 자동 맞춤 ON 일 때)
@@ -1703,7 +1703,7 @@ const SFX = {
       /* 6-N2 사진작가 전용(공식 5종 — 다른 귀환자·크리쳐·공용 UI에 재사용 금지). g=음량 o=시작 오프셋(앞 무음 제거) d=재생 지연 max/fade=재생 길이 상한·페이드(원본 mp3는 그대로, 비파괴) — 전부 시험값 */
       ph_shutter:{f:'sfx_camera_shutter',g:.8,o:.04,max:.45,fade:.1}, ph_eject:{f:'sfx_photo_eject',g:1.3,o:.06,d:.08,max:.6,fade:.12}, ph_reality:{f:'sfx_reality_damage',g:.5,o:.87,max:1.7,fade:.5},
       ph_moment:{f:'sfx_moment_capture',g:.6,o:.01}, ph_transfer:{f:'sfx_action_transfer',g:.55,o:.03,max:1.8,fade:1.0},
-      voices:{f:'sfx_scream',g:.45,max:4.2,fade:1.6}, wake_scream:{f:'sfx_scream_long_wake',g:1.3}, turn_start:{f:'sfx_turn_start',g:.7,max:3.4,fade:1.1}, turn_end:{f:'sfx_turn_end',g:.75,max:3.2,fade:1.2},
+      voices:{f:'sfx_scream',g:.45,max:4.2,fade:1.6}, wake_scream:{f:'sfx_scream_long_wake',g:1.3}, winner:{f:'sfx_winner',g:.8}, flesh:{f:'sfx_flesh_growing',g:.9}, turn_start:{f:'sfx_turn_start',g:.7,max:3.4,fade:1.1}, turn_end:{f:'sfx_turn_end',g:.75,max:3.2,fade:1.2},
       death_01:{f:'sfx_creature_death_01',g:.8,r:.75}, death_02:{f:'sfx_creature_death_02',g:.9,r:.75}, deep_growl:{f:'sfx_deep_growl',g:.9,r:.9},   /* 크리쳐 사망음 */
       death_agg_01:{f:'sfx_creature_death_01',g:.7,r:.75}, death_agg_02:{f:'sfx_creature_death_02',g:.6,r:.75}, death_agg_growl:{f:'sfx_deep_growl',g:.8,r:.9},   /* 집합체 사망: 3음 동시 합성(겹침 클리핑 방지로 음량 낮춤) */
       block:{f:'sfx_block',g:.85}, counter:{f:'sfx_counter',g:.85}, counterattack:{f:'sfx_counterattack',g:.85}, defense:{f:'sfx_defense',g:.8}, evasion:{f:'sfx_evasion',g:.8}, miss:{f:'sfx_miss',g:.7}, move:{f:'sfx_move',g:.7}, hurt:{f:'sfx_hurt_sound',g:.3,o:.27},
@@ -4463,7 +4463,7 @@ function earlyDeath(u){      /* C6 VIS-12/23: 피격 유지 구간에서 곧바�
   if(u.team==='R'){ u.deathDone=true;
     const a=u.actor, st_=DEATH_STYLE(), x0=a.x; a.hold=null; a.charged=false; a.mark=null; a.anim={kind:'die',t:0,style:st_,dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}; stepActor0(a); return; }
   u.deathDone=true;
-  const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
+  const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
   const a=u.actor, x0=a.x; a.hold=null; a.charged=false; a.mark=null; startCreatureDeath(u); a.anim.x0=x0; stepActor0(a);
 }
 window.__earlyDeath=earlyDeath;
@@ -4488,7 +4488,7 @@ async function settleDeaths(){
   if(!dead.length){ if(BT.posDirty){ BT.posDirty=false; await relayoutSlide(380); } return; }
   await settledAnim(...dead);
   dead.forEach(u=>{ if(u.deathDone) return;   /* 귀환자 사망음 — 완전 파쇄자는 완전 파쇄음 우선(시험: FR.deathMode 'priority'|'both') */
-    if(u.team==='C'){ const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
+    if(u.team==='C'){ const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
     u.deathDone=true; { const st_=u.team==='C'?'fade':DEATH_STYLE(); u.actor.anim={kind:'die',t:0,style:st_,dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'?()=>retDeathSnd(u):null};
       if(u.team==='C'&&u.actor.def.poses.death&&u.actor.def.poses.residue) startCreatureDeath(u); }   /* 크리쳐: 깨짐 없이 천천히 사라짐 */ u.actor.hold=null; u.actor.charged=false; u.actor.mark=null; });
   await aw(WT(()=>dead.every(u=>u.actor.gone)));
@@ -4622,7 +4622,7 @@ BT.commit=async function(sid,tid){
   /* C6 VIS-24: 완전 파쇄 전용 예고·확인창 제거 — 일반 능력과 같은 흐름으로 바로 실행(규칙·결과는 엔진 그대로) */
   return BT.choose(sid,tid);
 };
-async function runBattle(resume){
+async function runBattle(resume){ if(window.__s8hush) window.__s8hush();
   try{
     let need=resume?resume.await:null;
     await sleep(350);
@@ -5128,12 +5128,12 @@ RB.endSeq=async function(sm){
   const showPanel=async(black)=>{ tt.style.opacity='0'; await rbSleep(300); const b=done(); pn.innerHTML=RB.endUi(sm)+(b?`<button class="rbBtn rtPick" type="button">${b}</button>`:''); pn.classList.add('on'); pn.querySelector('.rbBtn').onclick=proceed; };
   if(win){
     document.getElementById('cv').classList.add('rbBlur'); vg.style.opacity='1'; await rbSleep(END_CFG.blurIn);   /* 전장·캐릭터만 강한 블러+비네트(HUD 는 이미 제거됨) */
-    tt.style.opacity='1'; await rbSleep(END_CFG.winTitle+320); if(sm.timeout||sm.failed) return;
+    SFX.play('winner'); tt.style.opacity='1'; await rbSleep(END_CFG.winTitle+320); if(sm.timeout||sm.failed) return;
     await showPanel(false);
   } else {
     // 패배: 전장의 채도·밝기가 천천히 가라앉는 동안 제목이 느리게 드러난다
     document.getElementById('cv').classList.add('rbFade'); vg.style.opacity='1'; await rbSleep(900);
-    tt.style.opacity='1'; await rbSleep(END_CFG.defTitle);
+    SFX.play('winner'); tt.style.opacity='1'; await rbSleep(END_CFG.defTitle);
     if(sm.timeout||sm.failed) return;
     if(over){ await proceed(); } else await showPanel(true);
   }
@@ -8531,7 +8531,7 @@ function sc05(party){
   return [
     F('bg','sc05'),F('show',[]),F('bgm','stop'),
     N('SC05-00.01','방송이 끊기자, 거리는 다시 조용해진다.\n지금 믿을 것은 \'지하주차장\'이라는 한마디뿐이다.'),
-    N('SC05-00.02','그곳을 찾아 걷던 중, 교차로 쪽에서 누군가의 고함이 들려온다.'),
+    F('sfx','steps'), N('SC05-00.02','그곳을 찾아 걷던 중, 교차로 쪽에서 누군가의 고함이 들려온다.'),
     D('SC05-01.02',SURV,'뭐라는 거야…… 너 사람 맞아?'),
     F('dlgoff'), F('wait',500), F('show',['B']),
     N('SC05-00.03','가까이 가 보니, 누군가 겁에 질린 남자를 붙들고 상태를 살피려 하고 있다.'),
@@ -8543,10 +8543,10 @@ function sc05(party){
     r('B02',B), r('A03',A), F('eyes',['A','B']), r('B03',B), r('A04',A),
     N('SC05-02.01','처음으로 말이 통하는 상대다.\n굳어 있던 어깨가 조금 풀린다.'),
     F('dlgoff'), F('wait',900),
-    N('SC05-02.02','그때, 길 건너에서 머뭇거리는 발소리가 들려온다.'),
+    F('sfx','steps'), N('SC05-02.02','그때, 길 건너에서 머뭇거리는 발소리가 들려온다.'),
     F('dlgoff'), F('wait',700), F('show',['B','A','C']), r('C01',C), r('B04',B), F('eyes',['C']), r('C02',C),
     D('SC05-03.07',SURV,'……괴물.'),
-    N('SC05-03.08','남자는 뒷걸음질치더니, 골목 안쪽으로 달아난다.'), r('C03',C),
+    F('sfx','away'), N('SC05-03.08','남자는 뒷걸음질치더니, 골목 안쪽으로 달아난다.'), r('C03',C),
     N('SC05-03.09','남겨진 세 사람 사이에 한동안 말이 없다.'), F('dlgoff'), F('wait',900),
     r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), N('SC05-04.01','골목 안쪽에서 비명이 들리고, 무언가 무겁게 쓰러진다.'), F('next','SC06')
   ];
@@ -8558,8 +8558,8 @@ function sc06pre(party){
   return [
     F('bg','sc06'),F('show',['B','A','C']),r('R01'),
     F('cg','injured'), D('SC06-01.04',SURV,'사, 살려…….'), D('SC06-01.05',SURV,'제발…… 살려 주세요…….'), r('R02'),
-    F('dlgoff'), F('cg','face1'), F('wait',550), F('sfx','faceless_voice'), F('punch'), F('wait',800), r('R03'), r('R04'),
-    F('dlgoff'), F('cg','face2'), F('wait',450), F('sfx','impact'), F('punch'), F('wait',700),
+    F('dlgoff'), F('cg','face1'), F('mcut'), F('wait',550), F('sfx','faceless_voice'), F('punch'), F('wait',800), r('R03'), r('R04'),
+    F('dlgoff'), F('cg','face2'), F('wait',450), F('sfx','faceless_voice'), F('sfx','impact'), F('punch'), F('wait',700),
     N('SC06-02.07','눈은 없다.\n그런데도 이쪽을 보고 있다는 확신이 든다.'),
     r('R05'), F('battle','start')
   ];
@@ -8582,7 +8582,7 @@ function sc06post(living){
     D('SC06-NL.03',SURV,'마누라는 어디 갔는지도 모르겠고…… 이제 겨우 목걸이 하나 찾았는데…….'),
     D('SC06-NL.04',SURV,'맨날 그거 붙들고 기도하더니…… x발, 뭐 하나 지켜 준 게 없잖아…….'),
     D('SC06-NL.05',SURV,'죽기 싫어…… x발…… 주차장에 우리 애 있는데…….'),
-    F('wait',700), F('cg','necklace'),
+    F('wait',700), F('cg','necklace'), F('wait',350), F('sfx','chain'),
     N('SC06-NL.07','남자의 목소리가 끊어진다.\n힘없이 풀린 손에서 작은 목걸이가 떨어진다.'),
     N('SC06-NL.08','떨어진 목걸이를 주워 든다.'),
     N('SC06-NL.09','왜 그것을 주웠는지는 스스로도 알 수 없다.'),
@@ -8617,9 +8617,11 @@ function sc07(living){
     D('SC07-04.07',GA,'제발 닥쳐! 대신 쓸 만한 물건 가져오면 먹을 것 정도는 줄게. 공짜로 얻어먹을 생각은 하지 말고. 한 번만 더 소리 내면 쏴 죽일 거야.'),
     D('SC07-04.09',GA,'저기로 주고받아. 그 이상 가까이 오면 가만 안 둔다.'), F('wait',400), r('R06'),
     // SC07-04A 아이와 목걸이
+    F('cg','candy'),
     N('SC07-04A.01','전달구 너머로 작은 손이 내밀어진다.'),
     D('SC07-04A.02',KID,'이거 드세요! 맛있는 거예요.'),
     N('SC07-04A.03','작은 손바닥 위에 사탕 하나가 놓여 있다.'),
+    F('cg',null),
     N('SC07-04A.04','사탕을 받아 들고, 골목에서 주웠던 목걸이를 건넨다.'),
     D('SC07-04A.05',KID,'어? 이거 엄마 건데?\n아빠는요?'),
     D('SC07-04A.06',GA,'야! 너 지금 뭐 하는 거야! 안으로 들어가!'),
@@ -8644,9 +8646,10 @@ function sc08pick(living){
 const OFFICE_NAR='이곳에 남아 있는 물자만으로는 오래 버틸 수 없다.';
 function sc08(living){
   const {br,sp}=sc08pick(living), r=sl=>ret('SC08',br,sl,sp[sl]), sh=F('show',living.map(id=>({id})));
-  const arrive=N('SC08-00.01','주차장을 뒤로하고 한참을 걷는다.\n불 꺼진 사무실 하나가 눈에 들어온다.');
-  if(br==='solo') return [ F('bg','sc08'),arrive,sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), F('dlgoff',1), F('next','END') ];
-  return [ F('bg','sc08'),arrive,sh,F('bgm','none'), r('R01'), F('wait',500), r('R02'), r('R03'), F('bgm','base_fade'),
+  const arrive=[F('sfx','steps'), N('SC08-00.01','주차장을 뒤로하고 한참을 걷는다.\n2층에 불이 켜진 빈 사무실이 눈에 들어온다.'),
+    N('SC08-00.02','1층 문은 열려 있고, 계단 위에서는 아무 소리도 들리지 않는다.'), F('dlgoff'), F('fadebg','sc08')];
+  if(br==='solo') return [ F('bg','sc08ext'),...arrive,sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), F('dlgoff',1), F('next','END') ];
+  return [ F('bg','sc08ext'),...arrive,sh,F('bgm','none'), r('R01'), F('wait',500), r('R02'), r('R03'), F('bgm','base_fade'),
     r('R04'), r('R05'), r('R06'), F('wait',900),
     N('SC08-03.02',OFFICE_NAR), r('R07'), r('R08'), r('R09'),
     r('R10'), F('dlgoff',1), F('next','END') ];
@@ -8690,9 +8693,9 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.S8
 const B=window.B7, C=B.core, X=B.ext, K=window.S8CORE, LINES=window.S8DATA.LINES;
 const {el,$}=C; const NAME=K.NAME_KO;
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
-const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png' };
-const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp' };
-const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_deep_growl',.55], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7] };
+const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png' };
+const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png' };
+const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55] };
 const S8=window.__S8={ active:false, muteBase:false, flags:{} };
 let root=null, steps=[], idx=0, winIdx=0, ph=null, waiting=false, tok=0, bcTimer=0, bgmRamp=0;
 const G=()=>C.G, story=()=>{ const g=G(); return g&&g.story||null; };
@@ -8804,9 +8807,9 @@ function mount(){
     st.appendChild(r); r.addEventListener('click',onClick); }
   root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
-function unmount(){ $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
+function unmount(){ ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
-function setBg(name,instant){ const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
+function setBg(name,instant){ ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
 /* ---- 표시 상태(스탠딩 구성): 스텝 열의 순수 함수. 이어하기 때는 처음부터 같은 규칙으로 재계산한다(저장 데이터 변경 없음) ---- */
 let view=null;
@@ -8867,6 +8870,14 @@ S8.state=()=>({slots:view?view.slots.slice():[],sp:view&&view.sp,cg:view&&view.c
 function banner(text,ms){ const b=q('.banner'); if(!b) return; b.textContent=text; b.classList.add('on'); setTimeout(()=>b&&b.classList.remove('on'),ms||2400); }
 function capOff(){ clearTimeout(bcTimer); if(bcNext) bcNext(); const c=q('.s8bc'); if(c) c.classList.remove('show','cut'); }
 let bcNext=null;
+window.__s8hush=()=>{ ambSet(0); cutStop(1200); };
+const AMB={ sc05:.2, sc06:.2, sc07:.06, sc08ext:.22, sc08:.05 };
+let ambA=null, ambT=0, cutA=null;
+function fadeTo(a,v,ms,done){ const v0=a.volume, t0=performance.now(); const h=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); a.volume=Math.max(0,Math.min(1,v0+(v-v0)*k)); if(k>=1){ clearInterval(h); if(done) done(); } },50); return h; }
+function ambSet(v){ try{ if(!ambA){ if(!v) return; ambA=new Audio('assets/sound/amb_heavy_rain.mp3'); ambA.loop=true; ambA.volume=0; } clearInterval(ambT); if(v&&ambA.paused) ambA.play().catch(()=>{}); ambT=fadeTo(ambA,v,1200,()=>{ if(!v) ambA.pause(); }); S8.amb=v; }catch(e){} }
+addEventListener('pointerdown',()=>{ if(ambA&&ambA.paused&&S8.amb) ambA.play().catch(()=>{}); },true);
+function cutStart(){ cutStop(0); cutA=playSfx('cutscene'); if(cutA) cutA.loop=true; S8.cut=true; }
+function cutStop(ms){ const a=cutA; cutA=null; S8.cut=false; if(!a) return; if(!ms){ a.pause(); return; } fadeTo(a,0,ms,()=>a.pause()); }
 async function capBcast(){
   const c=q('.s8bc'); if(!c) return; const my=tok, t=c.querySelector('.bt'); dlgOff();
   const d=q('.pdlg'); if(d) d.classList.remove('on');
@@ -8913,6 +8924,8 @@ async function doFx(s,instant){
   else if(op==='sfx'){ if(!instant) playSfx(v); }
   else if(op==='cap'){ if(!instant) await capBcast(); }
   else if(op==='punch'){ if(!instant) punch(); }
+  else if(op==='mcut'){ if(!instant) cutStart(); }
+  else if(op==='fadebg'){ if(instant) setBg(v,true); else await veil(600,300,700,()=>setBg(v,true)); }
   else if(op==='wait'){ if(!instant) await sleep(S8.fast?10:v); }
   else if(op==='battle'||op==='next'){ /* 흐름 제어는 advance() 가 처리 */ }
 }
@@ -8978,7 +8991,7 @@ function runBattle(bt){ S8.inBattle=true; if(window.__RB) window.__RB.start(bt);
 function securedCard(){
   const o=document.createElement('div'); o.id='s8win';
   o.innerHTML='<div class="vg"></div><div class="tt"><div class="ln"><i></i><b>임시 거점 확보</b><i></i></div><small>SHELTER SECURED</small></div>';
-  document.body.appendChild(o); void o.offsetWidth; o.classList.add('on'); veiling=true; playSfx('lock'); return o;
+  document.body.appendChild(o); void o.offsetWidth; o.classList.add('on'); veiling=true; playSfx('winner'); return o;
 }
 async function finish(){
   const my=tok; dlgOff(); const r=C.act('proEnd'); if(r.ok===false) return holdLast();
