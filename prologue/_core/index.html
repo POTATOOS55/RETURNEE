@@ -912,9 +912,20 @@ function renderText(text,n){
   const b=document.createElement('span'); b.className='hid'; b.textContent=text.slice(n);
   dlgText.append(a,b);
 }
+/* 타이핑 소리 (파일 없이 WebAudio 로 생성, 본편과 동일) */
+let tickCtx=null, tickBuf=null;
+function typeTick(){
+  try{
+    if(!tickCtx){ tickCtx=new (window.AudioContext||window.webkitAudioContext)(); const n=Math.floor(tickCtx.sampleRate*.018); tickBuf=tickCtx.createBuffer(1,n,tickCtx.sampleRate); const a=tickBuf.getChannelData(0); for(let i=0;i<n;i++) a[i]=(Math.random()*2-1)*Math.pow(1-i/n,6); }
+    if(tickCtx.state==='suspended') tickCtx.resume();
+    const src=tickCtx.createBufferSource(), f=tickCtx.createBiquadFilter(), g=tickCtx.createGain();
+    src.buffer=tickBuf; src.playbackRate.value=.9+Math.random()*.2; f.type='bandpass'; f.frequency.value=2100; f.Q.value=.8; g.gain.value=.22;
+    src.connect(f); f.connect(g); g.connect(tickCtx.destination); src.start();
+  }catch(e){}
+}
 async function typeText(text){
   typing=true; skipType=false; nextMark.classList.remove('on');
-  for (let i=0;i<=text.length;i++){ renderText(text,i); if (i===text.length||skipType) break; await sleep(TYPE_MS); }
+  for (let i=0;i<=text.length;i++){ renderText(text,i); if (i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if (i===text.length||skipType) break; await sleep(TYPE_MS); }
   renderText(text,1e6); typing=false; nextMark.classList.add('on');
 }
 function advance(){

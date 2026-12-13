@@ -8532,15 +8532,23 @@ function sc05(party){
     F('bg','sc05'),F('show',[]),F('bgm','stop'),
     N('SC05-00.01','방송이 끊기자, 거리는 다시 조용해진다.\n지금 믿을 것은 \'지하주차장\'이라는 한마디뿐이다.'),
     N('SC05-00.02','그곳을 찾아 걷던 중, 교차로 쪽에서 누군가의 고함이 들려온다.'),
-    F('show',['B']),
-    D('SC05-01.02',SURV,'뭐라는 거야…… 너 사람 맞아?'), r('B01',B),
+    D('SC05-01.02',SURV,'뭐라는 거야…… 너 사람 맞아?'),
+    F('dlgoff'), F('wait',500), F('show',['B']),
+    N('SC05-00.03','가까이 가 보니, 누군가 겁에 질린 남자를 붙들고 상태를 살피려 하고 있다.'),
+    r('B01',B),
+    N('SC05-00.04','두 사람 사이로 다가서자, 남자가 이쪽을 돌아본다.'),
     F('show',['B','A']),
     D('SC05-01.06',SURV,'저기요! 이 새끼 좀 어떻게 해 봐요! 사람 말은 못 알아듣고 이상한 소리만 내잖아요!'), r('A02',A),
     D('SC05-01.09',SURV,'……너도?'),
     r('B02',B), r('A03',A), F('eyes',['A','B']), r('B03',B), r('A04',A),
-    F('show',['B','A','C']), r('C01',C), r('B04',B), F('eyes',['C']), r('C02',C),
-    D('SC05-03.07',SURV,'……괴물.'), r('C03',C),
-    r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), N('SC05-04.01','골목 안쪽에서 무언가 무겁게 쓰러진다.'), F('next','SC06')
+    N('SC05-02.01','처음으로 말이 통하는 상대다.\n굳어 있던 어깨가 조금 풀린다.'),
+    F('dlgoff'), F('wait',900),
+    N('SC05-02.02','그때, 길 건너에서 머뭇거리는 발소리가 들려온다.'),
+    F('dlgoff'), F('wait',700), F('show',['B','A','C']), r('C01',C), r('B04',B), F('eyes',['C']), r('C02',C),
+    D('SC05-03.07',SURV,'……괴물.'),
+    N('SC05-03.08','남자는 뒷걸음질치더니, 골목 안쪽으로 달아난다.'), r('C03',C),
+    N('SC05-03.09','남겨진 세 사람 사이에 한동안 말이 없다.'), F('dlgoff'), F('wait',900),
+    r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), N('SC05-04.01','골목 안쪽에서 비명이 들리고, 무언가 무겁게 쓰러진다.'), F('next','SC06')
   ];
 }
 /* SC06 전투 이전 — 전원(3인) 생존 상태. */
@@ -8548,10 +8556,10 @@ function sc06pre(party){
   const pk=sl=>{ const d=PRE_PRIO[sl]; return firstPreferred(d.p,party)||party[d.fb]; };
   const r=sl=>ret('SC06','pre',sl,pk(sl));
   return [
-    F('bg','sc06'),F('show',['B','A','C']),F('sfx','scream_cut'), r('R01'),
+    F('bg','sc06'),F('show',['B','A','C']),r('R01'),
     F('cg','injured'), D('SC06-01.04',SURV,'사, 살려…….'), D('SC06-01.05',SURV,'제발…… 살려 주세요…….'), r('R02'),
-    F('cg','face1'),F('sfx','faceless_voice'), r('R03'), F('sfx','impact'), r('R04'),
-    F('cg','face2'),
+    F('dlgoff'), F('cg','face1'), F('wait',550), F('sfx','faceless_voice'), F('punch'), F('wait',800), r('R03'), r('R04'),
+    F('dlgoff'), F('cg','face2'), F('wait',450), F('sfx','impact'), F('punch'), F('wait',700),
     N('SC06-02.07','눈은 없다.\n그런데도 이쪽을 보고 있다는 확신이 든다.'),
     r('R05'), F('battle','start')
   ];
@@ -8788,11 +8796,11 @@ const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) for
 #b8sel .cf{display:flex;gap:14px;align-items:center;font-size:14px}
 #b8sel select{background:#1a1613;color:#e0d4b8;border:1px solid #6a5a48;padding:4px 8px;font:inherit}
 #b8sel .nt{font-size:12px;color:#9a8e76;max-width:760px;text-align:center;line-height:1.6}`;
-(function(){ const s=document.createElement('style'); s.id='story8-css'; s.textContent=css+'\n/* 이야기 장면 동안 거점·탐사 UI(파쇄도 카드·말풍선 등)는 그리지 않는다 */\n#b7stage.s8on>#b7top,#b7stage.s8on>#b7bot,#b7stage.s8on>#b7map,#b7stage.s8on>#b7ex,#b7stage.s8on>#b7tip,#b7stage.s8on>#b7toast,#b7stage.s8on>#b7msg{visibility:hidden!important}\n#b7stage.s8on>#b7bot *,#b7stage.s8on>#b7top *{visibility:hidden!important}'; document.head.appendChild(s); })();
+(function(){ const s=document.createElement('style'); s.id='story8-css'; s.textContent=css+'\n#s8win{position:fixed;inset:0;z-index:70;cursor:default;font-family:var(--rt-title,serif);font-weight:700}\n#s8win .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,.5) 20%,rgba(4,3,4,.94) 100%);opacity:0;transition:opacity .9s}\n#s8win .tt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;padding:34px 0 28px;background:linear-gradient(180deg,transparent,rgba(5,4,5,.86) 28%,rgba(5,4,5,.86) 72%,transparent);opacity:0;transition:opacity 1s .35s,letter-spacing 1.8s .35s;letter-spacing:.12em}\n#s8win.on .vg,#s8win.on .tt{opacity:1}\n#s8win.on .tt{letter-spacing:0}\n#s8win .ln{display:flex;align-items:center;justify-content:center;gap:22px}\n#s8win b{font-size:clamp(30px,5.6vw,54px);line-height:1.2;letter-spacing:.06em;color:#cbc9c7;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.95)}\n#s8win i{position:relative;width:min(190px,17vw);height:1px;background:linear-gradient(90deg,transparent,#8d8884 30%,#8d8884 46%,rgba(141,136,132,.35) 49%,#8d8884 52%,#8d8884)}\n#s8win i:last-child{transform:scaleX(-1)}\n#s8win i::after{content:\"\";position:absolute;right:-3px;top:-2.5px;width:6px;height:6px;background:#8d8884;transform:rotate(45deg)}\n#s8win small{font:500 15px/1 var(--rt-serif,serif);letter-spacing:.22em;text-indent:.22em;color:var(--rt-sub,#8d8884)}\n.s8bc{position:absolute;left:50%;bottom:79px;width:787px;transform:translateX(-50%);box-sizing:border-box;padding:13px 23px 13px 47px;background:rgba(6,10,11,.74);border-left:2px solid #5f7378;opacity:0;visibility:hidden;font-family:system-ui,\"Malgun Gothic\",\"Apple SD Gothic Neo\",sans-serif;font-size:19.3px;line-height:1.5;letter-spacing:.3px;color:#b9c5c6;text-shadow:0 0 6px rgba(140,170,175,.25);transition:opacity .6s ease,visibility 0s linear .6s;z-index:25;pointer-events:none}\n.s8bc.show{opacity:1;visibility:visible;transition:opacity .6s ease,visibility 0s;animation:s8rflick 2.6s steps(1,end) infinite}\n.s8bc.cut{animation:s8cut .45s steps(1,end) forwards}\n.s8bc::after{content:\"\";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 4px)}\n.s8bc .sg{position:absolute;left:17px;top:50%;width:19px;height:17px;transform:translateY(-50%);display:flex;align-items:flex-end;gap:3px}\n.s8bc .sg i{display:block;width:3px;background:#7f969b;animation:s8sig 1.3s ease-in-out infinite}\n.s8bc .sg i:nth-child(1){height:5px;animation-delay:-.2s}.s8bc .sg i:nth-child(2){height:11px;animation-delay:-.6s}.s8bc .sg i:nth-child(3){height:16px;animation-delay:-1s}\n@keyframes s8sig{0%,100%{opacity:.9}50%{opacity:.35}}\n@keyframes s8rflick{0%{opacity:1}41%{opacity:.82}42%{opacity:1}77%{opacity:.9}78%{opacity:1}}\n@keyframes s8cut{0%{opacity:1}18%{opacity:.25}32%{opacity:.9}52%{opacity:.15}70%{opacity:.6}100%{opacity:0}}\n/* 이야기 장면 동안 거점·탐사 UI(파쇄도 카드·말풍선 등)는 그리지 않는다 */\n#b7stage.s8on>#b7top,#b7stage.s8on>#b7bot,#b7stage.s8on>#b7map,#b7stage.s8on>#b7ex,#b7stage.s8on>#b7tip,#b7stage.s8on>#b7toast,#b7stage.s8on>#b7msg{visibility:hidden!important}\n#b7stage.s8on>#b7bot *,#b7stage.s8on>#b7top *{visibility:hidden!important}'; document.head.appendChild(s); })();
 
 function mount(){
   const st=$('#b7stage'); let r=$('#b8',st);
-  if(!r){ r=el('div'); r.id='b8'; r.innerHTML=`<div class="bg"></div><div class="cg"></div><div class="vig"></div><div class="st"><div class="cl"></div><div class="ui"><div class="pdlg"><div class="ptop"></div><div class="tick tl"></div><div class="tick br"></div><div class="pnp"></div><div class="ptx"></div><div class="pnx"></div></div></div></div><div class="cap"></div><div class="fl"></div><div class="banner"></div>`;
+  if(!r){ r=el('div'); r.id='b8'; r.innerHTML=`<div class="bg"></div><div class="cg"></div><div class="vig"></div><div class="st"><div class="cl"></div><div class="ui"><div class="pdlg"><div class="ptop"></div><div class="tick tl"></div><div class="tick br"></div><div class="pnp"></div><div class="ptx"></div><div class="pnx"></div></div></div></div><div class="cap"></div><div class="s8bc"><div class="sg"><i></i><i></i><i></i></div><div class="bt"></div></div><div class="fl"></div><div class="banner"></div>`;
     st.appendChild(r); r.addEventListener('click',onClick); }
   root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
@@ -8842,7 +8850,7 @@ async function typeText(text,instant){
   const t=++typeTok, nx=q('.pnx'); if(nx) nx.classList.remove('on');
   if(instant||S8.fast){ typing=false; renderText(text,1e6); if(nx) nx.classList.add('on'); return; }
   typing=true; skipType=false;
-  for(let i=0;i<=text.length;i++){ if(t!==typeTok||!root) return; renderText(text,i); if(i===text.length||skipType) break; await sleep(TYPE_MS); }
+  for(let i=0;i<=text.length;i++){ if(t!==typeTok||!root) return; renderText(text,i); if(i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if(i===text.length||skipType) break; await sleep(TYPE_MS); }
   if(t!==typeTok||!root) return; renderText(text,1e6); typing=false; const nx2=q('.pnx'); if(nx2) nx2.classList.add('on');
 }
 function showWin(s,instant){
@@ -8857,9 +8865,36 @@ function showWin(s,instant){
 S8.log=[];
 S8.state=()=>({slots:view?view.slots.slice():[],sp:view&&view.sp,cg:view&&view.cg,typing,ph});
 function banner(text,ms){ const b=q('.banner'); if(!b) return; b.textContent=text; b.classList.add('on'); setTimeout(()=>b&&b.classList.remove('on'),ms||2400); }
-function capOff(){ clearTimeout(bcTimer); const c=q('.cap'); if(c) c.classList.remove('on'); }
-function capBcast(){ const c=q('.cap'); if(!c) return; clearTimeout(bcTimer); let n=0; const my=tok;
-  const step=()=>{ if(my!==tok||!root) return; if(n>=3){ c.classList.remove('on'); return; } c.textContent=K.BCAST[n++]; c.classList.add('on'); bcTimer=setTimeout(step,2300); }; step(); }
+function capOff(){ clearTimeout(bcTimer); if(bcNext) bcNext(); const c=q('.s8bc'); if(c) c.classList.remove('show','cut'); }
+let bcNext=null;
+async function capBcast(){
+  const c=q('.s8bc'); if(!c) return; const my=tok, t=c.querySelector('.bt'); dlgOff();
+  const d=q('.pdlg'); if(d) d.classList.remove('on');
+  const radio=playSfx('radio'); if(radio) radio.loop=true;
+  const hold=[2600,3000,1700];
+  for(let n=0;n<K.BCAST.length;n++){
+    if(my!==tok||!root) break;
+    t.textContent='“'+K.BCAST[n]+'”'; c.classList.remove('cut'); void c.offsetWidth; c.classList.add('show');
+    await new Promise(res=>{ const h=setTimeout(res,S8.fast?10:600+hold[n]); bcNext=()=>{ clearTimeout(h); res(); }; }); bcNext=null;
+    if(n===K.BCAST.length-1){ c.classList.add('cut'); await sleep(S8.fast?10:450); c.classList.remove('show','cut'); }
+    else { c.classList.remove('show'); await sleep(S8.fast?10:600); }
+  }
+  bcNext=null; c.classList.remove('show','cut');
+  if(radio){ const v0=radio.volume; for(let k=9;k>=0;k--){ radio.volume=v0*k/10; await sleep(S8.fast?1:60); } radio.pause(); }
+}
+/* ---- 타이핑 소리 (파일 없이 WebAudio 로 생성) ---- */
+let tickCtx=null, tickBuf=null;
+function typeTick(){
+  try{
+    if(!tickCtx){ tickCtx=new (window.AudioContext||window.webkitAudioContext)(); const n=Math.floor(tickCtx.sampleRate*.018); tickBuf=tickCtx.createBuffer(1,n,tickCtx.sampleRate); const a=tickBuf.getChannelData(0); for(let i=0;i<n;i++) a[i]=(Math.random()*2-1)*Math.pow(1-i/n,6); }
+    if(tickCtx.state==='suspended') tickCtx.resume();
+    const src=tickCtx.createBufferSource(), f=tickCtx.createBiquadFilter(), g=tickCtx.createGain();
+    src.buffer=tickBuf; src.playbackRate.value=.9+Math.random()*.2; f.type='bandpass'; f.frequency.value=2100; f.Q.value=.8; g.gain.value=.22;
+    src.connect(f); f.connect(g); g.connect(tickCtx.destination); src.start(); S8.ticks=(S8.ticks||0)+1;
+  }catch(e){}
+}
+/* 무안자 클로즈업: 그림이 다 나타난 순간에 살짝 다가오며 소리 */
+function punch(){ const c=q('.cg:not(.cgold)'); if(c&&c.animate) c.animate([{transform:'scale(1)'},{transform:'scale(1.07)',offset:.12},{transform:'scale(1.035)'}],{duration:900,easing:'ease-out'}); }
 function playSfx(k){ if(k==='fall'){ const a=playSfx('thud'); let done=false; const next=()=>{ if(!done){ done=true; playSfx('heavy_fall'); } }; if(a) a.addEventListener('ended',next); setTimeout(next,2100); return; } const d=SFXF[k]; if(!d) return; try{ const a=new Audio('assets/sound/'+d[0]+'.mp3'); a.volume=d[1]; a.play().catch(()=>{}); return a; }catch(e){} }
 function baseBgm(instant){
   S8.muteBase=false; B.bgmPlay(); const a=B.bgm; if(!a) return; clearInterval(bgmRamp);
@@ -8876,7 +8911,8 @@ async function doFx(s,instant){
   else if(op==='eyes'){ if(!instant) resolveShow(v).forEach(k=>{ const c=actor(k); if(c){ c.classList.add('eyeflash'); setTimeout(()=>c.classList.remove('eyeflash'),1500); } }); }
   else if(op==='bgm'){ if(v==='base_fade') baseBgm(instant); else if(v==='stop'||v==='none'){ S8.muteBase=true; } }
   else if(op==='sfx'){ if(!instant) playSfx(v); }
-  else if(op==='cap'){ if(!instant){ capBcast(); playSfx('radio'); } }
+  else if(op==='cap'){ if(!instant) await capBcast(); }
+  else if(op==='punch'){ if(!instant) punch(); }
   else if(op==='wait'){ if(!instant) await sleep(S8.fast?10:v); }
   else if(op==='battle'||op==='next'){ /* 흐름 제어는 advance() 가 처리 */ }
 }
@@ -8919,6 +8955,7 @@ async function advance(my,resumed){
 }
 async function onClick(e){
   if(veiling) return;
+  if(bcNext){ bcNext(); return; }
   if(typing){ skipType=true; return; }                                  // 타이핑 중 클릭/연타: 즉시 표시만(다음 대사로 넘어가지 않음)
   if(!waiting) return; if(!C.saveOK){ saveWarn(true); return; }     // 저장 실패 상태에서는 진행 불가
   if(story()&&G().over) return;
@@ -8938,10 +8975,15 @@ async function startBattle(){
   const fl=q('.fl'); fl.classList.add('on'); await sleep(S8.fast?10:600); runBattle(r.battle);
 }
 function runBattle(bt){ S8.inBattle=true; if(window.__RB) window.__RB.start(bt); }   /* 전투 화면 동안 오버레이는 #b7root 와 함께 숨겨진다(body.b7on 해제) — DOM 유지 */
+function securedCard(){
+  const o=document.createElement('div'); o.id='s8win';
+  o.innerHTML='<div class="vg"></div><div class="tt"><div class="ln"><i></i><b>임시 거점 확보</b><i></i></div><small>SHELTER SECURED</small></div>';
+  document.body.appendChild(o); void o.offsetWidth; o.classList.add('on'); veiling=true; playSfx('lock'); return o;
+}
 async function finish(){
   const my=tok; dlgOff(); const r=C.act('proEnd'); if(r.ok===false) return holdLast();
-  baseBgm(false); banner('임시 거점 확보',2600); await sleep(S8.fast?10:2400); if(my!==tok) return;
-  await veil(600,400,800,()=>{ S8.muteBase=false; unmount(); C.renderAll(); S8.done=true; });
+  baseBgm(false); capOff(); const w=securedCard(); await sleep(S8.fast?10:3600); if(my!==tok){ w.remove(); veiling=false; return; }
+  await veil(600,400,800,()=>{ w.remove(); S8.muteBase=false; unmount(); C.renderAll(); S8.done=true; });
 }
 
 /* ---- 전투 결과 연결: 프롤로그 전투는 원정 결과 처리(ACT.expBattleResult)를 호출하지 않는다 ---- */
