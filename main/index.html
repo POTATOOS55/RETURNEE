@@ -5439,7 +5439,6 @@ BT.drawHud=function(){                    // 개체 연동 UI + 화면 고정 UI
     const f_=hudFade(u,bx,top,cw_,HPB(ally?'hp_ally':'hp_enemy',cw_)); al*=f_;
     const bar=drawHpBar(u,bx,top,al,ally?undefined:cw_);
     names.push([ally?vScr((typeof dispName==="function"?dispName(u):u.name),u.uid.length+(u.uid.charCodeAt(u.uid.length-1)||0)):(typeof dispName==="function"?dispName(u):u.name),bar.left+4,top-7,ally?'#cfd6cf':'#d8c0bc',al,ally&&shStage(u.shatter)>0?{t:vScr(` · ${SH.NAMES[shStage(u.shatter)]} ${Math.round(u.shatter)}%`,(u.uid.charCodeAt(u.uid.length-1)||0)+3),c:SH.COL[shStage(u.shatter)]}:null]);
-    { const P=rtPulse(); if(P&&P.u===u) (window.__rtOverQ=window.__rtOverQ||[]).push([P,bar.left,top-34]); }
     const ic=unitIcons(u); let ix=bar.right+UI_CFG.hp.iconGap+UI_CFG.hp.iconSize/2;
     ic.forEach(([k,a_,tip])=>{ iconBy(k,ix,top+bar.h/2,UI_CFG.hp.iconSize,al*a_,tip); ix+=UI_CFG.hp.iconSize+UI_CFG.hp.iconGap; });
     ctx.globalAlpha=f_*cf_; let cx_=bar.left; const cy_=top+bar.h+16;
@@ -5783,13 +5782,10 @@ function drawTopBar(){
 const RT_MS=2000;
 function rtPulse(){ const p=window.__rtPulse; if(!p) return null; const k=Date.now()-p.t; if(k>=RT_MS) return null; const u=unitOf(p.uid); if(!u||u.dead) return null;
   const up=Math.min(1,k/600), v=p.from+(p.to-p.from)*(1-(1-up)*(1-up)); return {u,v,al:Math.min(1,k/120,(RT_MS-k)/300),beat:.5+.5*Math.sin(k*.016)}; }
-function rtGauge(x,y,w,h,P){ ctx.fillStyle='rgba(12,8,14,.9)'; ctx.fillRect(x,y,w,h); ctx.fillStyle='#b595ff'; ctx.shadowColor='#b595ff'; ctx.shadowBlur=10+10*P.beat; ctx.fillRect(x,y,w*clamp(P.v/100,0,1),h); ctx.shadowBlur=0; ctx.strokeStyle='rgba(225,210,255,.8)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w-1,h-1); }
+function rtGauge(x,y,w,h,P){ ctx.fillStyle='rgba(16,7,8,.9)'; ctx.fillRect(x,y,w,h); ctx.fillStyle='#d0453c'; ctx.shadowColor='#ff4a3d'; ctx.shadowBlur=10+10*P.beat; ctx.fillRect(x,y,w*clamp(P.v/100,0,1),h); ctx.shadowBlur=0; ctx.strokeStyle='rgba(255,205,195,.8)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w-1,h-1); }
 function rtHudRow(P){ const {lx,py}=HUDX, x=lx+INF.shL[0], y=py+INF.shL[1], w=INF.shR[0]+INF.shR[2]-INF.shL[0], h=INF.shL[3];
-  ctx.save(); ctx.globalAlpha=P.al; ctx.strokeStyle='#d8c6ff'; ctx.lineWidth=2+P.beat; ctx.shadowColor='#a878ff'; ctx.shadowBlur=14+14*P.beat; ctx.strokeRect(x-2,y-2,w+4,h+4); ctx.shadowBlur=0;
-  ctx.fillStyle='rgba(150,110,235,'+(.14+.12*P.beat)+')'; ctx.fillRect(x,y,w,h); rtGauge(x+2,y+h-4,w-4,3,P); ctx.restore(); }
-function rtOver(P,x,y){ const stg=shStage(P.u.shatter);
-  ctx.save(); ctx.globalAlpha=P.al; ctx.fillStyle='rgba(14,9,18,.92)'; ctx.fillRect(x-6,y-30,196,40); ctx.strokeStyle='rgba(181,149,255,.9)'; ctx.shadowColor='#a878ff'; ctx.shadowBlur=10+12*P.beat; ctx.strokeRect(x-5.5,y-29.5,195,39); ctx.shadowBlur=0;
-  HTc('파쇄도',x+2,y-12,15,'#cbbdea','left',2); HTc(Math.round(P.v)+'% · '+SH.NAMES[stg],x+182,y-12,17,'#f1eaff','right',3); rtGauge(x+2,y-4,180,7,P); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha=P.al; ctx.strokeStyle='#ff8a7a'; ctx.lineWidth=2+P.beat; ctx.shadowColor='#e0261c'; ctx.shadowBlur=14+14*P.beat; ctx.strokeRect(x-2,y-2,w+4,h+4); ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(190,40,34,'+(.14+.12*P.beat)+')'; ctx.fillRect(x,y,w,h); rtGauge(x+2,y+h-4,w-4,3,P); ctx.restore(); }
 function drawFixedHud(){
   let me=unitOf(BT.cur); if(me&&me.team==='R') UIS.lastRet=me.uid;
   const mine=me&&me.team==='R'&&!me.dead, shown=mine?me:unitOf(UIS.lastRet);
@@ -5804,7 +5800,6 @@ function drawFixedHud(){
     // 기술 설명 / 사용 불가 사유 (기존 위치·규칙 유지: 무대 상단 좌측 설명 상자)
     const info=hk?(()=>{ const w=reasonFor(shown,hk); return w?`${SKILLS[hk].name} — 사용 불가: ${w}`:`${SKILLS[hk].name} — ${SKILLS[hk].desc}`; })():(BT.menu.skill&&BT.phase==='input'?`${SKILLS[BT.menu.skill].name} — 대상을 선택하세요 (ESC·우클릭·빈 곳 클릭: 취소)`:null);
     if(info) drawSkillInfo(info,hk);
-    (window.__rtOverQ||[]).splice(0).forEach(a=>rtOver(...a));
   } else { drawPanel9(HUDX.cx,HUDX.py,HUDX.cw,HUDX.ph); hudRight(); }
 }
 function drawSkillInfo(info,hoverK){
