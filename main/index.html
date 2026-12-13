@@ -8463,8 +8463,9 @@ window.S8DATA={LINES:{
 "SC08|solo|S03|사진작가": "필요한 물건은 식량과 식수. 적어 두고…….",
 "SC08|solo|S04|사진작가": "여기가 돌아올 곳이야. 잊어버리면 안 돼."
 }};
-/* SC05 수정 (2026-12-13 사용자 승인): 동행 수락 대사 B05 추가, C02 변경 */
+/* SC05 수정 (2026-12-13 사용자 승인): 동행 수락 대사 B05 추가, C02 변경 · SC07 경찰관 R08 변경 */
 Object.assign(window.S8DATA.LINES,{
+"SC07|R08|R08|경찰관": "사람입니다. 저는 경찰관입니다.",
 "SC05|B|B05|경찰관": "그러시죠. 떨어지지 마십시오.",
 "SC05|B|B05|응급구조사": "당연하지! 같이 가!",
 "SC05|B|B05|여학생": "……마음대로 해. 뒤처지지만 말고.",
@@ -8539,7 +8540,7 @@ function sc05(party){
     r('B02',B), r('A03',A), F('eyes',['A','B']), r('B03',B), r('A04',A),
     F('show',['B','A','C']), r('C01',C), r('B04',B), F('eyes',['C']), r('C02',C),
     D('SC05-03.07',SURV,'……괴물.'), r('C03',C),
-    r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), F('next','SC06')
+    r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), N('SC05-04.01','골목 안쪽에서 무언가 무겁게 쓰러진다.'), F('next','SC06')
   ];
 }
 /* SC06 전투 이전 — 전원(3인) 생존 상태. */
@@ -8576,7 +8577,7 @@ function sc06post(living){
     F('wait',700), F('cg','necklace'),
     N('SC06-NL.07','남자의 목소리가 끊어진다.\n힘없이 풀린 손에서 작은 목걸이가 떨어진다.'),
     N('SC06-NL.08','떨어진 목걸이를 주워 든다.'),
-    N('SC06-NL.09','무엇이 그 손을 움직이게 했는지는 알 수 없다.'),
+    N('SC06-NL.09','왜 그것을 주웠는지는 스스로도 알 수 없다.'),
     F('cg',null)
   ];
   const p33=n===3?[r('P33',postC)]:[];
@@ -8635,8 +8636,9 @@ function sc08pick(living){
 const OFFICE_NAR='이곳에 남아 있는 물자만으로는 오래 버틸 수 없다.';
 function sc08(living){
   const {br,sp}=sc08pick(living), r=sl=>ret('SC08',br,sl,sp[sl]), sh=F('show',living.map(id=>({id})));
-  if(br==='solo') return [ F('bg','sc08'),sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), F('dlgoff',1), F('next','END') ];
-  return [ F('bg','sc08'),sh,F('bgm','none'), r('R01'), F('wait',500), r('R02'), r('R03'), F('bgm','base_fade'),
+  const arrive=N('SC08-00.01','주차장을 뒤로하고 한참을 걷는다.\n불 꺼진 사무실 하나가 눈에 들어온다.');
+  if(br==='solo') return [ F('bg','sc08'),arrive,sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), F('dlgoff',1), F('next','END') ];
+  return [ F('bg','sc08'),arrive,sh,F('bgm','none'), r('R01'), F('wait',500), r('R02'), r('R03'), F('bgm','base_fade'),
     r('R04'), r('R05'), r('R06'), F('wait',900),
     N('SC08-03.02',OFFICE_NAR), r('R07'), r('R08'), r('R09'),
     r('R10'), F('dlgoff',1), F('next','END') ];
