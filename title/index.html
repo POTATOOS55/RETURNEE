@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETURNEE 0% — 타이틀 화면</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+  :root{ --bg:#050505; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:100%; height:100%; background:#000; overflow:hidden; }
+  body{ -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+
+  #stage{ position:fixed; inset:0; background:var(--bg); overflow:hidden; transition:opacity .9s ease; }
+  /* 성능: 암전은 stage 전체 투명도(대형 레이어 통째 합성)가 아니라 검은 막을 덮는 방식으로 — 보이는 결과는 동일 */
+  #stage::after{ content:''; position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:50; transition:opacity .9s ease; }
+  #stage.leaving::after{ opacity:1; }
+  #stage.busy #glow, #stage.busy #start, #stage.busy #alert, #stage.busy #emblem{ animation-play-state:paused !important; }   /* 시작 연출 중 불필요한 상시 효과 정지 */
+
+  /* --- 붉은 기운 (눈 뒤) --- */
+  #glow{ position:absolute; left:50%; top:36%; width:min(120vw,1400px); height:min(90vh,900px);
+    transform:translate(-50%,-50%);
+    background:radial-gradient(ellipse at center, rgba(130,14,12,.30) 0%, rgba(90,10,10,.14) 32%, rgba(0,0,0,0) 68%);
+    animation:glow 9s ease-in-out infinite; pointer-events:none; }
+  @keyframes glow{ 0%,100%{ opacity:.55; transform:translate(-50%,-50%) scale(.96);} 50%{ opacity:1; transform:translate(-50%,-50%) scale(1.04);} }
+
+  /* --- 레이아웃 --- */
+  #col{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3.2vh; padding-bottom:6vh; }
+  #emblem{ height:42vh; max-width:70vw; object-fit:contain; display:block;
+    filter:brightness(.9); animation:breathe 7s ease-in-out infinite; will-change:filter,transform; }
+  @keyframes breathe{
+    0%,100%{ filter:brightness(.82) contrast(1.02); transform:scale(1); }
+    48%{ filter:brightness(1.1) contrast(1.06); transform:scale(1.012); }
+    56%{ filter:brightness(.95); }
+  }
+
+  /* --- 타이틀 글자 (원본 픽셀 크기로 조립 후 scale) --- */
+  #wmBox{ position:relative; transition:width .35s ease; }
+  #wm{ position:absolute; left:0; top:0; transform-origin:0 0; display:flex; align-items:flex-end; white-space:nowrap; }
+  #wm img{ display:block; }
+  #wm .ret{ margin-bottom:4px; margin-right:40px; }
+  #num{ display:flex; align-items:flex-end; gap:6px; }
+  #wm.glitch{ animation:glitch .22s steps(2,end); }
+  @keyframes glitch{      /* 크기(--sc)를 함께 유지해야 흔들리는 동안 로고가 원래 크기로 튀지 않음 */
+    0%{ transform:translate(0,0) scale(var(--sc,1)); opacity:1; } 25%{ transform:translate(var(--gx,-6px),0) scale(var(--sc,1)); opacity:.55; }
+    50%{ transform:translate(calc(var(--gx,-6px)*-.7),2px) scale(var(--sc,1)); opacity:.9; } 75%{ transform:translate(3px,-1px) scale(var(--sc,1)); opacity:.45; } 100%{ transform:translate(0,0) scale(var(--sc,1)); opacity:1; }
+  }
+  #wmBox .ghost{ position:absolute; left:0; top:0; transform-origin:0 0; display:flex; align-items:flex-end; white-space:nowrap; pointer-events:none; will-change:opacity,transform; }
+  #wmBox .ghost img{ display:block; }
+  #wmBox .ghost .ret{ margin-bottom:4px; margin-right:40px; }
+  #wmBox .ghost > div{ display:flex; align-items:flex-end; gap:6px; }   /* 잔상 복제본(JS가 생성): 좌상단 기준으로 커진 채 깜빡이다 사라짐 */
+  #num.flick{ animation:numflick .5s steps(3,end); }
+  @keyframes numflick{ 0%{opacity:1;} 20%{opacity:.15;} 40%{opacity:.9;} 60%{opacity:.25;} 100%{opacity:1;} }
+
+  /* --- 시작 문구 --- */
+  #start{ position:absolute; left:0; right:0; bottom:7vh; text-align:center; text-transform:uppercase;
+    font-family:'HeirOfLight','Barlow Condensed','Noto Sans KR',sans-serif; font-weight:400; font-size:clamp(15px,2.3vh,24px); letter-spacing:.55em; padding-left:.55em;
+    color:rgba(176,164,150,.62); animation:blink 4.8s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{ opacity:.3;} 50%{ opacity:.9;} }
+
+  /* --- 재난문자 (실제 재난안내문자 알림 형태, 작고 흐리게) --- */
+  #alert{ position:absolute; left:clamp(12px,2.2vw,32px); top:clamp(12px,2.6vh,30px); width:min(37ch,50vw);
+    display:flex; gap:.75em; align-items:flex-start;
+    font-family:'HeirOfLight','Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif; color:rgba(226,220,210,.9);
+    background:rgba(30,30,32,.8); border-radius:1.15em; padding:.8em .95em .85em;
+    font-size:clamp(10.5px,1.4vh,13.5px); line-height:1.55; transform-origin:0 0;
+    opacity:0; transition:opacity 1.4s ease; }
+  #alert.on{ opacity:.3; }
+  #alert .ico{ flex:0 0 auto; width:2.6em; height:2.6em; margin-top:.1em; }
+  #alert .body{ flex:1; min-width:0; }
+  #alert .head{ display:flex; justify-content:space-between; align-items:baseline; gap:1em; }
+  #alert .ttl{ font-weight:500; color:rgba(240,236,228,.95); }
+  #alert .time{ color:rgba(200,194,184,.7); font-size:.92em; white-space:nowrap; }
+  #alert .txt{ display:block; word-break:keep-all; margin-top:.2em; min-height:4.7em; }
+  #alert.pop{ animation:alertPop var(--popMs,380ms) cubic-bezier(.2,.8,.3,1); }
+  @keyframes alertPop{ 0%{transform:scale(1);} 30%{transform:scale(var(--popScale,1.2));} 100%{transform:scale(1);} }
+  #alert.glitching{ animation:alertGlitch .3s steps(3,end); }
+  @keyframes alertGlitch{ 0%{transform:translateX(0);} 33%{transform:translateX(-4px);} 66%{transform:translateX(3px);} 100%{transform:translateX(0);} }
+
+  /* --- 화면 질감 --- */
+  canvas.fx{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #grain{ opacity:.04; }      /* 필름 노이즈 세기. mix-blend-mode 는 전체 화면 블렌딩이라 프레임이 크게 떨어져 사용하지 않음 */
+  #dust{ opacity:.9; }
+  #vignette{ position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 34%, rgba(0,0,0,.55) 66%, rgba(0,0,0,.93) 100%); }
+  #cracks{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+  .crack{ position:absolute; max-width:none; opacity:.52; will-change:clip-path; }   /* filter 제거: 큰 이미지에서 프레임 저하 */
+  #flash{ position:absolute; inset:0; background:rgb(232,226,214); opacity:0; pointer-events:none; z-index:6; }
+  #emblem.hit{ filter:brightness(1.5) contrast(1.1) !important; transition:filter .08s; }
+  #flicker{ position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
+
+  /* --- 테스트 조작 (타이틀 연동 확인용) --- */
+  #dev{ display:none !important; } html.dev #dev{ display:flex !important; }   /* 정식 빌드: 파쇄도 ± 버튼은 개발 모드(#dev)에서만 */
+  #dev{ position:absolute; right:clamp(10px,2vw,28px); bottom:clamp(10px,2vh,24px); display:flex; align-items:center; gap:8px;
+    font-family:'HeirOfLight','Noto Sans KR',sans-serif; font-size:12px; color:rgba(176,164,150,.4); opacity:.55; transition:opacity .2s; }
+  #dev:hover{ opacity:1; }
+  #dev button{ background:rgba(10,10,10,.7); color:rgba(190,180,166,.75); border:1px solid rgba(190,180,166,.25); width:30px; height:26px; font-size:15px; cursor:pointer; }
+  #dev button:hover{ border-color:rgba(190,180,166,.6); }
+
+  #msg{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity .6s ease;
+    font-family:'HeirOfLight','Noto Sans KR',sans-serif; font-size:clamp(12px,1.8vh,16px); letter-spacing:.3em; color:rgba(176,164,150,.5); }
+  #msg.on{ opacity:1; }
+
+
+  /* --- 오프닝 프롤로그 (타이틀 암전 이후) --- */
+  #prologue{ position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; pointer-events:none;
+    font-family:'HeirOfLight','Noto Serif KR','Nanum Myeongjo','Apple Myungjo','Batang',serif; font-weight:500; }   /* 프롤로그 서체: 명조 (고딕으로 되돌리려면 'Noto Sans KR' 로) */
+  #prologue.on{ display:flex; }
+  #prologue .col{ position:relative; width:min(86vw,760px); text-align:center; color:var(--pro-text,rgb(160,156,149)); word-break:keep-all;
+    font-size:clamp(13px,min(2.5vh,3.7vw),25px); line-height:1.95; letter-spacing:.04em; }
+  #prologue .ln{ margin:0 0 1.15em; }
+  #prologue .ln:last-child{ margin-bottom:0; }
+  #prologue .ln span.pc{ opacity:0; }
+  #prologue .ln span.pc.t{ opacity:1; }
+  #prologue .ln.red{ color:var(--pro-red,rgb(134,28,26)); }                /* 마지막 문장 */                       /* 글자가 한 글자씩 나타남 */
+
+  /* 프롤로그 글자 질감: 글자 위에 검은 잡티를 덮어 폰트 자체에 노이즈가 낀 것처럼 보이게 함 (배경이 검정이라 글자 픽셀만 깎임)
+     색·잡티 세기는 #prologue 의 CSS 변수로 조절: --pro-text / --pro-red / --pro-noise-op */
+  #prologue .col::after{ content:''; position:absolute; inset:-.7em -1em; pointer-events:none; opacity:var(--pro-noise-op,.5);
+    background-image:var(--pro-noise); background-size:256px 256px; animation:proNoise .9s steps(1) infinite;
+    display:none; }   /* 요청으로 글자 노이즈 제거 (되살리려면 이 줄 삭제) */
+  @keyframes proNoise{ 0%{background-position:0 0;} 17%{background-position:-71px 38px;} 34%{background-position:44px -97px;} 51%{background-position:-133px -21px;} 68%{background-position:92px 120px;} 85%{background-position:-27px 73px;} }
+  #proCur{ position:fixed; display:none; width:.1em; min-width:2px; background:rgb(186,183,176); pointer-events:none; animation:curBlink 1.05s steps(1) infinite; }
+  #proCur.typing{ animation:none; }
+  @keyframes curBlink{ 0%,100%{ opacity:1; } 50%{ opacity:0; } }
+
+  @media (prefers-reduced-motion: reduce){
+    #glow,#emblem,#start{ animation:none; }
+    #glow{ opacity:.8; } #start{ opacity:.6; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" aria-label="RETURNEE 0% 타이틀 화면">
+  <div id="glow"></div>
+  <div id="col">
+    <img id="emblem" src="assets/emblem.png" alt="깨진 동공의 눈">
+    <div id="wmBox"><div id="wm" role="img" aria-label="RETURNEE 0%"><img class="ret" src="assets/returnee.png" alt=""><div id="num"></div></div></div>
+  </div>
+  <div id="alert" aria-live="polite">
+    <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4.5c1.1 0 2.1.6 2.7 1.6l13.2 23.2c1.2 2.1-.3 4.7-2.7 4.7H6.8c-2.4 0-3.9-2.6-2.7-4.7L17.3 6.1c.6-1 1.6-1.6 2.7-1.6z" fill="#d12a24"/><rect x="18.4" y="13" width="3.2" height="10.5" rx="1.6" fill="#1b1b1d"/><circle cx="20" cy="27.6" r="1.9" fill="#1b1b1d"/></svg>
+    <div class="body"><div class="head"><span class="ttl" id="alertTtl"></span><span class="time" id="alertTime"></span></div><span class="txt" id="alertTxt"></span></div>
+  </div>
+  <div id="start">Open your eyes</div>
+  <canvas id="dust" class="fx"></canvas>
+  <canvas id="grain" class="fx"></canvas>
+  <div id="vignette"></div>
+  <div id="cracks"></div>
+  <div id="flash"></div>
+  <div id="flicker"></div>
+  <div id="dev" title="타이틀 숫자 확인용 (키보드 ↑ ↓)"><span>파쇄도</span><button id="dn" aria-label="낮추기">−</button><button id="up" aria-label="올리기">+</button></div>
+</div>
+<div id="prologue" aria-live="polite"><div class="col" id="proCol"></div><div id="proCur"></div></div>
+<div id="msg">귀환자 선택 화면 연결 예정</div>
+
+<script src="assets/text_shatter.js"></script>
+<script>
+(function(){
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage = document.getElementById('stage');
+
+  /* ===== 타이틀 글자 조립 (RETURNEE + 파쇄도 숫자) ===== */
+  var CELL_H = 299, RET_W = 1493, GAP = 40, DIG_W = 191, PCT_W = 238, SP = 6;
+  var wm = document.getElementById('wm'), wmBox = document.getElementById('wmBox'), numEl = document.getElementById('num');
+  var value = 0, curScale = 1;
+  function wmWidth(){ var n = String(value).length; return RET_W + GAP + n*DIG_W + PCT_W + n*SP; }
+  function renderNum(){
+    var s = String(value), html = '';
+    for (var i=0;i<s.length;i++) html += '<img src="assets/d'+s[i]+'.png" alt="">';
+    html += '<img src="assets/dpercent.png" alt="">';
+    numEl.innerHTML = html;
+    wm.style.width = wmWidth()+'px';
+    if (curScale) wmBox.style.width = (wmWidth()*curScale)+'px';
+    wm.setAttribute('aria-label','RETURNEE '+value+'%');
+  }
+  // 크기는 최대 폭(100%) 기준으로 고정, 가운데 정렬은 현재 숫자 폭 기준
+  var REF_W = RET_W + GAP + 3*DIG_W + PCT_W + 3*SP;   // 100% 기준(최대 폭)으로 크기 고정
+  function fit(){
+    var maxW = window.innerWidth * .80;
+    var maxH = window.innerHeight * .20;
+    var sc = Math.min(maxW / REF_W, maxH / CELL_H);
+    wm.style.transform = 'scale('+sc+')'; wm.style.setProperty('--sc', sc); wm.style.width = wmWidth()+'px';
+    curScale = sc;
+    wmBox.style.width = (wmWidth()*sc)+'px';
+    wmBox.style.height = (CELL_H*sc)+'px';
+  }
+  function setValue(v, quiet){
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    if (v === value) return;
+    value = v; renderNum();
+    if (!quiet && !RM){ numEl.classList.remove('flick'); void numEl.offsetWidth; numEl.classList.add('flick'); }
+  }
+  window.setFracture = setValue;      // 다른 화면/시스템에서 호출: setFracture(37)
+  document.getElementById('up').addEventListener('click', function(e){ e.stopPropagation(); setValue(value+1); });
+  document.getElementById('dn').addEventListener('click', function(e){ e.stopPropagation(); setValue(value-1); });
+  document.addEventListener('keydown', function(e){
+    if (e.key==='ArrowUp') setValue(value + (e.shiftKey?10:1));
+    else if (e.key==='ArrowDown') setValue(value - (e.shiftKey?10:1));
+    else if (e.key==='Enter' || e.key===' ') startGame();
+  });
+  renderNum(); fit(); window.addEventListener('resize', fit);
+
+  // 숫자 주기적 흔들림
+  function scheduleGlitch(){
+    setTimeout(function(){
+      if (!RM && !window.__titleBusy){
+        wm.style.setProperty('--gx', (Math.random()<.5?-1:1)*(4+Math.random()*7)+'px');
+        wm.classList.remove('glitch'); void wm.offsetWidth; wm.classList.add('glitch');
+        if (Math.random()<.6){ numEl.classList.remove('flick'); void numEl.offsetWidth; numEl.classList.add('flick'); }
+      }
+      scheduleGlitch();
+    }, 4500 + Math.random()*6500);
+  }
+  scheduleGlitch();
+
+  // 로고 잔상: 글자가 깜빡일 때 좌상단 기준으로 커진 복제본(잔상)이 끊기듯 깜빡이다 사라짐 (수치는 GHOST_CFG에서 조절)
+  var GHOST_CFG = { scales:[1.7, 2.7], shiftX:[.08, .2], delay:[0, 90], alpha:.32, ms:700, minGap:5000, maxGap:11000, first:2500 };
+  function ghostBurst(){
+    GHOST_CFG.scales.forEach(function(k, gi){
+      var g = wm.cloneNode(true); g.removeAttribute('id'); g.className = 'ghost'; g.setAttribute('aria-hidden','true'); g.removeAttribute('role');
+      Array.prototype.forEach.call(g.querySelectorAll('[id]'), function(n){ n.removeAttribute('id'); });
+      g.style.transform = 'translate('+(wmBox.getBoundingClientRect().width*(GHOST_CFG.shiftX[gi]||0))+'px,0) scale('+(curScale*k)+')';   // shiftX: 로고 폭 대비 오른쪽 이동 비율 g.style.opacity = '0';
+      wmBox.insertBefore(g, wm);                                   // 원래 글자 뒤쪽에 깔림
+      var a = GHOST_CFG.alpha * (gi ? .8 : 1);
+      var an = g.animate([
+        { opacity:0, offset:0 }, { opacity:a, offset:.08 }, { opacity:a*.25, offset:.26 }, { opacity:a*.9, offset:.38 },
+        { opacity:0, offset:.58 }, { opacity:a*.4, offset:.7 }, { opacity:0, offset:.86 }, { opacity:0, offset:1 }
+      ].map(function(f){ f.easing = 'steps(1,end)'; return f; }), { duration:GHOST_CFG.ms, delay:GHOST_CFG.delay[gi]||0, fill:'both' });   // 끊기는 표현은 효과 전체가 아니라 키프레임마다 적용해야 함
+      an.onfinish = function(){ if (g.parentNode) g.parentNode.removeChild(g); };
+    });
+  }
+  var ghostFirst = true;
+  function scheduleGhost(){
+    var wait = ghostFirst ? GHOST_CFG.first : GHOST_CFG.minGap + Math.random()*(GHOST_CFG.maxGap-GHOST_CFG.minGap); ghostFirst = false;
+    setTimeout(function(){
+      if (!RM && !window.__titleBusy && wm.animate){
+        wm.style.setProperty('--gx', (Math.random()<.5?-1:1)*(4+Math.random()*7)+'px');       // 원래 글자도 같이 흔들림·깜빡임
+        wm.classList.remove('glitch'); void wm.offsetWidth; wm.classList.add('glitch');
+        numEl.classList.remove('flick'); void numEl.offsetWidth; numEl.classList.add('flick');
+        ghostBurst();
+      }
+      scheduleGhost();
+    }, wait);
+  }
+  scheduleGhost();
+
+  // 화면 전체 드문 깜빡임
+  var fl = document.getElementById('flicker');
+  function scheduleFlicker(){
+    setTimeout(function(){
+      if (!RM && !window.__titleBusy){
+        var n = 2 + Math.floor(Math.random()*3), i = 0;
+        (function step(){ fl.style.opacity = (i%2===0) ? (.25+Math.random()*.35) : 0; i++; if (i<n*2) setTimeout(step, 40+Math.random()*70); else fl.style.opacity = 0; })();
+      }
+      scheduleFlicker();
+    }, 9000 + Math.random()*12000);
+  }
+  scheduleFlicker();
+
+  /* =====================================================================
+     재난문자 데이터 — 문구 추가·수정은 이 블록에서만 하면 됩니다.
+     t: 알림 제목 / time: 수신 시각 표시 / b: 본문
+     ===================================================================== */
+  var ALERT_DATA = {
+    cycle: { first: 2500, interval: 12000, show: 7500 },       // ms: 첫 출력까지, 출력 간격, 표시 유지
+    hiddenChance: 0.03,                                          // 문자 전환 시 숨겨진 재난문자 확률
+    base: [
+      { id:'b1', t:'위급재난문자', time:'2시간 전', b:'[재난안내] 오늘 6시 32분부터 전국에서 하늘이 어두워지는 현상이 확인되었습니다. 국민 여러분께서는 외출을 삼가고 실내에서 대기해 주시기 바랍니다.' },
+      { id:'b2', t:'안전안내문자', time:'어제',     b:'[재난안내] 실종 후 귀환한 사람을 발견하시면 접촉하지 말고 즉시 대피해 주시기 바랍니다. 눈을 마주치지 마십시오.' },
+      { id:'b3', t:'위급재난문자', time:'3일 전',   b:'[재난안내] 하늘을 오래 바라보지 마십시오. 관측이 길어지면 침식이 진행될 수 있습니다.', mutation:'m3' },
+      { id:'b4', t:'긴급재난문자', time:'5일 전',   b:'[재난안내] 인근 대피소 수용 인원이 초과되었습니다. 이동 중인 분들은 가까운 건물로 대피해 주시기 바랍니다.' },
+      { id:'b5', t:'안전안내문자', time:'수신 불가', b:'[재난안내] 본 문자는 마지막 안내입니다. 이후 통신이 중단될 수 있습니다.' }
+    ],
+    hidden: [
+      { id:'h1', t:'안전안내문자', time:'방금', b:'[발신자 불명] 하늘을 바라보지 마십시오. 하늘은 이미 당신을 바라보고 있습니다.' },
+      { id:'h2', t:'안전안내문자', time:'',     b:'[수신 일자 오류] 귀환 예정 인원을 확인할 수 없습니다.' },
+      { id:'h3', t:'안전안내문자', time:'방금', b:'[▓▒░안내] 돌아온 것을 환영합니다. 당신은 누구입니까?' }
+    ],
+    // 변질 연출: 문자별로 지정(mutation 키). 지정이 없으면 defaultMutation 적용
+    //   morph   = 정상 출력 -> 일부 깨짐 -> 변질 문구로 재구성 -> 유지 -> 원래 문구 복구
+    //   shatter = 정상 출력 -> 모든 글자 깨짐 -> 유지 -> 원래 문구 복구
+    defaultMutation: 'shatter',
+    mutations: {
+      m3:      { type:'morph',   to:'[재난안내] 하늘을 바라보지 마십시오. 하늘은 당신을 바라보고 있습니다.', chance:0.10 },
+      shatter: { type:'shatter', chance:1.00 }   // ③ 외 문자는 매번 전체 깨짐
+    },
+    fx: {                                                         // 문구 변질 연출 수치 (ms / 비율)
+      pre:     1400,            // 정상 출력 후 변질이 시작되기까지
+      breakMs: [200, 400],      // 글자 깨짐 지속
+      ratio:   [0.10, 0.20],    // 깨지는 글자 비율
+      resolve: [200, 400],      // 재구성(변질 문구로 / 원래 문구로 복구)
+      hold:    [1500, 2000],    // 변질 문구 유지
+      pop:     { at:1400, scale:1.35, ms:380 }   // 문자 카드가 순간 커졌다 돌아오는 효과
+    }
+  };
+
+  /* =====================================================================
+     FractureText — 문구 왜곡 모듈 (재사용: 전투 대사, 파쇄 단계별 언어 왜곡)
+       var ft = FractureText.create(element);
+       ft.set('문장');                      // 글자 단위로 표시
+       ft.breakUp({ms:[200,400], ratio:[.1,.2], glyphs:[...]?}, done);   // 일부 글자가 깨졌다가 복원
+       ft.morph('다른 문장', {brk:{ms,ratio}, resolve:[a,b], hold:[a,b]}, done); // 변질 -> 유지 -> 복구
+       ft.cancel();                         // 진행 중인 연출 정지 + 원래 문구로 복구
+     글자 폭이 크게 다르거나 폰트에 없는 문자는 자동으로 제외합니다.
+     ===================================================================== */
+  var FractureText = (function(){
+    var CANDS = ['▓','▒','░','╳','⍜','⟁','⌁'], FALLBACK = ['▓','▒','░','╳'], cache = null, cacheKey = '';
+    function rnd(a,b){ return a + Math.random()*(b-a); }
+    function glyphsFor(el){
+      var cs = getComputedStyle(el), font = (cs.fontWeight||400)+' 32px '+cs.fontFamily;
+      if (cache && cacheKey===font) return cache;
+      var list = FALLBACK;
+      try{
+        var cv = document.createElement('canvas'); cv.width = cv.height = 56;
+        var cx = cv.getContext('2d'); cx.font = font; cx.textBaseline = 'middle';
+        var sig = function(ch){
+          cx.clearRect(0,0,56,56); cx.fillText(ch,6,28);
+          var d = cx.getImageData(0,0,56,56).data, h = 0, n = 0;
+          for (var i=3;i<d.length;i+=4){ if (d[i]>60){ h = (h*33 + i)>>>0; n++; } }
+          return n ? (h+':'+n) : '';
+        };
+        var tofu = [sig('￿'), sig(''), sig('\u{10FFFF}')], w0 = cx.measureText('가').width, out = [];
+        CANDS.forEach(function(ch){
+          var sg = sig(ch), w = cx.measureText(ch).width;
+          if (sg && tofu.indexOf(sg)<0 && w>=w0*.6 && w<=w0*1.05) out.push(ch);     // 지원되고, 한글 폭과 비슷한 문자만
+        });
+        if (out.length) list = out;
+      }catch(e){}
+      cache = list; cacheKey = font; return list;
+    }
+    function create(el){
+      var ctl = { el:el, spans:[], chars:[], timers:[], text:'' };
+      function later(fn, ms){
+        var id = setTimeout(function(){ var i = ctl.timers.indexOf(id); if (i>=0) ctl.timers.splice(i,1); fn(); }, ms);
+        ctl.timers.push(id); return id;
+      }
+      function build(text){
+        el.textContent = ''; ctl.spans = []; ctl.chars = Array.from(text);
+        var frag = document.createDocumentFragment();
+        ctl.chars.forEach(function(ch){
+          if (ch===' '){ frag.appendChild(document.createTextNode(' ')); ctl.spans.push(null); }
+          else { var sp = document.createElement('span'); sp.textContent = ch; frag.appendChild(sp); ctl.spans.push(sp); }
+        });
+        el.appendChild(frag);
+      }
+      function paint(i, ch){ if (ctl.spans[i]) ctl.spans[i].textContent = ch; }
+      function pick(g){ return g[(Math.random()*g.length)|0]; }
+      function lockHeight(texts){            // 연출 중 카드 크기가 변하지 않도록 가장 큰 높이로 고정
+        var probe = el.cloneNode(false); probe.removeAttribute('id');
+        probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;min-height:0;width:'+el.getBoundingClientRect().width+'px;';
+        el.parentNode.appendChild(probe);
+        var h = el.getBoundingClientRect().height;
+        texts.forEach(function(t){ probe.textContent = t; h = Math.max(h, probe.getBoundingClientRect().height); });
+        el.parentNode.removeChild(probe); el.style.minHeight = h+'px';
+      }
+      ctl.set = function(text){ ctl.cancel(true); ctl.text = text; build(text); };
+      ctl.cancel = function(keep){
+        ctl.timers.forEach(clearTimeout); ctl.timers = []; el.style.minHeight = '';
+        if (!keep && ctl.text) build(ctl.text);            // 어디서 멈추든 원래 문구로 복구
+      };
+      // 현재 글자의 일부를 깨뜨림. opts.keep=true 이면 깨진 상태로 두고 끝냄(다음 단계로 이어짐)
+      ctl.breakUp = function(opts, done){
+        var g = opts.glyphs || glyphsFor(el), dur = rnd(opts.ms[0],opts.ms[1]), ratio = rnd(opts.ratio[0],opts.ratio[1]);
+        var idx = [], orig = ctl.chars.slice(), t0 = performance.now();
+        ctl.spans.forEach(function(sp,i){ if (sp) idx.push(i); });
+        for (var k=idx.length-1;k>0;k--){ var j=(Math.random()*(k+1))|0, tmp=idx[k]; idx[k]=idx[j]; idx[j]=tmp; }
+        idx = idx.slice(0, Math.max(1, Math.round(idx.length*ratio)));
+        (function tick(){
+          if (performance.now()-t0 >= dur){ if (!opts.keep) idx.forEach(function(i){ paint(i, orig[i]); }); if (done) done(); return; }
+          idx.forEach(function(i){ paint(i, pick(g)); });
+          later(tick, 70);
+        })();
+      };
+      // 다른 문장으로 재구성: 달라지는 글자만 잠깐 깨졌다가 새 글자로 확정
+      ctl.resolveTo = function(toText, ms, done){
+        var g = glyphsFor(el), from = ctl.chars.slice(), to = Array.from(toText), t0 = performance.now();
+        build(toText);
+        var at = to.map(function(ch,i){ return (ch!==' ' && from[i]!==ch) ? Math.random()*ms : 0; });
+        (function tick(){
+          var t = performance.now()-t0;
+          to.forEach(function(ch,i){ if (ctl.spans[i]) paint(i, t<at[i] ? pick(g) : ch); });
+          if (t>=ms){ to.forEach(function(ch,i){ paint(i,ch); }); if (done) done(); } else later(tick, 60);
+        })();
+      };
+      // 정상 문구 -> 일부 깨짐 -> 변질 문구 -> 유지 -> 다시 깨짐 -> 원래 문구
+      ctl.morph = function(toText, o, done){
+        var orig = ctl.text;
+        lockHeight([orig, toText]);
+        ctl.breakUp({ ms:o.brk.ms, ratio:o.brk.ratio, keep:true }, function(){
+          ctl.resolveTo(toText, rnd(o.resolve[0],o.resolve[1]), function(){
+            later(function(){
+              ctl.breakUp({ ms:o.brk.ms, ratio:o.brk.ratio, keep:true }, function(){
+                ctl.resolveTo(orig, rnd(o.resolve[0],o.resolve[1]), function(){ el.style.minHeight = ''; if (done) done(); });
+              });
+            }, rnd(o.hold[0],o.hold[1]));
+          });
+        });
+      };
+      // 정상 문구 -> 모든 글자 깨짐 -> 유지(글자 계속 흔들림) -> 다시 짜 맞춰져 원래 문구로 복구
+      ctl.shatter = function(o, done){
+        var orig = ctl.text, g = glyphsFor(el);
+        lockHeight([orig]);
+        ctl.breakUp({ ms:o.brk.ms, ratio:o.brk.ratio, keep:true }, function(){
+          var spread = rnd(o.resolve[0],o.resolve[1]), t0 = performance.now(), hold = rnd(o.hold[0],o.hold[1]);
+          var at = ctl.chars.map(function(){ return Math.random()*spread; });
+          (function tick(){
+            var t = performance.now()-t0;
+            ctl.chars.forEach(function(ch,i){ if (ctl.spans[i] && (t>=at[i] || ctl.spans[i].textContent!==ch)) paint(i, pick(g)); });
+            if (t < spread+hold) later(tick, 90);
+            else {
+              ctl.chars = ctl.spans.map(function(sp){ return sp ? sp.textContent : ' '; });   // 지금 보이는(깨진) 상태를 기준으로 복구
+              ctl.resolveTo(orig, rnd(o.resolve[0],o.resolve[1]), function(){ el.style.minHeight = ''; if (done) done(); });
+            }
+          })();
+        });
+      };
+      return ctl;
+    }
+    return { create:create, glyphsFor:glyphsFor };
+  })();
+  window.FractureText = FractureText;
+
+  /* ===== 재난문자 출력 ===== */
+  var alertEl = document.getElementById('alert'), alertTxt = document.getElementById('alertTxt'),
+      alertTtl = document.getElementById('alertTtl'), alertTime = document.getElementById('alertTime');
+
+  // 다음 문자 선택(순수 함수): 숨겨진 문자는 연속 출력 금지, 출력 후에도 기본 순환 순서 유지
+  function pickNext(st, rng){
+    var D = ALERT_DATA;
+    if (!st.lastHidden && rng() < D.hiddenChance){
+      st.lastHidden = true;
+      return { kind:'hidden', entry: D.hidden[(rng()*D.hidden.length)|0], mutate:false };
+    }
+    st.lastHidden = false;
+    var e = D.base[st.idx % D.base.length]; st.idx++;
+    var mu = D.mutations[e.mutation || D.defaultMutation];
+    return { kind:'base', entry:e, mutate: !!(mu && rng() < mu.chance) };
+  }
+
+  var AlertCtl = (function(){
+    var D = ALERT_DATA, fx = FractureText.create(alertTxt), timers = [], st = { idx:0, lastHidden:false };
+    function later(fn, ms){
+      var id = setTimeout(function(){ var i = timers.indexOf(id); if (i>=0) timers.splice(i,1); fn(); }, ms);
+      timers.push(id); return id;
+    }
+    function show(p){
+      var e = p.entry;
+      fx.set(e.b); alertTtl.textContent = e.t; alertTime.textContent = e.time;
+      alertEl.classList.add('on');
+      if (p.kind==='base' && p.mutate && !RM){
+        var mu = D.mutations[e.mutation || D.defaultMutation];
+        var o = { brk:{ ms:D.fx.breakMs, ratio:D.fx.ratio }, resolve:D.fx.resolve, hold:D.fx.hold };
+        later(function(){ if (mu.type==='morph') fx.morph(mu.to, o); else fx.shatter(o); }, D.fx.pre);
+      }
+      if (!RM && D.fx.pop){
+        later(function(){
+          alertEl.style.setProperty('--popScale', D.fx.pop.scale); alertEl.style.setProperty('--popMs', D.fx.pop.ms+'ms');
+          alertEl.classList.remove('pop'); void alertEl.offsetWidth; alertEl.classList.add('pop');
+        }, D.fx.pop.at);
+      }
+      later(function(){ alertEl.classList.remove('on'); }, D.cycle.show);
+    }
+    function loop(){ show(pickNext(st, Math.random)); later(loop, D.cycle.interval); }
+    function stop(){
+      timers.forEach(clearTimeout); timers = [];
+      fx.cancel(); alertEl.classList.remove('glitching'); alertEl.classList.remove('pop');
+    }
+    function start(){ stop(); alertEl.classList.remove('on'); later(loop, D.cycle.first); }
+    return { start:start, stop:stop, show:show, fx:fx, state:st, timers:function(){ return timers.length + fx.timers.length; } };
+  })();
+  AlertCtl.start();
+
+  // 점검용(화면 UI 없음): 콘솔에서 alertDebug.hidden(0~2), alertDebug.base(0~4, 변질여부)
+  window.alertDebug = {
+    base:function(i, mutate){ AlertCtl.stop(); AlertCtl.show({ kind:'base', entry:ALERT_DATA.base[i], mutate: !!mutate }); },
+    hidden:function(i){ AlertCtl.stop(); AlertCtl.show({ kind:'hidden', entry:ALERT_DATA.hidden[i], mutate:false }); },
+    sim:function(n){                                 // 선택 로직 모의 실행
+      var s = { idx:0, lastHidden:false }, hid = 0, run = 0, maxRun = 0, per = [0,0,0], cnt = {m3:0, other:0}, mut = {m3:0, other:0}, okOrder = true, expect = 0, hidMut = 0;
+      for (var i=0;i<n;i++){
+        var p = pickNext(s, Math.random);
+        if (p.kind==='hidden'){ hid++; run++; maxRun = Math.max(maxRun,run); per[+p.entry.id.slice(1)-1]++; if (p.mutate) hidMut++; }
+        else { run = 0; if (p.entry.id!=='b'+((expect%5)+1)) okOrder = false; expect++; var k = p.entry.id==='b3' ? 'm3' : 'other'; cnt[k]++; if (p.mutate) mut[k]++; }
+      }
+      return { n:n, hiddenRate:+(hid/n).toFixed(4), maxConsecutiveHidden:maxRun, hiddenPer:per, hiddenWithMutation:hidMut, baseOrderKept:okOrder,
+               morphRate_b3:+(mut.m3/cnt.m3).toFixed(3), shatterRate_others:+(mut.other/cnt.other).toFixed(3) };
+    },
+    ctl:AlertCtl
+  };
+
+  /* ===== 먼지 입자 ===== */
+  var dust = document.getElementById('dust'), dctx = dust.getContext('2d'), P = [];
+  function sizeDust(){ dust.width = window.innerWidth; dust.height = window.innerHeight; }
+  sizeDust(); window.addEventListener('resize', sizeDust);
+  for (var k=0;k<70;k++) P.push({ x:Math.random(), y:Math.random(), r:.4+Math.random()*1.5, vx:(Math.random()-.5)*.00004, vy:-.00002-Math.random()*.00005, a:.05+Math.random()*.22, ph:Math.random()*6.28 });
+  function drawDust(t){
+    dctx.clearRect(0,0,dust.width,dust.height);
+    for (var i=0;i<P.length;i++){ var p=P[i];
+      if(!RM){ p.x += p.vx*16 + Math.sin(t/4000+p.ph)*.00003; p.y += p.vy*16; if (p.y<-.02){ p.y=1.02; p.x=Math.random(); } if (p.x<-.02) p.x=1.02; if (p.x>1.02) p.x=-.02; }
+      var tw = .6 + .4*Math.sin(t/1800 + p.ph);
+      dctx.beginPath(); dctx.fillStyle = 'rgba(196,184,168,'+(p.a*tw)+')';
+      dctx.arc(p.x*dust.width, p.y*dust.height, p.r*(dust.width/1600+.5), 0, 6.283); dctx.fill();
+    }
+  }
+
+  /* ===== 필름 노이즈 ===== */
+  var grain = document.getElementById('grain'), gctx = grain.getContext('2d');
+  var GW = 640, GH = 360; grain.width = GW; grain.height = GH;
+  var gimg = gctx.createImageData(GW, GH), last = 0;
+  function drawGrain(t){
+    if (t - last < 120) return; last = t;
+    var d = gimg.data;
+    for (var i=0;i<d.length;i+=4){ var v = Math.random()*255|0; d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=Math.random()<.5?255:0; }
+    gctx.putImageData(gimg,0,0);
+  }
+
+  function loop(t){ if (!window.__titleBusy){ drawDust(t); drawGrain(t); } requestAnimationFrame(loop); }   // 시작 연출·프롤로그 동안은 갱신 안 함
+  requestAnimationFrame(loop);
+
+
+  /* ===== 사운드 (WebAudio) =====
+     시작 연출(화면 터치 기준):
+       0.0s 클릭 / 0.55s부터 유리 깨짐 / 암전 후 심장박동 / 6.9s 오프닝 프롤로그(PRO_CFG) → 종료 후 타이틀 복귀(임시)
+     값은 SFX_CFG에서 조절: gain = 음량 배율, at = 탭 시점 기준 시작 시간(초)                        */
+  var SFX_CFG = {
+    master: 0.9,
+    gap: 0.55,   // 클릭 후 유리가 깨지기 전까지의 텀(초) — 화면 연출도 같은 값을 사용
+    click:  { file:'assets/sfx/title_touch_click.mp3', gain:0.8, at:0 },   // 타이틀 터치 클릭음 (사용자 제공 sfx_ui_select)
+    glassA: { file:'assets/sfx/glass_a.wav', gain:0.72, at:0 },            // 첫 번째 깨짐 (1회)
+    glassM: { gain:0.28, at:0.4 },                                      // first와 last 사이의 아주 작은 깨짐 (glass_a 재사용)
+    glassB: { file:'assets/sfx/glass_b.wav', gain:0.72, at:0.8 },          // 마지막(눈 중심) 깨짐 (1회)
+    heart:  { file:'assets/sfx/heart.wav',   gain:1.5, at:3.0, fadeOutAt:5.6, fadeOutMs:0.9, stopAt:6.6 },   // 암전 중에 출력
+    clock:  { file:'assets/sfx/sfx_horror_clock.mp3' },                 // 프롤로그: 시계 초침 사운드 하나만 사용 (기존 비명·파쇄 타이핑음·노이즈·단절 클릭음은 모두 제거)
+    bgm:    { file:'assets/sfx/title_bgm_memento.mp3', gain:0.8, fadeIn:1, xfade:6,   // 반복 시 끝 6초와 처음 6초를 겹쳐 이음
+              duckAt:0.7, duckMs:1.9, restoreMs:2.5 }                     // 시작 연출 중 음악을 줄였다가 복귀
+  };
+  var SFX = (function(){
+    var ctx = null, out = null, bgmBus = null, bufs = {}, bgmOn = false, held = false, chainTimer = 0;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC){
+        ctx = new AC();
+        var lim = ctx.createDynamicsCompressor();              // 겹칠 때 찢어지지 않도록 부드러운 리미터
+        lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .12;
+        out = ctx.createGain(); out.gain.value = SFX_CFG.master; out.connect(lim); lim.connect(ctx.destination);
+        bgmBus = ctx.createGain(); bgmBus.gain.value = 0.0001; bgmBus.connect(out);
+        ['click','heart','glassA','glassB','clock','bgm'].forEach(function(k){
+          fetch(SFX_CFG[k].file).then(function(r){ return r.arrayBuffer(); })
+            .then(function(b){ return new Promise(function(res, rej){ ctx.decodeAudioData(b, res, rej); }); })
+            .then(function(buf){ bufs[k] = buf; if (k==='bgm') startBgm(SFX_CFG.bgm.fadeIn); }).catch(function(){});
+        });
+      }
+    } catch(e){ ctx = null; }
+    function unlock(){                                       // 첫 터치/키 입력에서 오디오 잠금 해제 (음악은 여기서 시작하지 않음: 시작 연출과 겹침 방지)
+      if (ctx && ctx.state !== 'running'){ try{ ctx.resume(); }catch(e){} }
+    }
+    ['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev, unlock, { capture:true }); });
+
+    function play(key, t, gain){
+      var b = bufs[key]; if (!ctx || !b) return null;
+      var s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = b; g.gain.value = gain; s.connect(g); g.connect(out); s.start(t);
+      return { src:s, g:g };
+    }
+
+    /* --- 타이틀 음악: 이음새를 겹쳐서(크로스페이드) 무한 반복 --- */
+    function curve(up){ var n = 64, a = new Float32Array(n); for (var i=0;i<n;i++){ var x = i/(n-1); a[i] = up ? Math.sin(x*Math.PI/2) : Math.cos(x*Math.PI/2); } return a; }
+    var CUP = curve(true), CDN = curve(false);
+    function chain(t, first){
+      var b = bufs.bgm, X = SFX_CFG.bgm.xfade;
+      var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g); g.connect(bgmBus);
+      if (first) g.gain.value = 1;
+      else { g.gain.value = 0; g.gain.setValueCurveAtTime(CUP, t, X); }
+      var next = t + b.duration - X;
+      g.gain.setValueCurveAtTime(CDN, next, X);
+      s.start(t); s.stop(next + X + .1);
+      chainTimer = setTimeout(function(){ chain(next, false); }, Math.max(0, (next - ctx.currentTime - 5) * 1000));
+    }
+    function startBgm(fadeIn){
+      if (!ctx || bgmOn || held || ctx.state !== 'running' || !bufs.bgm) return;
+      bgmOn = true;
+      var t = ctx.currentTime + .05, B = SFX_CFG.bgm;
+      bgmBus.gain.cancelScheduledValues(t); bgmBus.gain.setValueAtTime(0.0001, t);
+      bgmBus.gain.linearRampToValueAtTime(B.gain, t + fadeIn);
+      chain(t, true);
+    }
+
+    function hold(param, t){ if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t); else param.cancelScheduledValues(t); }
+    function sequence(){                                     // 시작 연출 시점마다 호출
+      if (!ctx) return;
+      held = true;                                           // 연출 중에는 음악이 새로 시작되지 않음
+      if (ctx.state !== 'running') ctx.resume();
+      var t0 = ctx.currentTime + .03, C = SFX_CFG;
+      play('click', t0 + C.click.at, C.click.gain);
+      play('glassA', t0 + C.gap + C.glassA.at, C.glassA.gain);
+      play('glassA', t0 + C.gap + C.glassM.at, C.glassM.gain);
+      play('glassB', t0 + C.gap + C.glassB.at, C.glassB.gain);
+      if (bgmOn){                                            // 음악을 서서히 줄여 암전 구간을 비움
+        var bg = bgmBus.gain; hold(bg, ctx.currentTime); bg.setValueAtTime(Math.max(bg.value, .0001), t0 + C.gap + C.bgm.duckAt);
+        bg.linearRampToValueAtTime(0.0001, t0 + C.gap + C.bgm.duckAt + C.bgm.duckMs);
+      }
+      var G = C.gap, h = play('heart', t0 + G + C.heart.at, 0.0001);
+      if (h){
+        var a = t0 + G + C.heart.at, g = h.g.gain;
+        g.setValueAtTime(0.0001, a); g.linearRampToValueAtTime(C.heart.gain, a + .05);
+        g.setValueAtTime(C.heart.gain, t0 + G + C.heart.fadeOutAt);
+        g.linearRampToValueAtTime(0.0001, t0 + G + C.heart.fadeOutAt + C.heart.fadeOutMs);
+        h.src.stop(t0 + G + C.heart.stopAt);
+      }
+    }
+    function release(){                                      // 타이틀로 복귀할 때: 음악 페이드인
+      held = false; if (!ctx) return;
+      if (bgmOn){
+        var t = ctx.currentTime, bg = bgmBus.gain; hold(bg, t); bg.setValueAtTime(Math.max(bg.value, .0001), t);
+        bg.linearRampToValueAtTime(SFX_CFG.bgm.gain, t + SFX_CFG.bgm.restoreMs);
+      } else startBgm(SFX_CFG.bgm.fadeIn);
+    }
+    return { sequence:sequence, release:release, unlock:unlock, ctx:function(){ return ctx; }, bgmOn:function(){ return bgmOn; },
+             out:function(){ return out; }, buf:function(k){ return bufs[k]; }, play:play, curves:{ up:CUP, down:CDN } };
+  })();
+
+
+  /* =====================================================================
+     오프닝 프롤로그 — 타이틀 암전 이후, 귀환자 선택 화면 이전의 독립된 장면
+       검은 화면 + 시계 소리(시작부터 끝까지 반복) → 클릭할 때마다 한 문장씩 타이핑 → 마지막 문장 읽는 시간 →
+       잔상 + 초점 붕괴(FocusBreak) → 글자 소실 → 검은 화면 → 다음 화면
+     시간(초)·음량은 모두 PRO_CFG에서 조절합니다. Esc 키로 건너뛸 수 있습니다(시험용).
+     ===================================================================== */
+  var PRO_CFG = {
+    text: [
+      '모든 것은 평범한 일상 속에서 시작되었다.',
+      '아무런 전조도 없이 하늘이 빛을 잃었다.',
+      '수많은 사람이 흔적도 없이 사라졌고,\n세상은 우리가 알던 모습에서 벗어나기 시작했다.',
+      '누구도 그들이 어디로 사라졌는지 알지 못했다.',
+      '그리고 정확히 1년 후.',
+      '사라졌던 사람들 중 일부가 돌아왔다.',
+      '그들은 이전과 같지 않았다.'
+    ],
+    redLines: [6],                              // 빨간색으로 표시할 문장 번호(0부터): '그들은 이전과 같지 않았다.'
+    typeMs: 70,                                 // 글자당 타이핑 간격(ms, ±30% 흔들림)
+    punctMs: 300,                               // 쉼표·마침표 뒤 잠깐 멈춤(ms)
+    clickGuard: 0.6,                            // 프롤로그 시작 후 이 시간(초) 동안은 클릭 무시
+    cursor: true,                               // 다음 클릭을 기다릴 때 깜빡이는 커서 표시
+    holdAfterLast: 2.0,                         // 마지막 문장이 다 나온 뒤 읽을 수 있게 유지
+    silence: 0.5,                               // 그 뒤 잠깐의 정적 (시계 소리만 계속)
+    fxSec: 1.5,                                 // 잔상 + 초점 붕괴 + 소실 총 길이 (권장 1.2~1.6초)
+    blackSec: 1.2,                              // 글자 소실 후 검은 화면 (시계 소리는 계속 줄어드는 중) → 다음 화면
+    clock:   { gain: 1.2, loopEnd: 52, fadeIn: 1.5, fadeOut: 0.25, comp: { threshold: -14, ratio: 10, knee: 6 } },   // 시계 사운드: 시작부터 끝까지 반복 재생(원본 4초 주기 × 13 = 52초에서 이음, 뒤 20초는 무음이라 제외). 잘 들리도록 gain 2.5배 + 전용 컴프레서(원본의 큰 틱 소리가 찢어지지 않게 눌러 줌). 시험 결과 최대 -2.6dB·클리핑 0, 평균 음량 약 -24dB (gain 2.5 는 -18dB 로 너무 커서 낮춤). 끝날 때는 효과 시작부터 검은 화면이 끝날 때까지 서서히 줄어듦(fadeOut 은 건너뛰기/중단 때만 쓰는 짧은 값)
+    focus:   { ghosts: 2, alpha: [0.15, 0.30], dx: [2, 6], dy: [1, 3], blurMain: 3, blurGhost: [0.5, 2], ghostDim: 0.55 },   // 잔상 레이어·초점 붕괴 수치 (px / 불투명도 / 밝기 배율)
+  };
+
+
+  /* =====================================================================
+     FocusBreak — 잔상 + 초점 붕괴 (오프닝 나레이션 소실 연출, 재사용 가능)
+       var c = FocusBreak.play(el, { ms:1500, cfg:{...PRO_CFG.focus}, still:false });  c.cancel();
+     el 을 복제한 반투명 잔상 레이어 N개가 서로 다른 방향으로 천천히 어긋나고, 원본·잔상의 초점이 점차 흐려지다가 원본이 사라짐.
+     글자 치환·RGB 분리·스캔라인·빠른 흔들림 없음. 원본 위치는 고정.
+     ===================================================================== */
+  var FocusBreak = (function(){
+    function rnd(a,b){ return a + Math.random()*(b-a); }
+    function play(el, o){
+      var cfg = o.cfg, ms = o.ms, parent = el.parentNode, ghosts = [], anims = [], done = false;
+      var ease = 'ease-in-out';
+      for (var i=0;i<cfg.ghosts;i++){
+        var g = el.cloneNode(true); g.removeAttribute('id'); g.setAttribute('aria-hidden','true'); g.className = (el.className+' fb-ghost').trim();
+        g.style.cssText = 'position:absolute;margin:0;pointer-events:none;opacity:0;left:'+el.offsetLeft+'px;top:'+el.offsetTop+'px;width:'+el.offsetWidth+'px;';
+        parent.insertBefore(g, el); ghosts.push(g);
+        // 서로 다른 방향(수평·수직 모두), 부드럽고 불규칙한 경로
+        var sx = (i%2===0 ? -1 : 1) * (Math.random()<.2 ? -1 : 1), sy = (i<2 ? (i===0 ? 1 : -1) : (Math.random()<.5?-1:1));
+        var P = [0,1,2,3].map(function(k){ var f = [0,.45,.8,1][k]; return { x: sx*rnd(cfg.dx[0],cfg.dx[1])*(f?(.35+.65*f):0)*(o.still?0:1), y: sy*rnd(cfg.dy[0],cfg.dy[1])*(f?(.35+.65*f):0)*(o.still?0:1) }; });
+        var a = rnd(cfg.alpha[0], cfg.alpha[1]), b0 = cfg.blurGhost[0], b1 = cfg.blurGhost[1], dim = cfg.ghostDim;
+        anims.push(g.animate([
+          { opacity:0,   transform:'translate('+P[0].x+'px,'+P[0].y+'px)', filter:'brightness('+dim+') blur('+b0+'px)', offset:0, easing:ease },
+          { opacity:a,   transform:'translate('+P[1].x+'px,'+P[1].y+'px)', filter:'brightness('+dim+') blur('+(b0+(b1-b0)*.35)+'px)', offset:.28, easing:ease },
+          { opacity:a,   transform:'translate('+P[2].x+'px,'+P[2].y+'px)', filter:'brightness('+dim+') blur('+(b0+(b1-b0)*.75)+'px)', offset:.7, easing:ease },
+          { opacity:0,   transform:'translate('+P[3].x+'px,'+P[3].y+'px)', filter:'brightness('+dim+') blur('+b1+'px)', offset:1 }
+        ], { duration:ms, fill:'both' }));
+      }
+      // 원본: 위치 고정, 초점만 무너짐 (0 → blurMain) 후 마지막에 사라짐
+      anims.push(el.animate([
+        { filter:'blur(0px)', opacity:1, offset:0 },
+        { filter:'blur(0px)', opacity:1, offset:.22 },
+        { filter:'blur('+(cfg.blurMain*.55)+'px)', opacity:.9, offset:.55 },
+        { filter:'blur('+cfg.blurMain+'px)', opacity:.35, offset:.82 },
+        { filter:'blur('+cfg.blurMain+'px)', opacity:0, offset:1 }
+      ], { duration:ms, fill:'both', easing:'linear' }));
+      var ctl = { ghosts:ghosts, cancel:function(){
+        if (done) return; done = true;
+        anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+        ghosts.forEach(function(g){ if (g.parentNode) g.parentNode.removeChild(g); });
+      } };
+      return ctl;
+    }
+    return { play:play };
+  })();
+
+  var Pro = (function(){
+    var C = PRO_CFG, root = document.getElementById('prologue'), col = document.getElementById('proCol'), cur = document.getElementById('proCur');
+    var lines = [], timers = [], srcs = [], running = false, onDone = null, startedAt = 0, lastClick = 0;
+    var cur_i = 0, typing = null, finale = false, clockNode = null, fbCtl = null;
+
+    function build(){
+      col.innerHTML = ''; col.style.visibility = ''; col.style.transform = ''; col.style.opacity = '';
+      lines = [];
+      C.text.forEach(function(t){
+        var p = document.createElement('p'), chars = []; p.className = 'ln' + (C.redLines.indexOf(lines.length) >= 0 ? ' red' : '');
+        t.split('\n').forEach(function(row, ri){
+          if (ri) p.appendChild(document.createElement('br'));
+          Array.from(row).forEach(function(ch){
+            if (ch===' '){ p.appendChild(document.createTextNode(' ')); return; }
+            var sp = document.createElement('span'); sp.className = 'pc'; sp.textContent = ch; p.appendChild(sp); chars.push({ el:sp, ch:ch });
+          });
+        });
+        col.appendChild(p); lines.push({ p:p, chars:chars });
+      });
+    }
+    function at(ms, fn){ var id = setTimeout(fn, Math.max(0, ms)); timers.push(id); return id; }
+    function rnd(a, b){ return a + Math.random()*(b-a); }
+
+    /* --- 커서: 마지막으로 나온 글자 바로 뒤 (아직 없으면 첫 글자 앞) --- */
+    function placeCursor(){
+      if (!C.cursor){ cur.style.display = 'none'; return; }
+      var ln = lines[Math.min(cur_i, lines.length-1)], target = null, after = true;
+      // 현재 줄에서 마지막으로 나온 글자, 없으면 이전 줄의 마지막 글자, 그것도 없으면 첫 글자 앞
+      var shown = ln.chars.filter(function(c){ return c.on; });
+      if (shown.length) target = shown[shown.length-1].el;
+      else if (cur_i > 0){ var pl = lines[cur_i-1]; target = pl.chars[pl.chars.length-1].el; }
+      else { target = ln.chars[0].el; after = false; }
+      var r = target.getBoundingClientRect(), h = r.height*.8;
+      cur.style.display = 'block'; cur.style.height = h+'px';
+      cur.style.left = ((after ? r.right : r.left) + 2)+'px'; cur.style.top = (r.top + r.height*.1)+'px';
+      cur.classList.toggle('typing', !!typing);
+    }
+
+    /* --- 한 문장 타이핑 --- */
+    function typeLine(i){
+      var ln = lines[i], k = 0; typing = { i:i };
+      cur_i = i;
+      (function step(){
+        if (!typing) return;
+        if (k >= ln.chars.length){ typing = null; lineDone(i); return; }
+        var c = ln.chars[k++]; c.on = true; c.el.classList.add('t'); placeCursor();
+        var d = C.typeMs*rnd(.7,1.3) + (/[,.]/.test(c.ch) ? C.punctMs : 0);
+        typing.tm = at(d, step);
+      })();
+    }
+    function completeLine(){                                 // 타이핑 도중 클릭: 그 문장을 즉시 끝까지 표시
+      if (!typing) return; clearTimeout(typing.tm);
+      var i = typing.i; typing = null;
+      lines[i].chars.forEach(function(c){ c.on = true; c.el.classList.add('t'); });
+      lineDone(i);
+    }
+    function lineDone(i){
+      placeCursor();
+      if (i === lines.length-1) beginFinale();
+    }
+    function onClick(){
+      if (!running || finale) return;
+      var now = performance.now();
+      if (now - startedAt < C.clickGuard*1000 || now - lastClick < 120) return; lastClick = now;
+      if (typing){ completeLine(); return; }
+      if (cur_i === 0 && !lines[0].chars[0].on) typeLine(0);
+      else if (cur_i < lines.length-1) typeLine(cur_i+1);
+    }
+
+    /* --- 마지막 문장 이후: 읽는 시간 → 잔상 + 초점 붕괴 → 소실 → 검은 화면 (시계 소리는 계속) --- */
+    function beginFinale(){
+      if (finale) return; finale = true;
+      var tFx = C.holdAfterLast + C.silence, tGone = tFx + C.fxSec, tEnd = tGone + C.blackSec;
+      at(tFx*1000, function(){
+        cur.style.display = 'none'; fadeClock(C.fxSec + C.blackSec);
+        fbCtl = FocusBreak.play(col, { ms: Math.round(C.fxSec*1000), cfg: C.focus, still: RM });
+      });
+      at(tGone*1000, function(){ col.style.visibility = 'hidden'; if (fbCtl){ fbCtl.cancel(); fbCtl = null; } });   // 글자가 완전히 사라진 뒤 정리
+      at(tEnd*1000, function(){ finish(false); });
+      Pro.tl = { effect:tFx, gone:tGone, end:tEnd };
+    }
+
+    /* --- 시계 사운드: 프롤로그 시작부터 끝까지 반복 --- */
+    function startClock(tries){
+      var ctx = SFX.ctx(), out = SFX.out(), b = SFX.buf('clock');
+      if (!ctx || !out) return;
+      if (!b){ if ((tries||0) < 40 && running) timers.push(setTimeout(function(){ startClock((tries||0)+1); }, 150)); return; }   // 아직 디코딩 중이면 잠시 후 재시도
+      if (clockNode) return;
+      try {
+        var s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + .05;
+        s.buffer = b; s.loop = true; s.loopStart = 0; s.loopEnd = Math.min(C.clock.loopEnd, b.duration);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(C.clock.gain, t + C.clock.fadeIn);
+        var cp = ctx.createDynamicsCompressor(); cp.threshold.value = C.clock.comp.threshold; cp.knee.value = C.clock.comp.knee; cp.ratio.value = C.clock.comp.ratio; cp.attack.value = .001; cp.release.value = .15;
+        s.connect(g); g.connect(cp); cp.connect(out); s.start(t); clockNode = { src:s, g:g };
+      } catch(e){}
+    }
+    function fadeClock(sec){                                  // 시계 소리를 sec 초에 걸쳐 자연스럽게 줄임 (프롤로그 종료 직전 구간 전체)
+      if (!clockNode) return;
+      try {
+        var ctx = SFX.ctx(), t = ctx.currentTime, gp = clockNode.g.gain;
+        gp.cancelScheduledValues(t); gp.setValueAtTime(Math.max(gp.value, .0001), t); gp.exponentialRampToValueAtTime(0.0001, t + sec);
+      } catch(e){}
+    }
+    function stopClock(){
+      if (!clockNode) return; var n = clockNode; clockNode = null;
+      try {
+        var ctx = SFX.ctx(), t = ctx.currentTime;
+        n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + C.clock.fadeOut);
+        n.src.stop(t + C.clock.fadeOut + .02);
+      } catch(e){ try{ n.src.stop(); }catch(_){} }
+    }
+
+    function start(done){
+      if (running) return; running = true; onDone = done; finale = false; typing = null; cur_i = 0; startedAt = performance.now();
+      build(); root.classList.add('on'); placeCursor();
+      startClock(0);                                                     // 시계 소리: 시작부터 끝까지
+      window.addEventListener('resize', placeCursor);
+    }
+
+    function finish(skipped){
+      if (!running) return; running = false;
+      timers.forEach(clearTimeout); timers = [];
+      if (fbCtl){ fbCtl.cancel(); fbCtl = null; }
+      stopClock(); srcs = [];
+      window.removeEventListener('resize', placeCursor);
+      root.classList.remove('on'); col.innerHTML = ''; col.style.cssText = ''; cur.style.display = 'none';
+      var cb = onDone; onDone = null; if (cb) cb(skipped);
+    }
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', function(e){ if (running && e.key==='Escape') finish(true); });
+    return { start:start, finish:finish, tl:null, running:function(){ return running; } };
+  })();
+
+  /* ===== 시작: 유리 깨짐 ===== */
+  var starting = false, msg = document.getElementById('msg'), cracks = document.getElementById('cracks'), flashEl = document.getElementById('flash');
+  var CR = [ { src:'assets/crack1.png', ar:1280/1400, ax:.4215, ay:.4978 }, { src:'assets/crack2.png', ar:914/1400, ax:.5738, ay:.5712 } ];
+  CR.forEach(function(c){ var i = new Image(); i.src = c.src; });   // 미리 불러오기
+  function shake(k){
+    if (RM || !stage.animate) return;
+    var dx=(Math.random()-.5)*k, dy=(Math.random()-.5)*k;
+    stage.animate([{transform:'translate(0,0)'},{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate('+(-dx*.4)+'px,'+(-dy*.4)+'px)'},{transform:'translate(0,0)'}],{duration:170,easing:'ease-out'});
+  }
+  function flash(a){
+    if (RM || !flashEl.animate) return;
+    flashEl.animate([{opacity:a},{opacity:0}],{duration:140,easing:'ease-out'});
+  }
+  function hit(x, y, idx, k, delay){
+    setTimeout(function(){
+      var c = CR[idx], vmax = Math.max(window.innerWidth, window.innerHeight), w = vmax*k, h = w*c.ar;
+      var img = document.createElement('img'); img.className = 'crack'; img.src = c.src; img.alt = '';
+      img.style.width = w+'px'; img.style.height = h+'px';
+      img.style.left = (x - c.ax*w)+'px'; img.style.top = (y - c.ay*h)+'px';
+      img.style.transformOrigin = (c.ax*100)+'% '+(c.ay*100)+'%';
+      img.style.transform = 'rotate('+((Math.random()*360)|0)+'deg) scaleX('+(Math.random()<.5?-1:1)+')';
+      var at = (c.ax*100)+'% '+(c.ay*100)+'%';
+      img.style.clipPath = 'circle(0% at '+at+')';
+      cracks.appendChild(img); void img.offsetWidth;
+      img.style.transition = RM ? 'none' : 'clip-path .34s cubic-bezier(.08,.8,.2,1)';
+      img.style.clipPath = 'circle(170% at '+at+')';
+      shake(k>1 ? 22 : 12); flash(k>1 ? .16 : .08);
+    }, delay);
+  }
+  function startGame(ev){
+    if (starting) return; starting = true;
+    AlertCtl.stop();                                   // 화면 전환: 재난문자 타이머·연출 정지
+    SFX.sequence();                                    // 사운드: 클릭 + 유리 first/last, 암전 중 심장박동, 음악 줄임
+    var GAP = Math.round(SFX_CFG.gap*1000);             // 클릭 → 깨짐 사이 텀(ms)
+    var W = window.innerWidth, H = window.innerHeight;
+    var x = (ev && typeof ev.clientX==='number' && ev.clientX>0) ? ev.clientX : W*(.35+Math.random()*.3);
+    var y = (ev && typeof ev.clientY==='number' && ev.clientY>0) ? ev.clientY : H*(.3+Math.random()*.4);
+    var x2 = Math.min(W*.9, Math.max(W*.1, x + (Math.random()-.5)*W*.5)), y2 = Math.min(H*.9, Math.max(H*.1, y + (Math.random()-.5)*H*.5));
+    var er = document.getElementById('emblem').getBoundingClientRect();
+    var ex = er.left + er.width/2, ey = er.top + er.height/2;
+    hit(x,  y,  0, .78, GAP);                            // 첫 번째 깨짐 (소리: first)
+    hit(x2, y2, 1, .5, GAP+400);                           // 중간의 작은 깨짐 (소리: first, 작게)
+    hit(ex, ey, 1, 1.05, GAP+800);                         // 마지막 깨짐 = 눈 중심 (소리: last)
+    setTimeout(function(){
+      var em = document.getElementById('emblem'); em.classList.add('hit'); setTimeout(function(){ em.classList.remove('hit'); }, 160);
+      numEl.classList.remove('flick'); void numEl.offsetWidth; numEl.classList.add('flick');
+    }, GAP+800);
+    setTimeout(function(){ stage.classList.add('leaving'); }, GAP+2000);     // 암전 (0.9초에 걸쳐 어두워짐)
+    window.__titleBusy = true; stage.classList.add('busy');              // 타이틀의 주기적 흔들림·깜빡임·상시 효과 정지
+    setTimeout(function(){ stage.style.visibility = 'hidden'; }, GAP+3000);   // 암전이 끝나면 타이틀 화면 자체를 숨김
+    function backToTitle(){ cracks.innerHTML = ''; stage.style.visibility = ''; stage.classList.remove('leaving'); stage.classList.remove('busy'); starting = false; window.__titleBusy = false; AlertCtl.start(); SFX.release(); }
+    setTimeout(function(){ (window.returneeGate || function(go){ go(); })(function(){   // 심장박동이 끝난 뒤 (저장이 있으면 회차 선택을 거쳐) 오프닝 프롤로그 시작
+      Pro.start(function(){                                              // 프롤로그 종료 → 귀환자 선택 화면 (아직 없으므로 임시 안내 후 타이틀 복귀)
+        window.dispatchEvent(new CustomEvent('returnee:prologue-end'));
+        msg.classList.add('on');
+        setTimeout(function(){ msg.classList.remove('on'); }, 2200);
+        setTimeout(backToTitle, 2800);
+      });
+    }); }, GAP+6900);
+  }
+  document.body.addEventListener('click', startGame);
+})();
+</script>
+<script src="prologue_noise.js"></script>
+<script src="bridge.js"></script>
+</body>
+</html>

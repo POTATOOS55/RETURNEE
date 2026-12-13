@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RETURNEE 0% — 귀환자 선택 화면 시각 테스트 v0.6</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;font-family:'HeirOfLight',system-ui,-apple-system,"Noto Sans KR",sans-serif}
+  #wrap{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  #stage img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
+  #bg{left:0;top:0;width:1920px;height:1080px}
+  #concept{left:0;top:0;width:1920px;height:1080px;opacity:0;z-index:50}
+  .layer{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+  #shLayer{z-index:1} #debrisLayer{z-index:2} #charLayer{z-index:3}  /* 캐릭터 z-index를 이 레이어 안에 가둠 */
+  .sh{position:absolute;border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,1) 0%,rgba(0,0,0,.75) 35%,rgba(0,0,0,0) 72%)}
+  #dim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;opacity:0;z-index:5000;pointer-events:none}
+  #hit{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:60;pointer-events:none;display:none}
+
+  @font-face{font-family:'ReturneeSerif';src:url(../fonts/HeirOfLight-Bold.woff2) format('woff2');font-weight:600;font-display:block}
+  @font-face{font-family:'ReturneeSans';src:url(../fonts/HeirOfLight-Bold.woff2) format('woff2');font-weight:400;font-display:block}
+  @font-face{font-family:'ReturneeSans';src:url(../fonts/HeirOfLight-Bold.woff2) format('woff2');font-weight:500;font-display:block}
+  @font-face{font-family:'ReturneeSerif';src:url(../fonts/HeirOfLight-Bold.woff2) format('woff2');font-weight:500;font-display:block}
+  @keyframes txIn{0%{opacity:0;transform:translateX(0)}12%{opacity:.85;transform:translateX(-3px);text-shadow:2px 0 rgba(150,40,36,.55)}22%{opacity:.2;transform:translateX(2px)}36%{opacity:1;transform:translateX(-1px);text-shadow:-1px 0 rgba(150,40,36,.35)}52%{opacity:.7;transform:translateX(1px)}70%{opacity:1;transform:translateX(0);text-shadow:none}100%{opacity:1;transform:none;text-shadow:none}}
+  #infoTxt.tin .job,#infoTxt.tin .role,#infoTxt.tin .blurb{animation:txIn .62s steps(1,end) both}
+  #infoTxt.tin .role{animation-delay:.07s} #infoTxt.tin .blurb{animation-delay:.14s}
+  #trL .party{position:absolute;left:50%;top:50%;width:min(1500px,86%);transform:translate(-50%,-54%);text-align:center;opacity:0;transition:opacity .9s ease;font-family:'HeirOfLight','Noto Serif','Noto Serif KR','Batang','Georgia',serif;font-weight:500}
+  #trL .party .en,#trL .party .ko,#trL .party .by,#trL .party .nm{opacity:0;transition:opacity 1.6s ease} #trL .party.s1 .en,#trL .party.s2 .ko,#trL .party.s3 .by,#trL .party.s4 .nm{opacity:1}
+  #trL .party .en{text-wrap:balance;font-style:italic;font-size:30px;line-height:1.7;letter-spacing:.01em;color:rgb(204,200,194)}
+  #trL .party .ko{margin-top:1.7em;text-wrap:balance;font-size:23px;line-height:1.8;letter-spacing:.05em;color:rgb(158,154,148);word-break:keep-all}
+  #trL .party .by{margin-top:2.2em;font-size:17px;letter-spacing:.03em;color:rgb(120,116,111);text-align:right}
+  #trL .party .nm{margin-top:2.6em;font-size:44px;letter-spacing:.3em;padding-left:.3em;color:rgb(228,222,214);font-weight:500;transition-duration:1.2s}
+  #trL{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;opacity:0;display:none;z-index:150;pointer-events:auto;cursor:default}
+  #trCol{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:rgb(186,183,176);font-family:'HeirOfLight','ReturneeSerif','Noto Serif KR','Nanum Myeongjo','Apple Myungjo','Batang',serif;font-weight:500;font-size:26px;line-height:1.95;letter-spacing:.04em;word-break:keep-all}
+  #trL .l1{margin:0 0 .6em;opacity:0} #trL .l2{opacity:0;white-space:nowrap;display:flex;justify-content:center;align-items:baseline;gap:.5em}
+  #trL .l2 .lab{line-height:1}
+  /* 파쇄도 숫자: 타이틀 화면의 석재 숫자 이미지. 배경 검정 위에 tint를 multiply로 곱해 질감은 살리고 색만 적색→원본 회색(석재)으로 */
+  #trNum{position:relative;isolation:isolate;background:#000;box-shadow:0 0 0 4px #000;display:inline-flex;align-items:flex-end}
+  #trNum::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:var(--tint,#fff);mix-blend-mode:multiply;pointer-events:none}
+  #trNum #trDig{display:inline-flex;justify-content:flex-end} #trNum img{position:static;display:block;height:100%;max-width:none;transform:none;filter:none}
+  #blackout{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;opacity:0;display:none;z-index:100;pointer-events:none}
+  /* ── v0.6 분위기 효과 레이어 (모두 패널·글자 아래, 클릭 판정 없음) ── */
+  #fogL{z-index:4;overflow:hidden;opacity:0} #fogL div{position:absolute;left:0;width:3840px;will-change:transform;background-repeat:repeat-x;background-size:1920px 100%;contain:strict;backface-visibility:hidden}
+  #fogA{bottom:-20px;height:380px} #fogB{bottom:-30px;height:300px}
+  #dustL{z-index:5} #vigL{z-index:6;background:radial-gradient(ellipse 78% 72% at 50% 50%,rgba(0,0,0,0) 42%,rgba(0,0,0,.92) 100%);opacity:0}
+  #flkL{z-index:7;background:#000;opacity:0} #grainL{z-index:8;opacity:0;background-repeat:repeat;background-size:384px 384px}
+  /* ── v0.4 귀환자 정보 패널 (프레임 계층 / 텍스트·버튼 계층 분리) ── */
+  #info{position:absolute;left:0;top:0;width:480px;height:640px;z-index:20;display:none;touch-action:none}
+  #infoFrame{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  #infoFrame img{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  #infoFrame .g{opacity:0}
+  #infoTxt{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;color:#e3ddd8;font-size:17px;pointer-events:auto;cursor:default;font-family:'HeirOfLight','ReturneeSans','Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-weight:400}
+  #infoTxt .job{font-family:'HeirOfLight','ReturneeSerif','Noto Serif KR','Nanum Myeongjo','Batang',serif;font-size:2em;font-weight:600;letter-spacing:.03em;line-height:1.15;color:#ebe5e0}
+  #infoTxt .rule{height:1px;background:rgba(170,148,142,.38);margin:.75em 0 .7em}
+  #infoTxt .role{font-weight:500;font-size:1.02em;letter-spacing:.16em;color:#b9a09a}
+  #infoTxt .role i{font-style:normal;color:#8d7a76;letter-spacing:.06em;margin-right:.6em;font-size:.88em}
+  #infoTxt .blurb{margin-top:1.15em;font-size:1.2em;line-height:1.85;color:#cfc7c2;word-break:keep-all;flex:1 1 auto}
+  #infoTxt .ibtn{position:relative;flex:none;width:100%;height:2.15em;border:0;padding:0;margin:0;cursor:pointer;color:#e6dfda;font:inherit;font-family:'HeirOfLight','ReturneeSerif','Noto Serif KR','Nanum Myeongjo','Batang',serif;font-size:1.42em;font-weight:600;letter-spacing:.16em;background:#5d524d;
+    clip-path:polygon(.5em 0,100% 0,100% calc(100% - .5em),calc(100% - .5em) 100%,0 100%,0 .5em);-webkit-tap-highlight-color:transparent}
+  #infoTxt .ibtn::before{content:"";position:absolute;inset:1px;background:#2a2624;
+    clip-path:polygon(calc(.5em - .4px) 0,100% 0,100% calc(100% - .5em + .4px),calc(100% - .5em) 100%,0 100%,0 calc(.5em - .4px));transition:background .18s}
+  #infoTxt .ibtn span{position:relative}
+  #infoTxt .ibtn:hover::before{background:#58302b}
+  #infoTxt .ibtn:active::before{background:#472622}
+  #infoTxt .ibtn.done::before{background:#3a2a28}
+  #infoTxt .ibtn.done{color:#bfb1ab;cursor:default;font-size:1.2em}
+  #infoSafe{position:absolute;display:none;border:1px dashed rgba(120,255,170,.7);background:rgba(120,255,170,.06);pointer-events:none}
+  /* 개발용 패널 */
+  #toggle{position:fixed;left:8px;top:8px;z-index:1000;background:rgba(15,12,16,.85);color:#d8cfd6;border:1px solid #4a3f4d;border-radius:6px;padding:8px 12px;font-size:13px}
+  #panel{position:fixed;right:0;top:0;bottom:0;width:320px;z-index:999;background:rgba(14,11,15,.94);color:#cfc6cd;border-left:1px solid #3a2f3d;overflow-y:auto;padding:10px 12px 40px;font-size:12px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+  #panel.hidden{display:none}
+  #panel h2{font-size:13px;margin:14px 0 6px;color:#ff9b8a;letter-spacing:.02em}
+  #panel h2:first-child{margin-top:34px}
+  .row{display:grid;grid-template-columns:96px 1fr 52px;gap:6px;align-items:center;margin:5px 0}
+  .row input[type=range]{width:100%;margin:0}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;color:#e9dfe6}
+  .chk{display:flex;align-items:center;gap:8px;margin:6px 0}
+  #panel button{background:#2a2230;color:#e6dce4;border:1px solid #4a3f4d;border-radius:5px;padding:6px 10px;font-size:12px;margin:3px 4px 3px 0}
+  #panel button.on{background:#5a2f3a;border-color:#ff9b8a;color:#fff}
+  .vis{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+  .tabs button{margin-right:3px}
+  .sub{margin:8px 0 2px;color:#b99aa8;font-size:11px}
+  #json{width:100%;height:120px;background:#0b080c;color:#bfb5bd;border:1px solid #3a2f3d;font-size:11px;display:none}
+  .note{color:#8f858d;line-height:1.5;margin:4px 0}
+  #order{color:#e9dfe6;margin:4px 0}
+  #fit{background:#150f17;border:1px solid #3a2f3d;border-radius:5px;padding:6px 8px;margin:6px 0;line-height:1.55;color:#d8cfd6}
+  #fit b{color:#ffb4a4}
+  #tbl{display:none;max-height:260px;overflow-y:auto;border:1px solid #3a2f3d;border-radius:5px;margin:4px 0}
+  #tbl div{display:grid;grid-template-columns:26px 1fr 44px;gap:4px;padding:4px 6px;border-bottom:1px solid #241c27;cursor:pointer;font-size:11px}
+  #tbl div:hover{background:#2a2230}
+  #tbl div.cur{background:#3b2230}
+  select{background:#2a2230;color:#e6dce4;border:1px solid #4a3f4d;border-radius:4px;padding:3px 6px;font-size:12px}
+  @media (max-width:700px){
+    #wrap{padding-top:44px;box-sizing:border-box}
+    #panel{top:auto;left:0;width:auto;height:46vh;border-left:0;border-top:1px solid #3a2f3d}
+    #panel h2:first-child{margin-top:30px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <img id="bg" src="assets/bg.png" alt="">
+    <div class="layer" id="shLayer"></div>
+    <div class="layer" id="debrisLayer"></div>
+    <div class="layer" id="charLayer"><div id="dim"></div></div>
+    <div class="layer" id="fogL"><div id="fogA"></div><div id="fogB"></div></div><canvas class="layer" id="dustL" width="1920" height="1080"></canvas><div class="layer" id="vigL"></div><div class="layer" id="flkL"></div><div class="layer" id="grainL"></div>
+    <div id="info"><div id="infoFrame"><img class="g g2" src="assets/selection_info_frame.png" alt=""><img class="g g1" src="assets/selection_info_frame.png" alt=""><img class="mainf" src="assets/selection_info_frame.png" alt=""></div>
+      <div id="infoSafe"></div>
+      <div id="infoTxt"><div class="job"></div><div class="rule"></div><div class="role"></div><div class="blurb"></div><button class="ibtn" type="button"><span></span></button></div></div>
+    <img id="concept" src="assets/concept.jpg" alt="">
+    <svg id="hit" viewBox="0 0 1920 1080"></svg>
+    <div id="blackout"></div>
+    <div id="trL"><div id="trCol"><div class="l1" id="trL1"></div><div class="l2" id="trL2"><span class="lab"></span><span class="nb" id="trNum" role="img"><span id="trDig"></span><img id="trPc" src="assets/digits/dpercent.png" alt=""></span></div></div></div>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="warpF" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence id="warpT" type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="2" seed="3" result="n"/><feDisplacementMap id="warpD" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<button id="toggle">패널 숨기기</button>
+<div id="panel"></div>
+
+<script src="text_shatter.js"></script>
+<script src="text_erode.js"></script>
+<script>
+(function(){
+'use strict';
+var W=1920,H=1080;
+var DATA={"hit":{"police":[[345,40],[640,40],[690,330],[740,700],[800,1100],[800,1300],[780,1440],[470,1440],[440,1100],[400,700],[390,420],[335,300]],"emt":[[495,8],[578,68],[630,158],[656,240],[615,285],[578,262],[592,352],[592,450],[668,502],[682,558],[608,592],[525,570],[518,660],[518,742],[465,750],[465,1110],[578,1162],[578,1222],[398,1248],[270,1248],[248,1118],[292,975],[308,780],[308,630],[322,518],[345,428],[352,338],[292,300],[285,240],[322,135],[375,60]],"student":[[390,8],[495,60],[600,82],[705,135],[788,225],[795,300],[765,375],[742,435],[780,495],[832,705],[840,810],[892,900],[900,1050],[855,1110],[840,1245],[908,1395],[705,1418],[510,1425],[540,1320],[600,1200],[615,1095],[578,1035],[540,960],[322,930],[368,840],[382,705],[398,495],[338,435],[248,360],[285,255],[322,150],[345,60]],"archer":[[380,0],[248,188],[260,263],[233,285],[265,308],[273,387],[318,374],[367,466],[353,499],[312,494],[246,550],[312,666],[343,799],[337,846],[402,886],[402,984],[344,1143],[356,1220],[338,1248],[375,1318],[342,1436],[699,1447],[701,1386],[626,1353],[592,1290],[639,1240],[618,1193],[669,1037],[644,673],[767,481],[771,300],[742,271],[771,207],[678,360],[598,392],[583,357],[626,325],[672,237],[659,186],[504,0]],"dancer":[[245,0],[242,11],[235,18],[191,43],[165,71],[160,96],[161,123],[182,172],[182,181],[175,197],[163,206],[146,204],[137,193],[132,175],[121,165],[109,162],[85,166],[71,185],[81,381],[63,405],[51,475],[42,504],[49,529],[47,552],[64,584],[74,636],[93,659],[97,678],[123,1552],[87,1606],[112,1710],[112,1724],[88,1782],[52,1845],[72,1918],[72,1930],[34,1979],[62,2036],[62,2047],[54,2063],[59,2087],[46,2104],[36,2128],[35,2154],[42,2171],[219,2171],[222,2160],[239,2143],[234,2095],[264,2068],[265,2005],[287,1957],[294,1950],[306,1947],[317,1950],[364,2002],[362,2049],[381,2072],[370,2148],[381,2160],[384,2171],[629,2171],[638,2153],[636,2126],[624,2099],[603,2085],[594,2074],[596,2051],[591,2022],[661,1940],[635,1783],[636,1771],[659,1735],[660,1725],[606,1518],[594,1402],[597,1395],[625,1370],[611,1305],[614,1290],[626,1281],[643,1281],[690,1241],[705,1190],[712,1183],[723,1180],[712,1177],[702,1163],[695,1124],[698,1104],[680,1038],[682,1008],[663,985],[621,832],[621,807],[604,785],[607,759],[596,740],[589,656],[596,545],[593,490],[582,468],[574,460],[499,425],[489,411],[497,384],[506,373],[544,367],[562,352],[571,334],[575,308],[582,301],[590,299],[607,276],[611,247],[605,235],[591,221],[564,204],[561,189],[567,167],[559,147],[545,126],[465,45],[435,31],[399,21],[357,22],[345,11],[342,0]],"diver":[[184,0],[181,11],[142,49],[125,79],[115,114],[115,151],[87,199],[82,218],[82,237],[89,253],[110,248],[128,258],[141,295],[157,310],[160,338],[144,366],[113,375],[62,463],[100,693],[89,712],[94,763],[51,851],[59,1007],[63,1019],[62,1031],[50,1047],[60,1076],[58,1102],[47,1117],[27,1130],[16,1151],[26,1169],[68,1218],[76,1244],[90,1253],[103,1271],[129,1293],[156,1349],[216,1422],[212,1440],[162,1517],[157,1556],[146,1565],[128,1570],[111,1595],[104,1638],[107,1688],[102,1826],[123,1858],[124,1873],[99,1902],[110,2026],[102,2045],[105,2078],[89,2119],[87,2151],[96,2169],[245,2169],[254,2149],[250,2105],[235,2066],[238,2033],[226,2007],[226,1993],[247,1909],[234,1890],[233,1876],[252,1811],[252,1786],[266,1744],[275,1731],[284,1692],[299,1655],[317,1645],[328,1648],[339,1663],[362,1852],[359,1869],[331,1895],[344,2003],[331,2040],[327,2083],[318,2106],[317,2144],[336,2158],[339,2169],[600,2169],[611,2143],[605,2122],[583,2085],[567,2073],[532,2060],[480,1996],[492,1909],[472,1886],[475,1798],[501,1626],[500,1536],[543,1434],[536,1398],[517,1347],[517,1335],[565,1106],[583,974],[549,876],[549,862],[538,831],[498,781],[491,758],[470,741],[465,728],[463,695],[473,681],[484,678],[501,683],[552,682],[597,696],[641,683],[670,643],[671,629],[618,558],[588,549],[527,501],[489,461],[474,457],[435,415],[435,401],[462,371],[479,369],[497,336],[505,302],[514,294],[538,290],[538,282],[518,260],[514,242],[524,228],[545,224],[549,219],[548,213],[532,202],[515,182],[461,81],[413,38],[351,18],[341,0]],"researcher":[[420,0],[417,11],[377,39],[344,78],[311,137],[283,206],[282,224],[306,265],[330,282],[333,297],[323,311],[279,327],[255,398],[269,465],[263,516],[245,550],[258,614],[233,654],[240,714],[221,769],[212,782],[201,826],[202,834],[215,849],[216,861],[204,885],[210,951],[202,969],[199,1012],[188,1068],[189,1088],[194,1096],[206,1104],[226,1109],[236,1121],[232,1167],[204,1237],[185,1303],[207,1321],[269,1354],[279,1368],[271,1483],[238,1583],[239,1598],[248,1620],[334,1620],[344,1596],[334,1533],[334,1502],[349,1430],[373,1363],[384,1353],[425,1342],[437,1345],[448,1360],[451,1486],[422,1541],[429,1582],[444,1620],[612,1620],[616,1608],[614,1584],[574,1558],[525,1495],[526,1426],[540,1339],[555,1322],[569,1319],[580,1322],[589,1333],[591,1357],[595,1362],[636,1351],[647,1354],[657,1368],[660,1407],[668,1413],[708,1383],[744,1346],[730,1291],[744,1271],[745,1262],[703,1129],[715,1045],[686,949],[670,811],[671,765],[659,750],[656,722],[636,681],[635,669],[686,594],[676,546],[677,532],[697,508],[730,490],[790,348],[791,337],[755,315],[723,327],[696,349],[685,352],[667,346],[656,335],[597,326],[588,315],[587,304],[595,246],[612,206],[613,169],[605,128],[585,80],[563,49],[522,11],[519,0]],"photographer":[[326,0],[323,11],[288,39],[272,65],[225,110],[214,137],[220,168],[201,189],[206,199],[245,215],[254,226],[245,283],[255,308],[262,312],[288,306],[312,318],[315,341],[307,366],[297,380],[262,388],[250,399],[183,508],[192,608],[121,758],[109,772],[116,824],[107,835],[78,844],[57,867],[24,930],[29,961],[20,987],[0,1001],[0,1055],[18,1065],[48,1115],[20,1211],[0,1225],[0,1243],[19,1254],[68,1345],[68,1398],[55,1435],[75,1479],[74,1507],[92,1517],[102,1535],[899,1535],[910,1514],[932,1496],[941,1431],[954,1391],[952,1371],[966,1335],[961,1302],[981,1213],[973,1175],[987,1148],[1023,1144],[1023,1111],[1012,1108],[998,1092],[998,1055],[990,1040],[977,1030],[945,1023],[927,991],[899,985],[863,993],[845,983],[843,937],[824,889],[869,848],[869,839],[847,811],[826,800],[802,802],[778,813],[729,790],[726,757],[700,735],[699,701],[655,658],[627,577],[647,552],[655,506],[674,488],[701,479],[738,358],[724,352],[637,366],[626,363],[619,389],[601,399],[574,382],[571,366],[589,345],[615,347],[619,320],[642,305],[644,248],[680,218],[680,210],[655,208],[643,199],[642,169],[633,153],[575,104],[521,43],[481,18],[471,0]]},"sil":{"police":[[[337,9],[310,35],[266,48],[252,85],[248,356],[214,427],[205,569],[218,576],[205,749],[221,778],[225,884],[213,939],[220,971],[237,981],[239,1083],[218,1094],[219,1217],[199,1247],[186,1398],[245,1421],[339,1433],[434,1424],[529,1400],[565,1435],[595,1424],[781,1429],[773,1376],[876,1364],[895,1320],[895,1196],[878,1180],[870,1073],[890,544],[860,526],[842,438],[841,500],[822,486],[815,509],[800,510],[789,496],[796,439],[773,488],[746,484],[745,262],[706,235],[699,204],[667,194],[626,139],[588,141],[533,91],[470,79],[459,61],[428,55],[412,29],[378,32]]],"emt":[[[393,0],[383,18],[355,36],[327,100],[283,143],[262,177],[285,232],[259,288],[257,310],[280,342],[305,352],[323,392],[294,438],[295,455],[280,492],[299,515],[307,539],[293,579],[311,614],[280,694],[288,717],[278,776],[291,803],[293,929],[249,1011],[237,1062],[253,1100],[247,1125],[267,1155],[258,1253],[574,1253],[584,1235],[604,1226],[703,1226],[721,1236],[724,1253],[772,1253],[782,1225],[838,1214],[848,1063],[832,1036],[786,1032],[774,1023],[771,881],[818,821],[836,811],[882,814],[940,892],[942,1226],[965,1238],[986,1231],[990,805],[1012,781],[1012,744],[972,719],[971,648],[957,630],[957,609],[939,597],[893,603],[862,580],[859,564],[886,502],[871,478],[845,459],[789,459],[772,491],[753,501],[715,474],[631,482],[592,450],[577,424],[585,386],[581,360],[593,328],[616,313],[630,287],[665,252],[647,197],[616,136],[579,100],[530,73],[526,47],[492,0]]],"student":[[[353,0],[284,92],[251,186],[222,219],[228,253],[262,312],[262,327],[220,371],[173,401],[177,410],[207,410],[219,419],[240,482],[230,504],[187,522],[156,572],[235,1010],[144,1377],[146,1412],[168,1447],[259,1447],[271,1416],[269,1391],[257,1375],[234,1369],[224,1355],[282,1105],[294,1096],[341,1094],[363,1112],[417,1447],[465,1447],[468,1436],[486,1426],[497,1429],[507,1447],[919,1447],[931,1411],[867,1092],[906,911],[893,871],[854,835],[856,816],[845,787],[857,745],[774,647],[781,600],[743,511],[784,421],[820,367],[816,325],[797,261],[761,190],[712,134],[660,100],[613,94],[590,69],[560,63],[519,0]]],"archer":[[[375,0],[328,55],[311,113],[247,186],[240,217],[257,262],[231,285],[263,310],[272,389],[318,378],[344,405],[346,434],[365,466],[352,497],[311,492],[258,528],[244,550],[267,606],[292,627],[309,664],[304,689],[341,799],[335,846],[400,888],[400,984],[342,1143],[354,1219],[336,1248],[371,1319],[340,1436],[343,1447],[702,1447],[713,1427],[702,1384],[627,1351],[595,1298],[641,1240],[620,1193],[671,1037],[642,701],[649,667],[697,610],[731,530],[769,481],[785,435],[786,383],[818,330],[824,169],[887,90],[872,78],[850,84],[805,118],[677,358],[603,391],[586,357],[627,327],[675,233],[656,177],[619,119],[561,82],[556,45],[509,0]]],"dancer":[[[245,0],[242,11],[235,18],[191,43],[165,71],[160,96],[161,123],[182,172],[182,181],[175,197],[163,206],[146,204],[137,193],[132,175],[121,165],[109,162],[85,166],[71,185],[81,381],[63,405],[51,475],[42,504],[49,529],[47,552],[64,584],[74,636],[93,659],[97,678],[123,1552],[87,1606],[112,1710],[112,1724],[88,1782],[52,1845],[72,1918],[72,1930],[34,1979],[62,2036],[62,2047],[54,2063],[59,2087],[46,2104],[36,2128],[35,2154],[42,2171],[219,2171],[222,2160],[239,2143],[234,2095],[264,2068],[265,2005],[287,1957],[294,1950],[306,1947],[317,1950],[364,2002],[362,2049],[381,2072],[370,2148],[381,2160],[384,2171],[629,2171],[638,2153],[636,2126],[624,2099],[603,2085],[594,2074],[596,2051],[591,2022],[661,1940],[635,1783],[636,1771],[659,1735],[660,1725],[606,1518],[594,1402],[597,1395],[625,1370],[611,1305],[614,1290],[626,1281],[643,1281],[690,1241],[705,1190],[712,1183],[723,1180],[712,1177],[702,1163],[695,1124],[698,1104],[680,1038],[682,1008],[663,985],[621,832],[621,807],[604,785],[607,759],[596,740],[589,656],[596,545],[593,490],[582,468],[574,460],[499,425],[489,411],[497,384],[506,373],[544,367],[562,352],[571,334],[575,308],[582,301],[590,299],[607,276],[611,247],[605,235],[591,221],[564,204],[561,189],[567,167],[559,147],[545,126],[465,45],[435,31],[399,21],[357,22],[345,11],[342,0]]],"diver":[[[184,0],[181,11],[142,49],[125,79],[115,114],[115,151],[87,199],[82,218],[82,237],[89,253],[110,248],[128,258],[141,295],[157,310],[160,338],[144,366],[113,375],[62,463],[100,693],[89,712],[94,763],[51,851],[59,1007],[63,1019],[62,1031],[50,1047],[60,1076],[58,1102],[47,1117],[27,1130],[16,1151],[26,1169],[68,1218],[76,1244],[90,1253],[103,1271],[129,1293],[156,1349],[216,1422],[212,1440],[162,1517],[157,1556],[146,1565],[128,1570],[111,1595],[104,1638],[107,1688],[102,1826],[123,1858],[124,1873],[99,1902],[110,2026],[102,2045],[105,2078],[89,2119],[87,2151],[96,2169],[245,2169],[254,2149],[250,2105],[235,2066],[238,2033],[226,2007],[226,1993],[247,1909],[234,1890],[233,1876],[252,1811],[252,1786],[266,1744],[275,1731],[284,1692],[299,1655],[317,1645],[328,1648],[339,1663],[362,1852],[359,1869],[331,1895],[344,2003],[331,2040],[327,2083],[318,2106],[317,2144],[336,2158],[339,2169],[600,2169],[611,2143],[605,2122],[583,2085],[567,2073],[532,2060],[480,1996],[492,1909],[472,1886],[475,1798],[501,1626],[500,1536],[543,1434],[536,1398],[517,1347],[517,1335],[565,1106],[583,974],[549,876],[549,862],[538,831],[498,781],[491,758],[470,741],[465,728],[463,695],[473,681],[484,678],[501,683],[552,682],[597,696],[641,683],[670,643],[671,629],[618,558],[588,549],[527,501],[489,461],[474,457],[435,415],[435,401],[462,371],[479,369],[497,336],[505,302],[514,294],[538,290],[538,282],[518,260],[514,242],[524,228],[545,224],[549,219],[548,213],[532,202],[515,182],[461,81],[413,38],[351,18],[341,0]]],"researcher":[[[420,0],[417,11],[377,39],[344,78],[311,137],[283,206],[282,224],[306,265],[330,282],[333,297],[323,311],[279,327],[255,398],[269,465],[263,516],[245,550],[258,614],[233,654],[240,714],[221,769],[212,782],[201,826],[202,834],[215,849],[216,861],[204,885],[210,951],[202,969],[199,1012],[188,1068],[189,1088],[194,1096],[206,1104],[226,1109],[236,1121],[232,1167],[204,1237],[185,1303],[207,1321],[269,1354],[279,1368],[271,1483],[238,1583],[239,1598],[248,1620],[334,1620],[344,1596],[334,1533],[334,1502],[349,1430],[373,1363],[384,1353],[425,1342],[437,1345],[448,1360],[451,1486],[422,1541],[429,1582],[444,1620],[612,1620],[616,1608],[614,1584],[574,1558],[525,1495],[526,1426],[540,1339],[555,1322],[569,1319],[580,1322],[589,1333],[591,1357],[595,1362],[636,1351],[647,1354],[657,1368],[660,1407],[668,1413],[708,1383],[744,1346],[730,1291],[744,1271],[745,1262],[703,1129],[715,1045],[686,949],[670,811],[671,765],[659,750],[656,722],[636,681],[635,669],[686,594],[676,546],[677,532],[697,508],[730,490],[790,348],[791,337],[755,315],[723,327],[696,349],[685,352],[667,346],[656,335],[597,326],[588,315],[587,304],[595,246],[612,206],[613,169],[605,128],[585,80],[563,49],[522,11],[519,0]]],"photographer":[[[326,0],[323,11],[288,39],[272,65],[225,110],[214,137],[220,168],[201,189],[206,199],[245,215],[254,226],[245,283],[255,308],[262,312],[288,306],[312,318],[315,341],[307,366],[297,380],[262,388],[250,399],[183,508],[192,608],[121,758],[109,772],[116,824],[107,835],[78,844],[57,867],[24,930],[29,961],[20,987],[0,1001],[0,1055],[18,1065],[48,1115],[20,1211],[0,1225],[0,1243],[19,1254],[68,1345],[68,1398],[55,1435],[75,1479],[74,1507],[92,1517],[102,1535],[899,1535],[910,1514],[932,1496],[941,1431],[954,1391],[952,1371],[966,1335],[961,1302],[981,1213],[973,1175],[987,1148],[1023,1144],[1023,1111],[1012,1108],[998,1092],[998,1055],[990,1040],[977,1030],[945,1023],[927,991],[899,985],[863,993],[845,983],[843,937],[824,889],[869,848],[869,839],[847,811],[826,800],[802,802],[778,813],[729,790],[726,757],[700,735],[699,701],[655,658],[627,577],[647,552],[655,506],[674,488],[701,479],[738,358],[724,352],[637,366],[626,363],[619,389],[601,399],[574,382],[571,366],[589,345],[615,347],[619,320],[642,305],[644,248],[680,218],[680,210],[655,208],[643,199],[642,169],[633,153],[575,104],[521,43],[481,18],[471,0]]]},"mask":{"police":{"cell":8,"cw":136,"ch":181,"b64":"AAAAAIB/AAAAAAAAAAAAAAAAAAAAwP8BAAAAAAAAAAAAAAAAAADA/x8AAAAAAAAAAAAAAAAAAPD/PwAAAAAAAAAAAAAAAAAA//8/AAAAAAAAAAAAAAAAAID//38AAAAAAAAAAAAAAAAAgP///wcAAAAAAAAAAAAAAACA////BwAAAAAAAAAAAAAAAID/////AAAAAAAAAAAAAAAAwP////8HAAAAAAAAAAAAAADA/////x8AAAAAAAAAAAAAAMD/////fwAAAAAAAAAAAAAAwP//////AAAAAAAAAAAAAADA//////8BAAAAAAAAAAAAAMD//////wMAAAAAAAAAAAAAwP//////dwAAAAAAAAAAAADA////////AAAAAAAAAAAAAMD///////8AAAAAAAAAAAAAwP///////wEAAAAAAAAAAADg////////BwAAAAAAAAAAAOD///////8PAAAAAAAAAAAA4P///////x8AAAAAAAAAAADg////////HwAAAAAAAAAAAOD/////////AAAAAAAAAAAA4P////////8BAAAAAAAAAADg/////////wEAAAAAAAAAAOD/////////AwAAAAAAAAAA4P////////8DAAAAAAAAAADg/////////wcAAAAAAAAAAOD/////////PwAAAAAAAAAA4P////////8/AAAAAAAAAADg/////////38AAAAAAAAAAOD/////////fwAAAAAAAAAA4P////////9/AAAAAAAAAADg/////////38AAAAAAAAAAOD/////////fwAAAAAAAAAA4P////////9/AAAAAAAAAADg/////////38AAAAAAAAAAOD/////////fwAAAAAAAAAA4P////////9/AAAAAAAAAADA/////////38AAAAAAAAAAMD/////////fwAAAAAAAAAAwP////////9/AAAAAAAAAADg/////////38AAAAAAAAAAOD/////////fwAAAAAAAAAA4P////////9/AAAAAAAAAADw/////////38AAAAAAAAAAPD/////////fwAAAAAAAAAA+P////////9/AAAAAAAAAAD4/////////38AAAAAAAAAAPz/////////fwAAAAAAAAAA/v////////9/AAAAAAAAAAD+/////////38AAAAAAAAAAP7/////////f5wHAAAAAAAA/v////////9/vg8AAAAAAAD+/////////3++DwAAAAAAAP7/////////f78PAAAAAAAA/v////////9/vw8AAAAAAAD+/////////3+fDwAAAAAAAP7///////////8fAAAAAAAA/v///////////x8AAAAAAAD+////////////HwAAAAAAAP7///////////8fAAAAAAAA/////////////x8AAAAAAAD/////////////fwAAAAAAAP//////////////AAAAAAAA//////////////8BAAAAAAD//////////////wEAAAAAAP//////////////AQAAAAAA//////////////8BAAAAAAD//////////////wEAAAAAAP//////////////AQAAAAAA//////////////8BAAAAAAD8/////////////wEAAAAAAPz/////////////AQAAAAAA/v////////////8BAAAAAAD+/////////////wEAAAAAAP7/////////////AQAAAAAA/v////////////8BAAAAAAD+/////////////wEAAAAAAPz/////////////AQAAAAAA/v////////////8BAAAAAAD+/////////////wEAAAAAAP7/////////////AQAAAAAA/v////////////8BAAAAAAD+/////////////wEAAAAAAP7/////////////AQAAAAAA/v////////////8AAAAAAAD+/////////////wAAAAAAAP//////////////AAAAAAAA//////////////8AAAAAAAD//////////////wAAAAAAAP//////////////AAAAAAAA//////////////8AAAAAAAD//////////////wAAAAAAAP//////////////AAAAAAAA//////////////8AAAAAAAD//////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA+P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD+////////////fwAAAAAAAP7///////////9/AAAAAAAA/v///////////38AAAAAAAD+////////////fwAAAAAAAP7///////////9/AAAAAAAA/v///////////38AAAAAAAD+////////////fwAAAAAAAPz///////////9/AAAAAAAA/P///////////38AAAAAAAD8////////////fwAAAAAAAPz///////////9/AAAAAAAA+P///////////38AAAAAAADw////////////fwAAAAAAAPD///////////9/AAAAAAAA8P///////////38AAAAAAADw////////////fwAAAAAAAPD///////////9/AAAAAAAA8P///////////38AAAAAAADw////////////fwAAAAAAAPD///////////9/AAAAAAAA8P///////////38AAAAAAADw////////////fwAAAAAAAPj///////////9/AAAAAAAA/P///////////38AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P///////////38AAAAAAAD8////////////fwAAAAAAAPz///////////9/AAAAAAAA/P////////////8AAAAAAAD8/////////////wAAAAAAAPz/////////////AAAAAAAA/P////////////8AAAAAAAD8/////////////wMAAAAAAPz/////////////AwAAAAAA/P////////////8DAAAAAAD+/////////////wMAAAAAAP7/////////////AwAAAAAA//////////////8BAAAAAID//////////////wEAAAAAgP//////////////AQAAAACA//////////////8BAAAAAID//////////////wEAAAAAgP//////////////AQAAAACA//////////////8BAAAAAAD//////////////wEAAAAAAP//////////////AQAAAAAA//////////////8BAAAAAID//////////////wMAAAAAgP//////////////AwAAAACA//////////////8DAAAAAID//////////////wEAAAAAgP//////////////AQAAAACA//////////////8BAAAAAMD//////////////wEAAAAAwP//////////////AQAAAADA//////////////8AAAAAAMD/////////////BwAAAAAAwP///////////w8AAAAAAADA////////////BwAAAAAAAMD///////////8HAAAAAAAAwP///////////wcAAAAAAAAA///////+////BwAAAAAAAADg////B/z///8HAAAAAAAAAAD+//8A+P///wcAAAAAAAAAAIA/AADwBwAfAAAAAAA="},"emt":{"cell":8,"cw":157,"ch":157,"b64":"AAAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAAD/BwAAAAAAAAAAAAAAAAAAAAAA/P8BAAAAAAAAAAAAAAAAAAAAAOAHfwAAAAAAAAAAAAAAAAAAAAAAfvgPAAAAAAAAAAAAAAAAAAAAAODD/wMAAAAAAAAAAAAAAAAAAAAAPP7/AAAAAAAAAAAAAAAAAAAAAMDz/x8AAAAAAAAAAAAAAAAAAAAAfP//AQAAAAAAAAAAAAAAAAAAAID//z8AAAAAAAAAAAAAAAAAAAAA8P//HwAAAAAAAAAAAAAAAAAAAAD+//8fAAAAAAAAAAAAAAAAAAAAwP///w8AAAAAAAAAAAAAAAAAAAD+////AwAAAAAAAAAAAAAAAAAA4P////8AAAAAAAAAAAAAAAAAAAD+////PwAAAAAAAAAAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAD+/////wMAAAAAAAAAAAAAAAAA4PP/////AAAAAAAAAAAAAAAAAAAc/////x8AAAAAAAAAAAAAAAAAwOH/////BwAAAAAAAAAAAAAAAAA8/P////8AAAAAAAAAAAAAAAAAgIf/////PwAAAAAAAAAAAAAAAABw+P////8HAAAAAAAAAAAAAAAAAJz//////wAAAAAAAAAAAAAAAACA+/////8/AAAAAAAAAAAAAAAAAGD///3//wcAAAAAAAAAAAAAAAAA+P+/////AQAAAAAAAAAAAAAAAAD//+b//zcAAAAAAAAAAAAAAAAA4P///P//BAAAAAAAAAAAAAAAAAD+/////98BAAAAAAAAAAAAAAAAwP+/////OwAAAAAAAAAAAAAAAAD8//f//38DAAAAAAAAAAAAAAAAgP9//v//fwAAAAAAAAAAAAAAAAD4////P/8DAAAAAAAAAAAAAAAAAPf////nPwAAAAAAAAAAAAAAAABg/v///38DAAAAAAAAAAAAAAAAAMz/////bQAAAAAAAAAAAAAAAACA+f///78GAAAAAAAAAAAAAAAAADD///9/WwAAAAAAAAAAAAAAAAAA7v///6MDAAAAAAAAAAAAAAAAAIC5//9/cAAAAAAAAAAAAAAAAAAAIOf//x8GAAAAAAAAAAAAAAAAAADg/v//4wAAAAAAAAAAAAAAAAAAAPj///8cAAAAAAAAAAAAAAAAAAAA/////wEAAAAAAAAAAAAAAAAAAMD///8/AAAAAAAAAAAAAAAAAAAA8P///w8AAAAAAAAAAAAAAAAAAAD+////AQAAAAAAAAAAAAAAAAAAwP///z8AAAAAAAAAAAAAAAAAAADw////AwAAAAAAAAAAAAAAAAAAwP///38AAAAAAAAAAAAAAAAAAAD8////DwAAAAAAAAAAAAAAAAAAgP////8BAAAAAAAAAAAAAAAAAAD4////fwAAAAAAAAAAAAAAAAAAAP////8PAAAAAAAAAAAAAAAAAADg/////wEAAAAAAAAAAAAAAAAAAPz/////AAAAAAAAAAAAAAAAAACA/////38AAPAPAAAAAAAAAAAAAPj/////DwAA/gcAAAAAAAAAAAAA//////8Df+D/AQAAAAAAAAAAAPD///////8f/H8AAAAAAAAAAAAA/P///////8P/DwAAAAAAAAAAAAD/////////+P8BAAAAAAAAAAAAwP//////////PwAAAAAAAAAAAAD4//////////8HAAAAAAAAAAAAAP//////////fwAAAAAAAAAAAADA///////7//8PAAAAAAAAAAAAAPj//////////wAAAAAAAAAAAACA////j/////8fAAAAAAAAAAAAAPD////g/////wEAAAAAAAAAAAAA////H/D///8/AAAAAAAAAAAAAOD///+D/////wMAAAAAAAAAAAAA+P//f/D/////AQAAAAAAAAAAAAD+//+P//////8AAAAAAAAAAAAAwP////3/////Pz4AAAAAAAAAAAD4///////////HBwAAAAAAAAAAAP////////////EAAAAAAAAAAADg//////////8/HwAAAAAAAAAAAP7//////////+cDAAAAAAAAAADA/////////////wEAAAAAAAAAAPj///////////8/AAAAAAAAAACA////9////////wcAAAAAAAAAAPj////+////////AAAAAAAAAAAA////3////////x8AAAAAAAAAAOD/////////////AwAAAAAAAAAA/P///////////38AAAAAAAAAAMD/////////////DwAAAAAAAAAA8P////////////8BAAAAAAAAAAD8////////////PwAAAAAAAAAAgP////////////8HAAAAAAAAAADw/////////////wAAAAAAAAAAAP//////////////AwAAAAAAAADw/////////////38AAAAAAAAAAP7/////////////DwAAAAAAAADA//////////////8BAAAAAAAAAPj/////////////PwAAAAAAAAAA//////////////8HAAAAAAAAAMD/////////////fwAAAAAAAAAA8P////////////8DAAAAAAAAAAD+////////////fwAAAAAAAAAAwP/////8//f9AJ8PAAAAAAAAAAD4////j////g/g9wEAAAAAAAAAAP/////w/9//APg/AAAAAAAAAADg////D///+x8A/gcAAAAAAAAAAPz////g/3//AYD/AAAAAAAAAADA////D/z/7x8A8B8AAAAAAAAAAPj///+B///9AQD8AwAAAAAAAAAA////P/D/nx8AAH8AAAAAAAAAAOD///8P/v/zAwDgDwAAAAAAAAAA/P///8Hzfz4AAPgBAAAAAAAAAAD///8/ePzPBwAAPgAAAAAAAAAA4P///weH//kAAMAHAAAAAAAAAAD8////IPA/HwAA+AAAAAAAAAAAgP///x8A/ucDAAAfAAAAAAAAAADw////AcD/fAAA4AMAAAAAAAAAAP7//z8A8J8PAAB8AAAAAAAAAADg////AwD48wEAgA8AAAAAAAAAAPz//38AAHw+AADwAQAAAAAAAADA////BwCAzwcAAD4AAAAAAAAAAPj///8AAPD5AADABwAAAAAAAACA////HwAAPh8AAPgAAAAAAAAAAPD///8HAMDnAwAAHwAAAAAAAAAA/////wAA+HwAAOADAAAAAAAAAOD///8/AACfDwAAfAAAAAAAAAAA/v///wcA4PMBAIAPAAAAAAAAAMD/////AQB8PgAA8AEAAAAAAAAA/P///z8AgM8HAAA+AAAAAAAAAID/////DwDw+QAAwAcAAAAAAAAA8P////8B/v8fAAD4AAAAAAAAAAD+////f/j///8DAB8AAAAAAAAA4P////+P/////wDgBwAAAAAAAAD8//////j///8fAPwAAAAAAAAAgP////8f/////weAHwAAAAAAAADw///+/+H/////APADAAAAAAAAAPz/3/8//P///w8AfgAAAAAAAAAA///7/4P/////AcAPAAAAAAAAAOD/v///8P///z8A+AEAAAAAAAAA+P/3/w/+////BwA/AAAAAAAAAID/f/z/gP////8A4AcAAAAAAAAA+P8H/x/w////HwD8AAAAAAAAAAD+f8D/A/7///8DgB8AAAAAAAAAgP8H8H/A////fwDwAwAAAAAAAADgfwD+D/j///8PAH4AAAAAAAAAAPwPwP8B/////wHADwAAAAAAAACA/wH4P+D///8/APgBAAAAAAAAAPA/gP8f/P///wcAPwAAAAAAAAAA/g/w/4f/////AOAHAAAAAAAAAOD/A/7/8////x8A/AAAAAAAAAAA/P/A////////A4AfAAAAAAAAAID/f/j//////38A8AMAAAAAAAAA8P8/////////DwB+AAAAAAAAAAD+/+f//////wcAwA8AAAAAAAAAwP///f9/AAAfAAD4AAAAAAAAAAD4/z/weAAA4AMAAAAAAAAAAAAAAP//Bx4AAAB8AAAAAAAAAAAAAACA+/8AAAAAgA8AAAAAAAAAAA=="},"student":{"cell":8,"cw":136,"ch":181,"b64":"AAAAAAAA8P8AAAAAAAAAAAAAAAAAAMD//wEAAAAAAAAAAAAAAAAA+P//AwAAAAAAAAAAAAAAAAD8//8HAAAAAAAAAAAAAAAAAP7//w8AAAAAAAAAAAAAAAAAf/7/DwAAAAAAAAAAAAAAAIA/wP8fAAAAAAAAAAAAAAAAgD8A/x8AAAAAAAAAAAAAAADAH+D/PwAAAAAAAAAAAAAAAOAf+P//AwAAAAAAAAAAAAAA4A/+//8HAAAAAAAAAAAAAADwj////w8AAAAAAAAAAAAAAPjv////7wEAAAAAAAAAAAAA+Pf/////DwAAAAAAAAAAAAD8//////8/AAAAAAAAAAAAAPz//////38AAAAAAAAAAAAA/P///////wAAAAAAAAAAAAD+////////AQAAAAAAAAAAAP7///////8DAAAAAAAAAAAA9v///////wcAAAAAAAAAAAD/////////DwAAAAAAAAAAAPv9//////8fAAAAAAAAAAAAf/7//////z8AAAAAAAAAAAA/////////fwAAAAAAAAAAgJ////////9/AAAAAAAAAADAn/////////8AAAAAAAAAAOCP/////////wAAAAAAAAAA8I//////////AQAAAAAAAADwh/////////8DAAAAAAAAAPCH/////////wMAAAAAAAAA4If/////////AwAAAAAAAADgg/////////8HAAAAAAAAAOCD/////////wcAAAAAAAAAwMP/////////DwAAAAAAAADA5/////////8PAAAAAAAAAIDn/////////w8AAAAAAAAAgPf/////////HwAAAAAAAAAA//////////8fAAAAAAAAAAD+/////////x8AAAAAAAAAAPz/////////HwAAAAAAAAAA/v////////8/AAAAAAAAAAD+/////////z8AAAAAAAAAAP//////////PwAAAAAAAACA//////////83AAAAAAAAAMD//////////zcAAAAAAAAA4P//////////NwAAAAAAAADw//////////8/AAAAAAAAAPj//////////z8AAAAAAAAA/v//////////HwAAAAAAAID///////////8PAAAAAAAA4O///////////w8AAAAAAAAA4P////////+/BwAAAAAAAADg+////////98DAAAAAAAAAPD7/////////wEAAAAAAAAA8Pn/////////AQAAAAAAAADw+f////////8BAAAAAAAAAOD5/////////wAAAAAAAAAA4Pn/////////AAAAAAAAAADA+P///////38AAAAAAAAAAMD5////////fwAAAAAAAAAAgPn///////8/AAAAAAAAAACA/////////x8AAAAAAAAAAAD2////////HwAAAAAAAAAAAPD///////8PAAAAAAAAAAD+/////////x8AAAAAAAAAAP//////////HwAAAAAAAACA//////////8/AAAAAAAAAMD//////////z8AAAAAAAAAwP//////////PwAAAAAAAADg//////////8/AAAAAAAAAPD//////////38AAAAAAAAA8P//////////fwAAAAAAAADw////////////AAAAAAAAAPD///////////8BAAAAAAAA8P///////////wEAAAAAAADw////////////AQAAAAAAAOD///////////8BAAAAAAAA4P///////////wEAAAAAAADg////////////AQAAAAAAAOD///////////8AAAAAAAAA4P///////////wAAAAAAAADA////////////AAAAAAAAAMD///////////8AAAAAAAAAwP///////////wcAAAAAAADA////////////DwAAAAAAAMD///////////8PAAAAAAAAgO///////////x8AAAAAAACA7///////////PwAAAAAAAIDv//////////9/AAAAAAAAgP////////////8AAAAAAACA/////////////wEAAAAAAID/////////////AwAAAAAAAP////////////8DAAAAAAAA/////////////wcAAAAAAAD/////////////BwAAAAAAAP////////////8DAAAAAAAA/////////////wMAAAAAAAD+////////////AwAAAAAAAP7///////////8BAAAAAAAA/v///////////wEAAAAAAAD+////////////AwAAAAAAAP7///////////8DAAAAAAAA/v///////////wcAAAAAAAD8////////////AwAAAAAAAPz///////////8DAAAAAAAA/P///////////wMAAAAAAAD8////////////DwAAAAAAAPz+//////////8/AAAAAAAA+P7//////////38AAAAAAAD4/////////////wAAAAAAAPj/////////////AAAAAAAA+P////////////8AAAAAAAD4/////////////wEAAAAAAPD/////////////AQAAAAAA8P////////////8BAAAAAADw/////////////wEAAAAAAPD/////////////AQAAAAAA8P////////////8AAAAAAADg/////////////wAAAAAAAOD/////////////AAAAAAAA4P////////////8AAAAAAADg////////////fwAAAAAAAOD///////////9/AAAAAAAA4P///////////38AAAAAAADA////////////fwAAAAAAAMD///////////8/AAAAAAAAwP////8/wP///z8AAAAAAADgH/ADgD/A////PwAAAAAAAOAf8AOAH8D///8/AAAAAAAA4B/wA4Af4P///x8AAAAAAADgH/ADgB/g////HwAAAAAAAPDP//////////8fAAAAAAAA8P///////////x8AAAAAAADw////////////DwAAAAAAAPD///////////8PAAAAAAAA+P///////////w8AAAAAAAD4f+AHwA/4//H/DwAAAAAAAPgH4A/gD/j/4P8PAAAAAAAA+AfAD+AP+P/g/x8AAAAAAAD8A8AP4Af8f+D/HwAAAAAAAPwDwA/gB/x/4P8fAAAAAAAA/APAD+AH/H/A/x8AAAAAAAD8A8Af8Af8P8D/HwAAAAAAAP4BwB/wB/w/wP8fAAAAAAAA/gGAH/AH/h/A/z8AAAAAAAD+AYAf8AP+H8D/PwAAAAAAAP4BgB/wA/4fwP8/AAAAAAAA/gGAH/AD/h/A/z8AAAAAAAD/AIA/8AP+P8D/PwAAAAAAAP8AgD/wA/4/wP9/AAAAAAAA/wAAP/gD/z/A/38AAAAAAAD/AAA/+AH/P8D/fwAAAAAAgH8AAD/4Af8/wP9/AAAAAACAfwAAP/gB/3/A/38AAAAAAIB/AAB/+AH/f/D//gAAAAAAgH8AAH/4Af9/+P//AAAAAADAPwAAf/iB/3/8//8AAAAAAMA/AAB+/OH/f/z//wAAAAAAwD8AAH788P///P/9AAAAAADAPwAAfvzw///8//0BAAAAAOAfAAD+/OD///j//QEAAAAA4B8AAP784P///P/9AQAAAADgHwAA/vzg//////0BAAAAAOAfAAD+/PD/////+wEAAAAA8B8AAPx++P//////AwAAAADwDwAA/H74//////8DAAAAAPAPAAD8f/j//////wMAAAAA8A8AAPx/+P//////AwAAAAD4DwAA/H/4//////8DAAAAAPgHAAD8f/j//////wcAAAAA+AcAAPh//P//////BwAAAAD4BwAA+D/8//////8HAAAAAPz/AAD4P/z//////wcAAAAA/P8BAPgD/v//////BwAAAAD8/wMA+AP+//////8PAAAAAPz/AwD4A////////w8AAAAA+P8DAPgD////////DwAAAAD4/wEA8Af///////8PAAAAAPD/AQDwh////////wcAAAAAwP8BAPCD////////BwAAAAAAYAAAAAD+//8HAAAAAAA="},"archer":{"cell":8,"cw":136,"ch":181,"b64":"AAAAAAAA8A8AAAAAAAAAAAAAAAAAAAD+fwAAAAAAAAAAAAAAAAAAwP//AQAAAAAAAAAAAAAAAADw//8DAAAAAAAAAAAAAAAAAPgP8A8AAAAAAAAAAAAAAAAA/AH/HwAAAAAAAAAAAAAAAAB84P8/AAAAAAAAAAAAAAAAAD74/z8AAAAAAAAAAAAAAAAAHv7/HwAAAAAAAAAAAAAAAAAf//8fAAAAAAAAAAAAAAAAAM///x8AAAAAOAAAAAAAAAAA////fwAAAAB+AAAAAAAAAAD/////AQAAgD8AAAAAAAAAAP////8HAADAHwAAAAAAAACA/////x8AAOAHAAAAAAAAAMD/////PwAA4AMAAAAAAAAA8P////8/AADwAQAAAAAAAAD4/////38AAPgBAAAAAAAAAPj/////fwAA+AAAAAAAAAAA/P//////AAB8AAAAAAAAAAB+//////8BAHwAAAAAAAAAAD///////wEAfgAAAAAAAAAAH///////AwA+AAAAAAAAAICf//////8DAD8AAAAAAAAAgI///////wcAPwAAAAAAAADAh///////B4A/AAAAAAAAAMDH//////8PgD8AAAAAAAAAgMP//////w3APgAAAAAAAACAw//f////DcA+AAAAAAAAAIDj/9////8NYD4AAAAAAAAAAPf/l////w8gPgAAAAAAAAAA9v+H////BzA+AAAAAAAAAAD8/4f///8DGD4AAAAAAAAAAP7/D/7//wEYPgAAAAAAAAAA///P////AQw+AAAAAAAAAOD///3///8BDD8AAAAAAAAA4P//+f///wAGPwAAAAAAAAAA/P/x///fAIY/AAAAAAAAAAD8/+H/n28Awz8AAAAAAAAAAPz/4///bgDDPwAAAAAAAAAA/v///38ugME/AAAAAAAAAADuf///fzaAwT8AAAAAAAAAAO7//v8/B8DAPwAAAAAAAAAAzu///x8DwOAfAAAAAAAAAADOz///HwBg4A8AAAAAAAAAAI6P//9/AGDwBwAAAAAAAAAADM////8BOPAHAAAAAAAAAAAM3v///4N/+AMAAAAAAAAAAAz+////w//4AwAAAAAAAAAAAPz////D//0DAAAAAAAAAAAA+P///+f//wMAAAAAAAAAAADw////9///AQAAAAAAAAAAAPD////3f/4BAAAAAAAAAAAA8P////8//gMAAAAAAAAAAADw/////x//AwAAAAAAAAAAAPD/////D/8BAAAAAAAAAAAA4P////+D/wAAAAAAAAAAAADA////f4P/AAAAAAAAAAAAAMD///8/w/8AAAAAAAAAAAAAwP///x/B/wAAAAAAAAAAAADA////j8H/AAAAAAAAAAAAAOD///+PwX8AAAAAAAAAAADA4P///4/wfwAAAAAAAAAAAMDj////3/g/AAAAAAAAAAAA+Of//////B8AAAAAAAAAAAD4x///////DwAAAAAAAAAAAP+H//////8HAAAAAAAAAAAA/w/+/////wcAAAAAAAAAAID/D/z/////AwAAAAAAAAAAgP8P/P////8DAAAAAAAAAACA/w/8/////wMAAAAAAAAAAAD/D/z/////AQAAAAAAAAAAAP8P/P////8BAAAAAAAAAAAA/h/4/////wAAAAAAAAAAAAD+H/j/////AAAAAAAAAAAAAPwf+P///38AAAAAAAAAAAAA+D/8////fwAAAAAAAAAAAADwP/z///8/AAAAAAAAAAAAAOA//P///x8AAAAAAAAAAAAA4H/5////DwAAAAAAAAAAAADA//v///8PAAAAAAAAAAAAAMD/+////wcAAAAAAAAAAAAAgP/7////AwAAAAAAAAAAAACA//////8BAAAAAAAAAAAAAAD//////wAAAAAAAAAAAAAAgP//////AQAAAAAAAAAAAACA//////8BAAAAAAAAAAAAAID//////wAAAAAAAAAAAAAAAP//////AAAAAAAAAAAAAAAA//////8AAAAAAAAAAAAAAAD//////wAAAAAAAAAAAAAAAP7/////AAAAAAAAAAAAAAAA/v////8AAAAAAAAAAAAAAAD+/////wAAAAAAAAAAAAAAAP7/////AAAAAAAAAAAAAAAA/v////8AAAAAAAAAAAAAAAD+/////wEAAAAAAAAAAAAAAPz/////AQAAAAAAAAAAAAAA/P////8BAAAAAAAAAAAAAAD4/////wEAAAAAAAAAAAAAAPj/////AQAAAAAAAAAAAAAA+P////8BAAAAAAAAAAAAAAD4/////wEAAAAAAAAAAAAAAPj/////AQAAAAAAAAAAAAAA/P////8BAAAAAAAAAAAAAAD8/////wEAAAAAAAAAAAAAAPj/////AQAAAAAAAAAAAAAAwP////8DAAAAAAAAAAAAAAAA/////wMAAAAAAAAAAAAAAAD8////AwAAAAAAAAAAAAAAAPz///8DAAAAAAAAAAAAAAAA/P///wMAAAAAAAAAAAAAAAD8////AwAAAAAAAAAAAAAAAPz///8DAAAAAAAAAAAAAAAA/P///wMAAAAAAAAAAAAAAAD4////AwAAAAAAAAAAAAAAAPj///8DAAAAAAAAAAAAAAAA+P///wMAAAAAAAAAAAAAAAD4////AwAAAAAAAAAAAAAAAPj///8DAAAAAAAAAAAAAAAA+P///wMAAAAAAAAAAAAAAAD8////BwAAAAAAAAAAAAAAAPz///8HAAAAAAAAAAAAAAAA/P///wcAAAAAAAAAAAAAAAD8////BwAAAAAAAAAAAAAAAP7///8HAAAAAAAAAAAAAAAA/v///wcAAAAAAAAAAAAAAAD/////BwAAAAAAAAAAAAAAAP////8HAAAAAAAAAAAAAAAA/////wcAAAAAAAAAAAAAAID/////BwAAAAAAAAAAAAAAgP////8HAAAAAAAAAAAAAADA/////wcAAAAAAAAAAAAAAMD/////AwAAAAAAAAAAAAAAwP////8DAAAAAAAAAAAAAADA/////wMAAAAAAAAAAAAAAOD/////AQAAAAAAAAAAAAAA4P////8BAAAAAAAAAAAAAADg/////wEAAAAAAAAAAAAAAOD/////AAAAAAAAAAAAAAAA8P////8AAAAAAAAAAAAAAADw/////wAAAAAAAAAAAAAAAPj///9/AAAAAAAAAAAAAAAA+P///38AAAAAAAAAAAAAAAD4////fwAAAAAAAAAAAAAAAPD///8/AAAAAAAAAAAAAAAA8P///z8AAAAAAAAAAAAAAADw////PwAAAAAAAAAAAAAAAPD///8fAAAAAAAAAAAAAAAA8P///x8AAAAAAAAAAAAAAADg////HwAAAAAAAAAAAAAAAOD///8/AAAAAAAAAAAAAAAA4P///38AAAAAAAAAAAAAAADw////fwAAAAAAAAAAAAAAAPj/////AAAAAAAAAAAAAAAA/P////8AAAAAAAAAAAAAAAD4////fwAAAAAAAAAAAAAAAPj///8/AAAAAAAAAAAAAAAA+P/f/x8AAAAAAAAAAAAAAADw/9//BwAAAAAAAAAAAAAAAPD/j/8DAAAAAAAAAAAAAAAA4P8H/wEAAAAAAAAAAAAAAACA/wP/AwAAAAAAAAAAAAAAAID/Af4HAAAAAAAAAAAAAAAAgP8B/gcAAAAAAAAAAAAAAACA/wH/DwAAAAAAAAAAAAAAAMD/A/8PAAAAAAAAAAAAAAAAwP8D/x8AAAAAAAAAAAAAAADA/wP/PwAAAAAAAAAAAAAAAMD/A/9/AAAAAAAAAAAAAAAA4P8H//8BAAAAAAAAAAAAAADg/4f//w8AAAAAAAAAAAAAAOD/j///fwAAAAAAAAAAAAAA4P+/////AAAAAAAAAAAAAADw//////8AAAAAAAAAAAAAAPD//////wAAAAAAAAAAAAAA+P//////AQAAAAAAAAAAAAD4//////8BAAAAAAAAAAAAAPj//////wEAAAAAAAAAAAAA+P////8PAAAAAAAAAAAAAAAA//8BAAAAAAAAAAA="},"dancer":{"cell":8,"cw":91,"ch":272,"b64":"AAAAAPgAAAAAAAAAAAAA+D8AAAAAAAAAAADw/wMAAAAAAAAAAOD//x8AAAAAAAAAwAf4/wcAAAAAAACAH/j//wAAAAAAAAB+4P//HwAAAAAAAPiB////AQAAAAAA4Af+//8fAAAAAAAAP/j///8BAAAAAAD44P///x8AAAAAAMCD/////wEAAAAAAB78////HwAAAAAAePD/////AQAAAACAw/////8fAAAAAAAc//////8BAAAAAOD4/////w8AAAAAAOP/////7wAAAAAAMP//////DgAAAACA/f////93AAAAAAB4/////z8DAAAAfsD//////xkAAADwA+7/////zwAAAMA/MP////9/BwAAAP7B+f////8fAAAA8A/O/////38AAACAfzD+/////x8AAAD8w/n//////wMAAMAfxv//////PwAAAP4w/v//////AwAA8Mfx//////8/AACAP47//////98BAAD8Yfj//////wwAAOAPx///////ZwAAAH847v////8/AwAA+INz//////8NAADAHzjz9////z8AAAD+ALt//////wAAAPAHgP3z////AQAAgD8A3Df+//8PAAAA/AHAfuD//X8AAADgHwD8Bv/v/wMAAAD/AMA3+H/+HAAAAPgHADjD//NxAAAAgD8AwAP+n/8BAAAA/AEAHvD/2AcAAADgDwDvwP/HAAAAAAB/APwP/z8GAAAAAPgH8P///zEAAAAA8D/A////nwEAAADA/wP/////AAAAAAD+H/j///8PAAAAAPD/4P////8BAAAAgP8H/////z8AAAAA/D/8/////wcAAADw/+D//////wAAAID/B///////HwAAAPw/+P//////AwAA4P/B//////8/AAAA/w/+//////8DAAD8f/D//////z8AAOD/gf///////wEAAP8P/P//////DwAA+H/g//////9/AADA/wP///////8DAAD+H/j//////x8AAOD/wf///////wAAgP8P/v//////BwAA/H/w//////8/AADg/4P///////8BAAD+H/z//////w8AAOD/4P//////fwAAAP8H////////AwAA+H/4//////8fAACA/+P///////8AAAD8P////////wcAAOD/+b//////PwAAAP////n/////AAAA8P//z/////8HAACA//9//P///z8AAAD8///j/////wEAAMD//w/+////DwAAAPz/f/D///9/AAAA4P//A/////8HAAAA//8f+P///z8AAADw/3+A/////wEAAID//wP8////DwAAAPz/H+D///9/AAAA4P//AP7///8DAAAA//8D8P///x8AAAD4/w/A/////wAAAMD/fwD+////BwAAAP7/AfD///8/AAAA8P8HAP////8DAACAvz8A/P///x8AAAD8+QDg/////wEAAOAPA/j/////BwAAAH8AwP////8/AAAA+AMA/v////8BAADAHwDw/////x8AAAD+AMD//////wEAAPAHAP7/////DwAAgD8A+P////9/AAAA/AH4//////8DAADgD8D//////z8AAAB/AP///////wEAAPgD/P//////DwAAwB/g//////9/AAAA/oD///////8HAADwB/z//////z8AAIB/8P///////wEAAPyD////////HwAA4B/+////////AAAA//D///////8HAAD4B////////z8AAMA/+P///////wMAAPyB////////HwAA4A/8////////AAAAf+D///////8HAAD4A////////38AAMAf/P///////wMAAP7w////////HwAA8If/////////AACAP/7///////8PAAD88f////////8AAODP/////////w8AAH//////////fwAA+Pv/////////AwDA3/////////8fAAD+/v////////8AAPD3/////////wcAgL//////////PwAA/P//////////AQDg//////////8fAAD///////////8AAPj//////////wcAwP//////////fwAA/v7/////////AwDw9/////////8fAIA///////////8AAPz5/////////wcA4M//////////PwAAf/z/////////AQD44/////////8PAMAf/////////38AAP7w/////////wcA8If////////nPwCAP/j//////z//AQD84f////////kPAOAf////////z38AAP74//////8//gEA8Of////////xDwCAP////////49/AAD8+f//////f/4BAODP////////8Q8AAH/////////PfwAA+Pv//////3/+AQDA3/////////MDAAD+/v//////Hw4AAPD/////////MAAAgP////////8PAAAA/P///////38AAADg/////////wMAAAD/////////HwAAAPj/////////AAAAwP////////8PAAAA/v///////38AAADw/////////wMAAID/////////HwAAAPz/////////AQAA4P////////8PAAAA/////////38AAAD4/////////wEAAMD/////////AwAAAP7///////8PAAAA8P///////38AAACA/////////wMAAAD8/////f//HwAAAOD////v////AAAAAP///3/+//8HAAAA+P////P//z8AAADA////n////wEAAAD+/////P//DwAAAPD////D////AAAAAP///x/+//8HAAAA+P////D//z8AAADA////h////wEAAAD+//8/+P//DwAAAPD////B//9/AAAAgP///wf+//8DAAAA/P//P/D//z8AAADg////gP///wEAAAD///8H/P//DwAAAPj//x/g//9/AAAAwP///wD///8HAAAA////B/j//z8AAAD8//8fwP///wEAAOD///8A////DwAAgP///wP4////AAAA/v//H8D///8HAAD4////AP7//z8AAMD///8H8P///wEAAP7//z/A////HwAA4P///wH+////AAAA////D/D///8HAAD4//9/gP///z8AAID///8D/P///wMAAPz//x/w////HwAA4P///4D/////AAAA////B/z///8HAADw//9/4P///38AAID///8D/////wMAAPz//x/4////HwAA4P///+D/////AQAA/v//B/////8PAAD4//8/+P///38AAMD////B/////wMAAP7//w//////HwAA+P//f/j///9/AADA////w/////8DAAD///8f/P///w8AAPj////g////PwAA4P///wf/////AQAA////P/D///8PAAD8////gf///38AAOD///8P+P///wcAgP///3/A////PwAA/P///wP+////AQDw////P/j///8PAMD/////wf///38AAP7///8P/////wMA8P///3/4////HwCA/////+P/////AQD8////D/////8PAMD///9//P///38AAP7////h/////wMA8P///4//////HwAA////P/z/////AAD4////4P////8PAMD///+H/////38AAPz//z/8/////wMA4P////D/////HwCA////h///////AAD+//8f/v////8HAPj////g/////x8A4P///wP+////fwCA////H+D/////AQD8//9/AP7///8HAOD///8D8P///x8AAP///w8A////fwAA8P//fwDw////AQAA////A4D///8HAAD4//8fAPz//z8AAID///8A4P///wAAAPz//wcA////DwAA4P//PwD4//9/AAAA////AcD///8DAAD8//8PAPz//x8AAOD//38AwP//fwAAAP7//wEA/v//AwAA4P//AwDw//9/AACA//8PAID///8HAAD+/38AAPz///8AAPj//wMA4P///wcAwP//HwCA////fwAA////AAD8////AwD4//8HAOD///8fAMD//z8AAP////8AAP7//wEA+P///wcA8P//AwAA//z/PwAAAIAfAAAAAAAAAAAAAAAAAAAAAAAAAA=="},"diver":{"cell":8,"cw":91,"ch":272,"b64":"AAAA+AEAAAAAAAAAAAD4fwAAAAAAAAAAAPD//wMAAAAAAAAAwMP/fwAAAAAAAAAAj///PwAAAAAAAAA8////BwAAAAAAAPD8////AAAAAAAAwPP///8PAAAAAAAAzv////8AAAAAAAB4/v///w8AAAAAAMD5/////wAAAAAAAO//////BwAAAAAAeP////9/AAAAAADA//////8DAAAAAAD+/////z8AAAAAAPD//////wEAAAAAgP//////HwAAAAAA/P//////AAAAAADg//////8PAAAAAAD//////38AAAAAAPz//////wcAAAAA8P//////PwAAAACA////////AwAAAAD+//////8/AAAAAPj///////8BAAAAwP3//////x8AAAAAxv///////wMAAAAw/v//////HgAAAIDh//////8HAAAAAAT//////z8AAAAAIPj//////wMAAAAAwf//////HwAAAAAA/v//////AQAAAACw//////8PAAAAAIDd//////8AAAAAAOz+/////w8AAAAAQP7/////BwAAAAAA8P////8/AAAAAAAA//////8BAAAAAAD8/////wcAAAAAAPD/////PwAAAAAAAPj/////AQAAAAAA8P////8PAAAAAADw/////z0AAAAAAAD/////vwEAAAAAAID/////BQAAAAAAAP////8DAAAAAAD4/////xkAAAAAAOD/////jwAAAAAAAP////8fAAAAAAAA/P////8AAAAAAADg/////wMAAAAAAID//////wAAAAAAAPz/////PwAAAAAA8P//////AwAAAADA//////8/AAAAAAD+//////8DAAAAAPj//////z8AAAAAwP///////w8AAAAA/v///////wAAAADw////////DwAAAAD///////9/AAAAAPj///////8HAAAAwP////////8AAAAA/v///////w8AAADw/////////wAAAAD/////////HwAAAPj/////////AQAAwP////////8fAAAA/v////////8DAADw//////////8AAID//////////wcAAPj/////////fwAAwP//////////BwAA/v////////9/AADw//////////8DAID//////////z8AAPz//////////wMAwP//////////PwAA/v//////////AQDw//////////8HAID//////////z8AAPz//////////wAAwP/3////////BwAA/j////8//v8fAADw//H///8BwD8AAID/D////w8AMAAAAPw/8P//fwAAAAAA8P+B////AwAAAACA/w/8//8fAAAAAAD8/+D///8AAAAAAOD/h////wcAAAAAAP8//P//PwAAAAAA+P/x////AwAAAADA/4f///9/AAAAAAD+P/j///8DAAAAAPD/gP///z8AAAAAwP8D/P///wEAAAAA/h/w////HwAAAAD4/4D/////AAAAAMD/B/7///8PAAAAAP8/+P////8AAAAA+P/h/////w8AAADg/w///////wAAAAD/f/z/////BwAAAPz/4/////8/AAAA4P+f//////8DAAAA///8/////x8AAAD4/+f//////wAAAMD/H///////BwAAAP7/+P////9/AAAA8P/H//////8DAACA/x/+/////z8AAAD8//j//////wEAAOD/x///////DwAAAP8f/v//////AAAA+P/w//////8HAADA/4f//////z8AAAD+H/7//////wMAAOD/8P//////HwAAAP+H////////AAAA+B/+//////8HAADA//D//////38AAAD+h////////wEAAPA//P//////DwAAgP/h//////9/AAAA/A////////8DAADgP/j//////x8AAAD/wf///////wAAAPgf/v//////BwAA4P/x//////8/AAAA/4////////8AAAD4P/z//////wcAAMD/4f//////PwAAAPwP/v//////AQAA4H/w//////8PAAAA/4P//////38AAAD4H/z//////wEAAMD/4f//////DwAAAP4f/v////9/AAAA/v/w//////8DAAD4/4///////x8AAOD///z/////fwAAAP//5///////AwAA+P8//v////8fAADA///x//////8AAAD8/4///////wcAAMD/f/z/////HwAAAPz/4///////AAAAwP8f/v////8HAAAA/H/w/////z8AAADg/4P//////wEAAAD+H/z/////BwAAAPD/wf////8/AAAAAP8P/v////8BAAAA+H/w/3/+/w8AAACA/4P///P/fwAAAAD4H/z/n///AQAAAID/wf///P8PAAAAAPgP/v/n/38AAAAAAP/w/z///wMAAAAA+If///n/DwAAAACAf/z/z/9/AAAAAAD84/9//v8DAAAAAMAf/v/x/x8AAAAAAP7w/4///wAAAAAA4I//f/j/AwAAAAAAf/z/x/8fAAAAAADw4/9//v8AAAAAAAAf/v/z/w8AAAAAAPjw/7//fwAAAAAAgI////3/BwAAAAAAePz/7/8/AAAAAACA4/9///8BAAAAAACY///7/x8AAAAAAID+/9///wAAAAAAAPD/////BwAAAAAAgP////8/AAAAAAAA/v+///8DAAAAAADw/////w8AAAAAAID/////fwAAAAAAAP7/////AwAAAAAA+P///v8PAAAAAADA///3/38AAAAAAAD//x///wEAAAAAAPz///j/DwAAAAAA4P//w/9/AAAAAACA//8f/v8BAAAAAAD+/3/4/w8AAAAAAPD//8H/PwAAAAAAgP//D///AQAAAAAA/P9/+P8HAAAAAADg///B/z8AAAAAAAD//w///wEAAAAAAPz/f/j/DwAAAAAA4P//4f9/AAAAAADw//8P//8DAAAAAMD//3/4/x8AAAAAAP7//+H//wAAAAAA+P//D///BwAAAADA//9//P8/AAAAAAD+///j//8BAAAAAPD//w///w8AAAAAgP//f/j/fwAAAAAA/P//w///AwAAAADw//8P/v8fAAAAAID//3/g//8AAAAAAPz//wP//wcAAAAA4P//D/j/PwAAAAAA/v9/wP//AAAAAADw//8D/v8HAAAAAID//w/w/z8AAAAAAPz/f4D//wEAAAAA4P//A/j/DwAAAAAA//8fwP9/AAAAAAD4/38A/v8DAAAAAMD//wPw/w8AAAAAAP7/D4D/fwAAAAAA8P9/APz/AwAAAACA//8D4P8fAAAAAAD+/w8A//8AAAAAAPD/fwDw/wcAAAAAgP//A4D/HwAAAAAA/P8PAPz/AAAAAADg/38A4P8HAAAAAAD//wMA/z8AAAAAAPj/HwD4/wEAAAAAwP//AMD/DwAAAAAA/v8HAP5/AAAAAADg/x8A8P8DAAAAAAD+/wAA/x8AAAAAAPD/BwD4/wAAAAAAAP8fAMD/BwAAAAAA+P8AAP8/AAAAAADA/wcA+P8BAAAAAAD/PwDw/w8AAAAAAPz/AcD/fwAAAAAA8P8fAP7/BwAAAACA//8A8P9/AAAAAAD8/weA//8DAAAAAOD/PwD8/x8AAAAAAP//AeD//wAAAAAA+P8PAP//BwAAAADA/z8A8P8fAAAAAAD+/wGA//8AAAAAAPD/DwD8/wcAAAAAgP9/AOD/PwAAAAAA+P8BAP//AQAAAADA/w8A+P8PAAAAAAD+fwCA/38AAAAAAPD/AwD+/wMAAAAAgP8fAPD/PwAAAAAA/P8BgP//AwAAAADg/w8A/v8/AAAAAAD/fwDw//8DAAAAAPz/A4D//x8AAAAA4P8fAPz//wEAAAAA//8A4P//HwAAAADw/wcA////AwAAAID/fwD8////AAAAAP7/A+D///8PAAAA8P8fAP////8AAACA//8B/P///w8AAAD+/w/g////fwAAAPD/fwD/////BwAAgP//A/j///8/AAAA/v8fwP////8DAADw//8A/v///x8AAID//wfg//3//wAAAPj/PwAAAP//AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="},"researcher":{"cell":8,"cw":122,"ch":203,"b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAAAAAAAAAAAAAAgP8/AAAAAAAAAAAAAAAAAP//AQAAAAAAAAAAAAAAAP//DwAAAAAAAAAAAAAAAP7/fwAAAAAAAAAAAAAAAPz//wMAAAAAAAAAAAAAAPj//x8AAAAAAAAAAAAAAPD///8AAAAAAAAAAAAAAMD///8DAAAAAAAAAAAAAID///8fAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAD8////AwAAAAAAAAAAAAD4////DwAAAAAAAAAAAADg////fwAAAAAAAAAAAADA/////wEAAAAAAAAAAAAA/////wcAAAAAAAAAAAAA/v///z8AAAAAAAAAAAAA+P////8AAAAAAAAAAAAA8P////8DAAAAAAAAAAAAwP////8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAP7/////AAAAAAAAAAAAAPj/////AwAAAAAAAAAAAPD/////DwAAAAAAAAAAAMD/////PwAAAAAAAAAAAAD//////wAAAAAAAAAAAAD8/////wMAAAAAAAAAAADw/////wcAAAAAAAAAAADA/////x8AAAAAAAAAAAAA/v///z8AAAAAAAAAAAAA8P////8AAAAAAAAAAAAAwP////8DAAAAAAAAAAAAAP7///8PAAAAAAAAAAAAAMD///8/AAAAAAAAAAAAAAD4////AAAAAAAAAAAAAACA////AQAAAAAAAAAAAAAA////BwAAAAAAAAAAAACA///7HwAAAAAAAAAAAADA//+ffwAAAAAAAAAAAADw////+QAA8AAAAAAAAADg////HwAA8A8AAAAAAACA/////4E/4H8AAAAAAAAA/////5//wf8AAAAAAAAA/P///3//n/8DAAAAAAAA8P////////8PAAAAAAAA4P////////8fAAAAAAAAgP////////9/AAAAAAAAAP7/////////AAAAAAAAAPz/////////AwAAAAAAAPD/////////DwAAAAAAAMD/////////HwAAAAAAAAD+////////fwAAAAAAAAD4/////////wAAAAAAAADg/////////wMAAAAAAACA/////////wcAAAAAAAAA/P///////x8AAAAAAAAA8P///////38AAAAAAAAAwP////////8AAAAAAAAAAP////////8DAAAAAAAAAPz///////8HAAAAAAAAAPD///////8fAAAAAAAAAMD///////8fAAAAAAAAAID///////8fAAAAAAAAAAD+//////8/AAAAAAAAAAD4//////9/AAAAAAAAAADw////////AAAAAAAAAADA////////AwAAAAAAAACA////////DwAAAAAAAAAA/v//////fwAAAAAAAAAA+P///////wEAAAAAAAAA4P///////wcAAAAAAAAAAP///////x8AAAAAAAAAAPz//////38AAAAAAAAAAPD///////8BAAAAAAAAAID///////8HAAAAAAAAAAD+//////8PAAAAAAAAAAD8//////8fAAAAAAAAAADw//////9/AAAAAAAAAADg////////AAAAAAAAAADA////////AQAAAAAAAAAA////////BwAAAAAAAAAA/P//////DwAAAAAAAAAA8P//////HwAAAAAAAAAAwP//////fwAAAAAAAAAAAP///////wEAAAAAAAAAAPz//////w8AAAAAAAAAAOD//////z8AAAAAAAAAAMD///////8BAAAAAAAAAAD///////8HAAAAAAAAAAD8//////8/AAAAAAAAAADw////////AAAAAAAAAADg////////AwAAAAAAAACA////////DwAAAAAAAAAA/v//////PwAAAAAAAAAA/P///////wMAAAAAAAAA8P///////w8AAAAAAAAA4P///////z8AAAAAAAAAgP////////8AAAAAAAAAAP7///////8DAAAAAAAAAPz///////8HAAAAAAAAAPD///////8fAAAAAAAAAMD/////////AAAAAAAAAAD/////////AwAAAAAAAAD8////////DwAAAAAAAADg////////PwAAAAAAAAAA/////////wAAAAAAAAAA/P///////wMAAAAAAAAA+P///////w8AAAAAAAAA8P///////38AAAAAAAAAwP////////8BAAAAAAAAAP////////8HAAAAAAAAAPz///////8fAAAAAAAAAPD///////9/AAAAAAAAAID/////////AQAAAAAAAAD+////////BwAAAAAAAAD4////////HwAAAAAAAADg////////fwAAAAAAAACA/////////wEAAAAAAAAA/v///////w8AAAAAAAAA/P///////z8AAAAAAAAA8P////////8AAAAAAAAAwP////////8HAAAAAAAAgP////////8fAAAAAAAAAP7///////9/AAAAAAAAAPj/////////AwAAAAAAAOD/////////DwAAAAAAAID/////////PwAAAAAAAAD+/////////wAAAAAAAAD4/////////wcAAAAAAADg/////////x8AAAAAAADA/////////38AAAAAAAAA//////////8BAAAAAAAA/P////////8HAAAAAAAA8P////////8fAAAAAAAAwP////////8/AAAAAAAAAP//////////AAAAAAAAAPj/////////AwAAAAAAAAD8////////DwAAAAAAAADw////////PwAAAAAAAADA/////////wAAAAAAAAAA/////////wMAAAAAAAAA/P///////w8AAAAAAAAA8P///////z8AAAAAAAAAwP////////8BAAAAAAAAgP////////8HAAAAAAAAAP7///////8fAAAAAAAAAPj///////9/AAAAAAAAAPD/////////AwAAAAAAAMD/////////DwAAAAAAAAD/////////PwAAAAAAAAD+/////////wEAAAAAAAD4/////////wcAAAAAAADw/////////x8AAAAAAADA//////////8AAAAAAAAA//////////8DAAAAAAAA/v////////8PAAAAAAAA+P////////9/AAAAAAAA4P//////////AQAAAAAAwP//////////AwAAAAAAAP//////////BwAAAAAAAPz/////////HwAAAAAAAPD/////////fwAAAAAAAMD//////////wEAAAAAAAD+///////8/w8AAAAAAADg/////z/w/z8AAAAAAAAA/v///3/A//8AAAAAAAAA4P//x/8B//8HAAAAAAAAAP7/Af8HfPwfAAAAAAAAAOD/AfwfcPA/AAAAAAAAAID/A/B/AIB/AAAAAAAAAAD+D8D/AQD+AAAAAAAAAAD4PwD+AwD4AQAAAAAAAADgfwD4DwDgAQAAAAAAAACA/wHgPwCAAwAAAAAAAAAA/geA/wAABgAAAAAAAAAA+A8A/gMAAAAAAAAAAAAA4D8A+A8AAAAAAAAAAAAAgH8A4B8AAAAAAAAAAAAAAP4BgH8AAAAAAAAAAAAAAPgHAP4BAAAAAAAAAAAAAOAfAPgHAAAAAAAAAAAAAIA/AOAfAAAAAAAAAAAAAAD+AIB/AAAAAAAAAAAAAAD8AwD+AQAAAAAAAAAAAADwDwD4BwAAAAAAAAAAAADAPwDgHwAAAAAAAAAAAAAA/wDA/wAAAAAAAAAAAAAA/gGA/wMAAAAAAAAAAAAA+AcA/h8AAAAAAAAAAAAA4B8A/P8AAAAAAAAAAAAAwH8A8P8HAAAAAAAAAAAAAP8D4P8fAAAAAAAAAAAAAPwPgP//AAAAAAAAAAAAAPg/AP7/BwAAAAAAAAAAAOD/APj/PwAAAAAAAAAAAID/A8D//wMAAAAAAAAAAAD/HwD//z8AAAAAAAAAAAD8fwD8//8BAAAAAAAAAADw/wHg//8HAAAAAAAAAACA/wOAz/8fAAAAAAAAAAAA/gcAAP4/AAAAAAAAAAAAwAcAAAAAAAAAAAAA"},"photographer":{"cell":8,"cw":128,"ch":192,"b64":"AAAAAADAfwAAAAAAAAAAAAAAAAAA/P8DAAAAAAAAAAAAAAAAAP//DwAAAAAAAAAAAAAAAMAD8D8AAAAAAAAAAAAAAADgAMB/AAAAAAAAAAAAAAAAMACA/wEAAAAAAAAAAAAAADj4D/4DAAAAAAAAAAAAAAD4////BwAAAAAAAAAAAAAA/P///w8AAAAAAAAAAAAAAP7///8fAAAAAAAAAAAAAAD/wP//PwAAAAAAAAAAAACAD/j//z8AAAAAAAAAAAAAwAP///8/AAAAAAAAAAAAAODh////PwAAAAAAAAAAAADw+P////8DAAAAAAAAAAAAcPz/////BwAAAAAAAAAAAHj+/////w8AAAAAAAAAAAA4//////8fAAAAAAAAAAAAuPf/////PwAAAAAAAAAAAPDx/////38AAAAAAAAAAADw+f/////vAAAAAAAAAAAAwPj/////7wAAAAAAAAAAAMD9//////8AAAAAAAAAAADG////////AAAAAAAAAAAA/P//////fwAAAAAAAAAAAPj///////8AAAAAAAAAAADA////////GwAAAAAAAAAAAPz//////x8AAAAAAAAAAAD+//////8HAAAAAAAAAAAA////////AQAAAAAAAAAAAP///////wAAAAAAAAAAAAD///////8AAAAAAAAAAACA5///////AAAAAAAAAAAAgMP//////wAAAAAAAAAAAICD//////8AAAAAAAAAAACA4f//////AAAAAAAAAAAAgP3/////3wAAAAAAAAAAAAD5/////98AAAAAAAAAAAAAAf7///+fAAAAAAAAAAAAAAD/////HwAAAAAAAAAAAAAA/////w8AAAAAAAAAAAAAAPv///8bAAAAAAAAAAAAAADx////GwAAAAAAAAAAAAAA/////wEAAAAAAAAAAAAAgP////8AAAwAAAAAAAAAAID///9/APAPAAAAAAAAAACA////P8D/DwAAAAAAAAAAgP///3/A/wcAAAAAAAAAAPj/////wP8HAAAAAAAAAAD//////8H/BwAAAAAAAACA///////j/wMAAAAAAAAAgP//////7/8DAAAAAAAAAMD/////////AwAAAAAAAADg/////////wEAAAAAAAAA4P////////8BAAAAAAAAAPD///////f/AQAAAAAAAAD4///////z/wAAAAAAAAAA+P//////+/8AAAAAAAAAAPz///////v/AAAAAAAAAAD8///////7fwAAAAAAAAAA/v///////x8AAAAAAAAAAP////////8HAAAAAAAAAAD/////////AQAAAAAAAACA/////////wEAAAAAAAAAgP////////8BAAAAAAAAAID/////////AQAAAAAAAACA/////////wEAAAAAAAAAAP////////8BAAAAAAAAAAD/////////AQAAAAAAAAAA/////////wAAAAAAAAAAAP///////38AAAAAAAAAAAD///////8/AAAAAAAAAAAA////////PwAAAAAAAAAAAP///////z8AAAAAAAAAAAD///////9/AAAAAAAAAAAA////////fwAAAAAAAAAAAP///////38AAAAAAAAAAAD/////////AAAAAAAAAACA/////////wAAAAAAAAAAgP////////8AAAAAAAAAAMD/////////AQAAAAAAAADA/////////wEAAAAAAAAA4P////////8DAAAAAAAAAOD/////////BwAAAAAAAADw/////////w8AAAAAAAAA8P////////8fAAAAAAAAAPj/////////PwAAAAAAAAD4/////////38AAAAAAAAA/P////////9/AAAAAAAAAPz/////////fwAAAAAAAAD+/////////38AAAAAAAAA/v////////9/AAAAAAAAAP7/////////fwAAAAAAAAD///////////8AAAAAAAAA////////////AwAAAAAAgP///////////wcAAAAAAMD///////////8HAAAAAADA////////////AwAAAAAAwP///////////wMAAAAAAID///////////8DAAAAAACA////////////H2AAAAAAgP///////////394AAAAAID//////////////wMAAAAA//////////////8HAAAAAP//////////////DwAAAHj//////////////w8AAAD+//////////////8PAAAA////////////////AwAAAP///////////////wEAAID///////////////8AAADA//////////////8/AAAAwP//////////////HwAAAOD//////////////38AAADg//////////////9/AAAA8P///////////////wAAAPD///////////////8BAADw////////////////AQAA8P///////////////wEAAPD///////////////8BAADw////////////////AQAA8P///////////////wEAAPD///////////////8BAAD4////////////////AQAA+P///////////////wAAAPj////////////////wDwD8/////////////////w8A/P////////////////8PAPz/////////////////DwD+/////////////////w8A/v/////////////////vB/7/////////////////7w/8/////////////////+8P/P////////////////8PDvj/////////////////Dw74/////////////////w8O8P////////////////8PDuD/////////////////Dw/g/////////////////w8PwP/////////////////PP4D//////////////////38A////////////////////wP//////////////////9+D/////////////////n+fg/////////////////4cD4P/////////////////HA+D/////////////////xwPw/////////////////88D8P//////////////////AfD//////////////////wHw//////////////////8D+P//////////////////A/j//////////////////wP4//////////////////8D/P//////////////////A/z//////////////////wP8//////////////////8B+P//////////////////Afj//////////////////wHw//////////////////8B8P//////////////////AeD//////////////////wDg//////////////////8AwP//////////////////AMD//////////////////wCA//////////////////8AgP//////////////////AAD//////////////////wAA/v////////////////8AAP7/////////////////AAD+/////////////////wAA/////////////////38AAP////////////////8/AAD+////////////////fwAA/v///////////////38AAP7///////////////9/AAD+////////////////fwAA/////////////////z8AAP////////////////8/AID/////////////////HwCA/////////////////x8AAP////////////////8fAAD/////////////////HwAA/v///////////////x8AAP7///////////////8fAAD8////////////////HwAA/P///////////////w8AAPz///////////////8PAAD8////////////////DwAA/P///////////////wEAAAD//wH+//////////8BAAAAAAAA/P//HwAP+P8/AAAAAAAAAAD8/w8AAAAAAAAA"}}};
+
+/* ═════════ 귀환자 데이터 (캐릭터별 독립 설정) ═════════
+   id / name / src / w,h(원본 px)
+   scale          : 기본 스케일 (각 에셋 별도 산정)
+   anchor         : 접지 기준점 — 원본 이미지 내 좌표(px). x,y 설정값은 이 점이 놓일 화면 좌표
+   home           : 기본(콘셉트) 배치 {x,y}
+   bodyBox        : 실제 인물 영역(원본 px) / fullBox: 개인 소품 포함 전체 영역(원본 px, 알파 기준)
+   hit            : 클릭 판정 다각형 (원본 px) — 소품 제외
+   sil            : 파편 회피용 실루엣(소품 포함, 원본 px)
+   shadows[]      : 접지 그림자 설정 (첫 번째=주, 이후=보조)  dx,dy,w,h,op
+   corr           : 배치 보정값 {dx,dy} (무작위 순서 배치 때 더해짐)
+   minW           : 배치에 필요한 최소 가로 공간(원본 px, 스케일 곱해 사용) */
+var CHARS=[
+ {id:'police', name:'경찰관',  src:'assets/v2/selection_police.png',  w:1086,h:1448, scale:0.71,  anchor:{x:540,y:1432}, home:{x:262,y:1043},
+  bodyBox:{x0:330,y0:8,x1:800,y1:1436}, fullBox:{x0:185,y0:8,x1:896,y1:1436}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:1, gaze:0,
+  shadows:[{dx:0,dy:-6,w:640,h:90,op:0.80}]},
+ {id:'emt',    name:'응급구조사',src:'assets/v2/selection_emt.png',    w:1254,h:1254, scale:0.71,  anchor:{x:620,y:1240}, home:{x:768,y:995},
+  bodyBox:{x0:246,y0:5,x1:683,y1:1253}, fullBox:{x0:245,y0:5,x1:1004,y1:1253}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:2, gaze:1,
+  shadows:[{dx:-138,dy:-4,w:290,h:50,op:0.55},{dx:82,dy:-12,w:480,h:42,op:0.40}]},
+ {id:'student',name:'여학생',  src:'assets/v2/selection_student.png', w:1086,h:1448, scale:0.507, anchor:{x:540,y:1425}, home:{x:1226,y:1022},
+  bodyBox:{x0:225,y0:1,x1:908,y1:1446}, fullBox:{x0:150,y0:0,x1:923,y1:1447}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:3, gaze:0.5,
+  shadows:[{dx:84,dy:-3,w:340,h:46,op:0.55},{dx:-8,dy:2,w:430,h:40,op:0.35}]},
+ {id:'archer', name:'양궁선수',src:'assets/v2/selection_archer.png', w:1086,h:1448, scale:0.71,  anchor:{x:529,y:1433}, home:{x:1660,y:1042},
+  bodyBox:{x0:239,y0:5,x1:879,y1:1441}, fullBox:{x0:239,y0:5,x1:879,y1:1441}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:4, gaze:1,
+  shadows:[{dx:0,dy:-4,w:340,h:55,op:0.55}]},
+ {id:'dancer', name:'무용수',src:'assets/v2/selection_dancer.png', w:724,h:2172, scale:0.4553, anchor:{x:349,y:2160}, home:{x:300,y:1040},
+  bodyBox:{x0:42,y0:6,x1:698,y1:2165}, fullBox:{x0:42,y0:6,x1:698,y1:2165}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:1, gaze:0.5,
+  shadows:[{dx:0,dy:-4,w:352,h:49,op:0.55}]},
+ {id:'diver', name:'다이버',src:'assets/v2/selection_diver.png', w:725,h:2170, scale:0.46, anchor:{x:331,y:2153}, home:{x:700,y:1040},
+  bodyBox:{x0:27,y0:6,x1:663,y1:2159}, fullBox:{x0:27,y0:6,x1:663,y1:2159}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:2, gaze:0,
+  shadows:[{dx:0,dy:-4,w:360,h:48,op:0.55}]},
+ {id:'researcher', name:'연구원',src:'assets/v2/selection_researcher.png', w:970,h:1621, scale:0.6, anchor:{x:440,y:1612}, home:{x:1200,y:1040},
+  bodyBox:{x0:193,y0:9,x1:783,y1:1618}, fullBox:{x0:193,y0:9,x1:783,y1:1618}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:3, gaze:0,
+  shadows:[{dx:0,dy:-4,w:360,h:44,op:0.55}]},
+ {id:'photographer', name:'사진작가',src:'assets/v2/selection_photographer.png', w:1024,h:1536, scale:0.5, anchor:{x:501,y:1527}, home:{x:1650,y:1040},
+  bodyBox:{x0:13,y0:3,x1:1019,y1:1532}, fullBox:{x0:13,y0:3,x1:1019,y1:1532}, corr:{dx:0,dy:0}, yCorr:0, prefSlot:4, gaze:1,
+  shadows:[{dx:0,dy:-4,w:580,h:54,op:0.5}]}
+];
+var BYID={};
+CHARS.forEach(function(c){
+  BYID[c.id]=c; c.hit=DATA.hit[c.id]; c.sil=DATA.sil[c.id];
+  c.minW=c.fullBox.x1-c.fullBox.x0;
+  c.x=c.home.x; c.y=c.home.y; c.sc=c.scale; c.visible=1; c.prefDef=c.prefSlot;
+  c.shadows.forEach(function(s){s.def=JSON.parse(JSON.stringify(s));});
+});
+var DEFAULT_ORDER=['police','emt','student','archer'];   // 승인된 콘셉트 구도(슬롯 기준값)를 만든 기존 4인. 슬롯 1~4 좌표의 기준이며 변경하지 않음
+var ALL_IDS=CHARS.map(function(c){return c.id;});         // 전체 귀환자 8인
+var ACTIVE=DEFAULT_ORDER.slice();                         // 이번 화면에 표시되는 4인(왼쪽→오른쪽 슬롯 순)
+var order=DEFAULT_ORDER.slice(), layoutMode='concept';
+var PARTY=null;                                           // 확정 후 초기 파티 4인 {id, party:[선택자, 동료3]}
+
+/* ═════════ 공통 설정 ═════════ */
+var S={
+  base:0.58, sel:1.05, fadeMs:450,
+  debOn:1, debCount:7, debSize:1, debSpeed:1.35, debRot:1.8, debAmp:2, debBright:0.8,
+  conceptOp:0, hitShow:0, dragOn:1, alphaHit:1,
+  infoW:480, infoGap:20, infoDx:0, infoDy:0, infoPadL:20, infoPadR:20, infoPadT:22, infoPadB:19, infoTxt:1, infoSafe:0,
+  fxOn:1, fxInt:1,
+  dimOp:0.55,
+  ambOn:1, grainOp:0.05, vigOp:0.6, flkInt:1, dustN:45, fogOp:0.16, rimInt:0.5, breathInt:1,
+  shHold:900, shDur:2800, shI0:0.06, shI1:1, shCurve:1.8, shStagger:120,
+  trOn:1, trDim:1.9, trMsg:1, trPct:0.5, trCnt:2, trHold:1.5, trOut:1, trVol:1, trFont:26, trLabFont:38, trNumH:84,
+  sndOn:1, bgmVol:0.4, sfxVol:0.8, duckSel:0.65, duckConf:0.3
+};
+var DEF=JSON.parse(JSON.stringify(S));
+var stage=document.getElementById('stage'), wrap=document.getElementById('wrap'), panel=document.getElementById('panel');
+
+/* ═════════ 화면 맞춤 (패널 공간 제외) ═════════ */
+function narrow(){return innerWidth<=700;}
+function fit(){
+  var pv=!panel.classList.contains('hidden');
+  if(narrow()){ wrap.style.right='0'; wrap.style.bottom=pv?Math.round(innerHeight*0.46)+'px':'0'; }
+  else{ wrap.style.bottom='0'; wrap.style.right=pv?'320px':'0'; }
+  var aw=wrap.clientWidth, ah=wrap.clientHeight-(narrow()&&!panel.classList.contains('hidden')?44:0);
+  var s=Math.min(aw/W,ah/H);
+  stage.style.transform='scale('+s+')';
+  stage.style.margin=((H*s-H)/2)+'px '+((W*s-W)/2)+'px';
+  fit.s=s;
+}
+addEventListener('resize',fit);
+
+/* ═════════ 캐릭터 렌더 ═════════ */
+var charLayer=document.getElementById('charLayer'), shLayer=document.getElementById('shLayer');
+CHARS.forEach(function(c){
+  var im=new Image(); im.src=c.src; im.draggable=false; c.el=im;
+  im.style.width=c.w+'px'; im.style.height=c.h+'px'; im.style.transformOrigin=c.anchor.x+'px '+c.anchor.y+'px';
+  charLayer.appendChild(im);
+  c.shEls=c.shadows.map(function(){var d=document.createElement('div'); d.className='sh'; shLayer.appendChild(d); return d;});
+  c.sel=false; c.cur=S.base; c.from=S.base; c.to=S.base; c.t0=0;
+});
+function place(c){
+  c.el.style.display=c.visible?'block':'none';
+  c.el.style.left=(c.x-c.anchor.x)+'px'; c.el.style.top=(c.y-c.anchor.y)+'px';
+  c.el.style.transform='scale('+c.sc+')';
+  c.el.style.zIndex=c.sel?6000:Math.round(c.y); // 화면 아래쪽 = 앞 (선택자는 어둡게 한 화면 위로)
+  c.shadows.forEach(function(s,i){
+    var d=c.shEls[i]; d.style.display=c.visible?'block':'none';
+    d.style.width=s.w+'px'; d.style.height=s.h+'px';
+    d.style.left=(c.x+s.dx-s.w/2)+'px'; d.style.top=(c.y+s.dy-s.h/2)+'px'; d.style.opacity=s.op;
+  });
+}
+function toStage(c,p){return [c.x+(p[0]-c.anchor.x)*c.sc, c.y+(p[1]-c.anchor.y)*c.sc];}
+function hitPoly(c){return c.hit.map(function(p){return toStage(c,p);});}
+function inPoly(pt,poly){
+  var x=pt[0],y=pt[1],ins=false;
+  for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+    var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ins=!ins;
+  }
+  return ins;
+}
+// 판정 = 인물 전용 다각형 ∩ 알파 마스크(8px 셀, 사전 생성). 소품은 다각형 밖이라 제외, 투명 영역은 마스크가 제외
+CHARS.forEach(function(c){
+  var m=DATA.mask[c.id], bin=atob(m.b64), bits=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bits[i]=bin.charCodeAt(i);
+  c.mask={cell:m.cell,cw:m.cw,ch:m.ch,bits:bits};
+});
+function maskHas(c,lx,ly){
+  var m=c.mask, cx=Math.floor(lx/m.cell), cy=Math.floor(ly/m.cell);
+  if(cx<0||cy<0||cx>=m.cw||cy>=m.ch) return false;
+  var i=cy*m.cw+cx; return ((m.bits[i>>3]>>(i&7))&1)===1;
+}
+function hitChar(c,pt){
+  if(!inPoly(pt,hitPoly(c))) return false;
+  if(!S.alphaHit) return true;
+  return maskHas(c,(pt[0]-c.x)/c.sc+c.anchor.x,(pt[1]-c.y)/c.sc+c.anchor.y);
+}
+function hitTest(pt){ // 앞(z 높은) 캐릭터부터
+  var vis=CHARS.filter(function(c){return c.visible;}).sort(function(a,b){return b.y-a.y;});
+  for(var i=0;i<vis.length;i++) if(hitChar(vis[i],pt)) return vis[i];
+  return null;
+}
+var hitSvg=document.getElementById('hit');
+var HITCOL={police:'80,255,160',emt:'255,120,120',student:'120,170,255',archer:'255,220,90',dancer:'255,150,230',diver:'90,230,230',researcher:'200,200,200',photographer:'255,170,80'};
+function refreshHit(){
+  hitSvg.style.display=S.hitShow?'block':'none';
+  if(!S.hitShow) return;
+  hitSvg.innerHTML=CHARS.filter(function(c){return c.visible;}).map(function(c){
+    var col=HITCOL[c.id];
+    return '<polygon points="'+hitPoly(c).map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'" fill="rgba('+col+',.18)" stroke="rgb('+col+')" stroke-width="2"/>';
+  }).join('');
+}
+function refresh(){
+  CHARS.forEach(place); refreshHit(); infoPlace();
+  document.getElementById('concept').style.opacity=S.conceptOp;
+}
+
+/* ═════════ 슬롯 · 접지선 · 배치 적합도 ═════════
+   · 등장 후보 결정(8인 중 무작위 추첨)은 이번 버전에서 구현하지 않음. 여기서는 "이미 정해진 4인의 화면 배치"만 다룸.
+   · 슬롯 1~4(왼쪽부터): 슬롯별 기본 중심 X / 기본 접지 Y / 미세 스케일.  캐릭터별: 기본 스케일·Y 보정·선호 슬롯·시선(gaze).
+   · 최종 Y = 슬롯 Y + 캐릭터 Y 보정,  최종 스케일 = 캐릭터 기본 스케일 × 슬롯 미세 스케일. 모두 같은 접지선으로 강제하지 않음. */
+var NSLOT=4, MARGIN=10, MIN_BBOX_GAP=-20;
+var SLOTS=DEFAULT_ORDER.map(function(id){
+  var c=BYID[id], cxl=(c.fullBox.x0+c.fullBox.x1)/2;
+  return {y:c.home.y, scale:1, cx:Math.round(c.home.x+(cxl-c.anchor.x)*c.scale)};
+});
+SLOTS[1].y=1040;   // v15: 2번 슬롯 접지선이 다른 슬롯보다 약 45px 높던 문제 보정(응급구조사 기준값 995 → 1040)
+var SLOT_DEF=JSON.parse(JSON.stringify(SLOTS));
+var WT={slot:30,body:20,prop:10,gap:10,gaze:5,ground:10,bal:15};   // 합 100
+var PART_NAME={slot:'슬롯',body:'몸통겹침',prop:'소품겹침',gap:'간격',gaze:'시선',ground:'접지',bal:'균형'};
+var SHORT={police:'경',emt:'응',student:'여',archer:'양',dancer:'무',diver:'다',researcher:'연',photographer:'사'};
+// 향후 정보 UI 확정 기준 (이번 버전에서는 구현하지 않음 — 구조·문서 반영용)
+var INFO_UI_SPEC=['정보 UI 전용 여백 없음, 4인이 화면을 채우는 구도 유지(캐릭터 축소·재배치 금지)',
+ '귀환자 클릭 시에만 해당 인물의 왼쪽 또는 오른쪽에 정보 패널 출력',
+ '미선택 귀환자를 가리는 것은 허용, 선택 귀환자의 얼굴·주요 신체는 가리지 않음',
+ 'ESC 또는 빈 공간 클릭·터치로 선택 해제 후 전체 표시 상태 복귀',
+ '다른 귀환자가 클릭 가능하면 직접 선택 전환 가능',
+ '정보 패널 내부 클릭은 선택 해제·패널 뒤 캐릭터 선택으로 이어지지 않음',
+ '선택 귀환자 재클릭 시 선택 해제 유지'];
+
+function perms(a){
+  if(a.length<=1) return [a.slice()];
+  var out=[]; a.forEach(function(x,i){ perms(a.slice(0,i).concat(a.slice(i+1))).forEach(function(p){out.push([x].concat(p));}); });
+  return out;
+}
+// 순서(슬롯 배정) → 배치안 계산 (적용하지 않음). 슬롯 중심에 가깝게 두되 인접 캐릭터와 겹치지 않게 평행이동 최소화(등위회귀)
+function layoutCompute(ord){
+  var items=[];
+  ord.forEach(function(id,k){
+    var c=BYID[id]; if(!c.visible) return;
+    var sl=SLOTS[k], sc=c.scale*sl.scale;
+    items.push({c:c,slot:k+1,sc:sc,w:c.minW*sc,d:sl.cx,y:Math.round(sl.y+c.yCorr+c.corr.dy)});
+  });
+  var n=items.length; if(!n) return items;
+  var off=[0]; for(var i=1;i<n;i++) off[i]=off[i-1]+(items[i-1].w+items[i].w)/2+MIN_BBOX_GAP;
+  var blocks=[]; items.forEach(function(it,i){
+    blocks.push({s:it.d-off[i],n:1});
+    while(blocks.length>1){ var b=blocks[blocks.length-1],a=blocks[blocks.length-2];
+      if(a.s/a.n>b.s/b.n){ blocks.pop(); blocks.pop(); blocks.push({s:a.s+b.s,n:a.n+b.n}); } else break; }
+  });
+  var iso=[]; blocks.forEach(function(b){for(var j=0;j<b.n;j++) iso.push(b.s/b.n);});
+  var lo=MARGIN+items[0].w/2-off[0], hi=W-MARGIN-items[n-1].w/2-off[n-1];
+  items.forEach(function(it,i){
+    var z=(lo>hi)?(lo+hi)/2:Math.max(lo,Math.min(hi,iso[i]));
+    var cx=z+off[i], cxl=(it.c.fullBox.x0+it.c.fullBox.x1)/2;
+    it.x=Math.round(cx-(cxl-it.c.anchor.x)*it.sc+it.c.corr.dx);
+  });
+  return items;
+}
+function mapPoly(poly,c,x,y,sc){return poly.map(function(p){return [x+(p[0]-c.anchor.x)*sc, y+(p[1]-c.anchor.y)*sc];});}
+function polysBB(polys){var a=1e9,b=1e9,c=-1e9,d=-1e9; polys.forEach(function(p){p.forEach(function(q){if(q[0]<a)a=q[0]; if(q[0]>c)c=q[0]; if(q[1]<b)b=q[1]; if(q[1]>d)d=q[1];});}); return [a,b,c,d];}
+function inAny(polys,pt){for(var i=0;i<polys.length;i++) if(inPoly(pt,polys[i])) return true; return false;}
+function overlapArea(A,B,step){
+  var x0=Math.max(A.bb[0],B.bb[0]),x1=Math.min(A.bb[2],B.bb[2]),y0=Math.max(A.bb[1],B.bb[1]),y1=Math.min(A.bb[3],B.bb[3]);
+  if(x1<=x0||y1<=y0) return 0; var cnt=0;
+  for(var y=y0+step/2;y<y1;y+=step) for(var x=x0+step/2;x<x1;x+=step){ var p=[x,y]; if(inAny(A.polys,p)&&inAny(B.polys,p)) cnt++; }
+  return cnt*step*step;
+}
+function mean(a){return a.length?a.reduce(function(s,v){return s+v;},0)/a.length:1;}
+// 배치 적합도 (0~100). items는 x(앵커), y, sc, slot(순번), c 를 가진 배열(왼→오른 순)
+function evaluate(items){
+  var G=items.map(function(it){
+    var c=it.c, sil=c.sil.map(function(p){return mapPoly(p,c,it.x,it.y,it.sc);}), body=[mapPoly(c.hit,c,it.x,it.y,it.sc)];
+    return {it:it,sil:{polys:sil,bb:polysBB(sil)},body:{polys:body,bb:polysBB(body)},
+      l:it.x+(c.fullBox.x0-c.anchor.x)*it.sc, r:it.x+(c.fullBox.x1-c.anchor.x)*it.sc};
+  });
+  var off=G.some(function(g){return g.l<-1||g.r>W+1||g.it.y>H-2;});
+  var P={};
+  P.slot=mean(items.map(function(it){return 1-Math.abs(it.slot-it.c.prefSlot)/(NSLOT-1);}));
+  var bodyA=0,propA=0;
+  for(var i=0;i<G.length;i++) for(var j=i+1;j<G.length;j++){ bodyA+=overlapArea(G[i].body,G[j].body,8); propA+=overlapArea(G[i].sil,G[j].sil,8); }
+  P.body=1-Math.min(1,bodyA/6000); P.prop=1-Math.min(1,propA/30000);
+  var gp=[],dy=[]; for(var k=0;k<G.length-1;k++){
+    var gap=G[k+1].l-G[k].r; gp.push(gap<MIN_BBOX_GAP?(MIN_BBOX_GAP-gap)/40:(gap>90?(gap-90)/150:0));
+    dy.push(Math.max(0,Math.abs(G[k+1].it.y-G[k].it.y)-40)/80);
+  }
+  P.gap=1-Math.min(1,mean(gp)); P.ground=1-Math.min(1,mean(dy));
+  P.gaze=mean(items.map(function(it){
+    var inward=it.slot===1?1:(it.slot===NSLOT?-1:0), g=it.c.gaze;
+    return inward===0?1:(g===0?0.9:(g*inward>0?1:0.4));   // 화면 밖 시선은 감점이 작은 "참고" 항목
+  }));
+  var wsum=0,cs=0; G.forEach(function(g){var w=g.r-g.l; wsum+=w; cs+=w*(g.l+g.r)/2;});
+  P.bal=1-Math.min(1,Math.abs((wsum?cs/wsum:960)-960)/300);
+  var score=0; Object.keys(WT).forEach(function(k){score+=WT[k]*P[k];});
+  return {score:off?0:score,off:off,parts:P,bodyPx:Math.round(bodyA),propPx:Math.round(propA)};
+}
+function applyPlacements(items){ items.forEach(function(it){it.c.x=it.x; it.c.y=it.y; it.c.sc=it.sc;}); }
+function evalCurrent(){
+  var vis=CHARS.filter(function(c){return c.visible;}).sort(function(a,b){return a.x-b.x;});
+  return evaluate(vis.map(function(c,i){return {c:c,slot:i+1,sc:c.sc,x:c.x,y:c.y};}));
+}
+function scoreAll(){
+  return perms(ACTIVE.slice()).map(function(o){var it=layoutCompute(o); return {order:o,items:it,ev:evaluate(it)};})
+    .sort(function(a,b){return b.ev.score-a.ev.score;});
+}
+function applyConcept(){            // 승인된 콘셉트 구도(고정 좌표)
+  layoutMode='concept'; order=DEFAULT_ORDER.slice(); ACTIVE=DEFAULT_ORDER.slice();
+  CHARS.forEach(function(c){c.visible=(DEFAULT_ORDER.indexOf(c.id)>=0)?1:0;});
+  CHARS.forEach(function(c){c.x=c.home.x; c.y=c.home.y; c.sc=c.scale;});
+}
+function applyOrder(ord,mode){ order=ord.slice(); applyPlacements(layoutCompute(order)); layoutMode=mode; }
+function shuffleOrder(){
+  var a=ACTIVE.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function applyRandom(ord){ applyOrder(ord||shuffleOrder(),'random'); }
+/* ═════════ 8인 중 무작위 4인 표시 · 초기 파티 선발 ═════════
+   · 표시 후보: 전체 8인 중 중복 없이 4인 (슬롯 순서도 무작위). 8명을 동시에 표시하지 않음.
+   · 초기 파티: 선택 확정 후 "선택자를 제외한 7인" 중 3인을 별도로 무작위 선발 → 선택자 + 3인 = 4인 (표시 여부와 무관, 중복 없음). */
+function progRnd(){ try{ var b=new Uint32Array(1); crypto.getRandomValues(b); return b[0]/4294967296; }catch(e){ return Math.random(); } }   /* 진행 추첨(동료) 전용 */
+function sampleN(arr,n,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor((rnd||Math.random)()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a.slice(0,n); }
+function drawCast(ids){                       // ids 를 주면 그 4인(순서 고정)으로, 없으면 무작위
+  var cast=(ids&&ids.length===4)?ids.slice():sampleN(ALL_IDS,4);
+  ACTIVE=cast.slice();
+  CHARS.forEach(function(c){ c.visible=(cast.indexOf(c.id)>=0)?1:0; });
+  selId=null; PARTY=null; confirmedId=null;
+  applyOrder(cast,'random'); return cast;
+}
+function pickParty(firstId){
+  var rest=ALL_IDS.filter(function(id){return id!==firstId;});
+  return [firstId].concat(sampleN(rest,3,progRnd));
+}
+function applyBest(){ var b=scoreAll()[0]; applyOrder(b.order,'best'); return b; }
+function relayout(){ // 슬롯·보정 설정을 바꾼 뒤 현재 순서로 다시 배치
+  applyOrder(order,(layoutMode==='concept'||layoutMode==='concept+manual')?'slot':layoutMode.replace('+manual',''));
+}
+
+/* ═════════ 부유 파편 ═════════ */
+var TYPES={
+  small :{src:'assets/debris_small.png',  bbox:{x:158,y:169,w:202,h:183}, size:[12,30], amp:8, rot:6, per:[8,12]},
+  medium:{src:'assets/debris_medium.png', bbox:{x:67, y:126,w:383,h:283}, size:[35,65], amp:5, rot:3, per:[12,18]},
+  rebar :{src:'assets/debris_rebar.png',  bbox:{x:102,y:87, w:306,h:352}, size:[50,100],amp:3, rot:2, per:[16,24]}
+};
+var PATTERN=['small','medium','small','rebar','small','medium','small','rebar','small','medium','small','small','medium','rebar','small','small','medium','small','rebar','small','medium','small','small','medium'];
+function rng(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+var debLayer=document.getElementById('debrisLayer'), frags=[];
+PATTERN.forEach(function(tn,i){
+  var T=TYPES[tn], el=new Image(); el.src=T.src; el.draggable=false;
+  el.style.cssText='width:512px;height:512px;position:absolute;left:0;top:0;will-change:transform;transform-origin:'+(T.bbox.x+T.bbox.w/2)+'px '+(T.bbox.y+T.bbox.h/2)+'px';
+  debLayer.appendChild(el);
+  frags.push({el:el,T:T,tn:tn,x:0,y:0,size:0,per:0,rper:0,ph:0,rph:0});
+});
+function segDist(p,a,b){
+  var dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy, t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;
+  t=Math.max(0,Math.min(1,t)); var x=a[0]+t*dx-p[0], y=a[1]+t*dy-p[1]; return Math.sqrt(x*x+y*y);
+}
+function distToChars(pt){ // 보이는 모든 캐릭터(소품 포함 실루엣)까지의 최단 거리 (내부면 0)
+  var best=1e9;
+  CHARS.forEach(function(c){
+    if(!c.visible) return;
+    c.sil.forEach(function(poly){
+      var sp=poly.map(function(p){return toStage(c,p);});
+      if(inPoly(pt,sp)){best=0;return;}
+      for(var i=0,j=sp.length-1;i<sp.length;j=i++){var d=segDist(pt,sp[i],sp[j]); if(d<best) best=d;}
+    });
+  });
+  return best;
+}
+var AVOID=56;   // 파편 중심~실루엣 최소 거리(px) + 파편 반경
+function placeDebris(){
+  var R=rng(20261130), placed=[];
+  frags.forEach(function(f){
+    var T=f.T,pos,tries=0,ok;
+    var seedSize=T.size[0]+R()*(T.size[1]-T.size[0]);
+    var per=T.per[0]+R()*(T.per[1]-T.per[0]);
+    var minD=175, best=null, bestD=-1, need=AVOID+seedSize*0.5;
+    do{
+      pos=[70+R()*1780, 50+R()*(f.tn==='small'?780:620)];
+      tries++;
+      if(tries%150===0) minD*=0.82;           // 자리가 부족하면 파편 간 간격만 점차 완화 (캐릭터 회피는 유지)
+      var dc=distToChars(pos);
+      var farOK=!placed.some(function(q){var dx=q[0]-pos[0],dy=q[1]-pos[1];return dx*dx+dy*dy<minD*minD;});
+      ok=dc>=need && farOK;
+      if(farOK&&dc>bestD){bestD=dc;best=pos;}
+    }while(!ok&&tries<1200);
+    if(!ok&&best) pos=best;                   // 끝내 못 찾으면 캐릭터에서 가장 먼 후보
+    placed.push(pos);
+    f.x=pos[0]; f.y=pos[1]; f.size=seedSize; f.per=per; f.rper=per*(1.25+R()*0.5); f.ph=R()*6.283; f.rph=R()*6.283;
+  });
+}
+function updateDebris(t){
+  debLayer.style.display=S.debOn?'block':'none';
+  if(!S.debOn) return;
+  for(var i=0;i<frags.length;i++){
+    var f=frags[i], el=f.el;
+    if(i>=S.debCount){ el.style.display='none'; continue; }
+    el.style.display='block';
+    var T=f.T, long=Math.max(T.bbox.w,T.bbox.h), sc=(f.size*S.debSize)/long;
+    var dy=Math.sin(t*6.283/(f.per/S.debSpeed)+f.ph)*T.amp*S.debAmp;
+    var dx=Math.sin(t*6.283/(f.per*1.37/S.debSpeed)+f.rph)*T.amp*0.9*S.debAmp+Math.sin(t*6.283/(f.per*0.53/S.debSpeed)+f.ph*2)*T.amp*0.18*S.debAmp;
+    dy+=Math.sin(t*6.283/(f.per*0.47/S.debSpeed)+f.rph*1.7)*T.amp*0.2*S.debAmp;
+    var rot=Math.sin(t*6.283/(f.rper/S.debSpeed)+f.rph)*T.rot*S.debRot;
+    var cx=T.bbox.x+T.bbox.w/2, cy=T.bbox.y+T.bbox.h/2;
+    el.style.transform='translate('+(f.x+dx-cx)+'px,'+(f.y+dy-cy)+'px) rotate('+rot+'deg) scale('+sc+')';
+    el.style.filter='brightness('+S.debBright+')';
+  }
+}
+
+/* ═════════ 선택 / 밝기 (동시에 1명) ═════════ */
+var selId=null;
+function ease(p){return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;}
+function applySel(){
+  if(selId&&!BYID[selId].visible){ selId=null; infoClose(); }
+  CHARS.forEach(function(c){ c.sel=(c.id===selId&&c.visible); });
+  CHARS.forEach(place);
+}
+function setSel(id){
+  if(TR.state!=='idle') return;           // 전환 연출 중 입력 잠금
+  if(id===selId) return;
+  selId=id; applySel();
+  if(selId){ sfx('ui'); infoOpen(BYID[selId]); } else { sfx('ui',0.8); infoClose(); }
+}
+function clickChar(c){ setSel(selId===c.id?null:c.id); }
+var dimEl=document.getElementById('dim'), dimCur=0, dimFrom=0, dimTo=0, dimT0=0;
+function updateChars(now){
+  var dt=selId?S.dimOp:0;
+  if(dimTo!==dt){ dimFrom=dimCur; dimTo=dt; dimT0=now; }
+  var dp=S.fadeMs<=0?1:Math.min(1,(now-dimT0)/S.fadeMs); dimCur=dimFrom+(dimTo-dimFrom)*ease(dp);
+  dimEl.style.opacity=dimCur.toFixed(4);
+  CHARS.forEach(function(c){
+    var target=c.sel?S.sel:S.base;
+    if(c.to!==target){ c.from=c.cur; c.to=target; c.t0=now; }
+    var p=S.fadeMs<=0?1:Math.min(1,(now-c.t0)/S.fadeMs);
+    c.cur=c.from+(c.to-c.from)*ease(p);
+    var rk=(S.ambOn&&S.rimInt>0)?Math.max(0,Math.min(1,(c.cur-S.base)/((S.sel-S.base)||1))):0;
+    c.el.style.filter='brightness('+c.cur.toFixed(4)+')'+(rk>0.01?' drop-shadow(0 0 2px rgba(255,238,226,'+(0.5*rk*S.rimInt).toFixed(3)+')) drop-shadow(0 0 16px rgba(210,150,150,'+(0.28*rk*S.rimInt).toFixed(3)+'))':'');
+  });
+}
+
+/* ═════════ 입력: 탭=선택 토글 / 끌기=위치 이동 (터치·마우스 구분 임계값) ═════════ */
+var drag=null, tap=null;
+function ptr(e){var r=stage.getBoundingClientRect(); return [(e.clientX-r.left)/(r.width/W),(e.clientY-r.top)/(r.height/H)];}
+stage.addEventListener('pointerdown',function(e){
+  if(TR.state!=='idle') return;
+  if(drag||tap) return;                  // 멀티터치 무시
+  var pt=ptr(e), c=hitTest(pt);
+  if(!c){ tap={id:e.pointerId,sx:pt[0],sy:pt[1],moved:false,touch:e.pointerType==='touch'}; return; }   // 빈 공간 탭 → 해제 후보
+  drag={id:e.pointerId,c:c,sx:pt[0],sy:pt[1],ox:c.x,oy:c.y,moved:false,touch:e.pointerType==='touch'};
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+});
+stage.addEventListener('pointermove',function(e){
+  var pt=ptr(e);
+  if(tap&&e.pointerId===tap.id){ if(Math.hypot(pt[0]-tap.sx,pt[1]-tap.sy)>(tap.touch?14:6)/(fit.s||1)) tap.moved=true; return; }
+  if(!drag){ if(e.pointerType==='mouse') stage.style.cursor=hitTest(pt)?'pointer':'default'; return; }
+  if(e.pointerId!==drag.id) return;
+  var dx=pt[0]-drag.sx, dy=pt[1]-drag.sy;
+  var thr=(drag.touch?14:6)/(fit.s||1);   // 임계값은 화면 px 기준
+  if(!drag.moved&&Math.hypot(dx,dy)>thr&&S.dragOn) drag.moved=true;
+  if(drag.moved){ layoutMode=(layoutMode==='concept')?'concept+manual':layoutMode; drag.c.x=Math.round(drag.ox+dx); drag.c.y=Math.round(drag.oy+dy); refresh(); syncPanel(); stage.style.cursor='grabbing'; }
+});
+function endDrag(e){
+  if(tap&&e.pointerId===tap.id){ var tp=tap; tap=null; if(!tp.moved&&e.type==='pointerup') setSel(null); return; }
+  if(!drag||e.pointerId!==drag.id) return;
+  if(!drag.moved&&e.type==='pointerup') clickChar(drag.c);
+  drag=null; stage.style.cursor='default';
+}
+stage.addEventListener('pointerup',endDrag);
+stage.addEventListener('pointercancel',endDrag);
+addEventListener('keydown',function(e){ if(e.key==='Escape') setSel(null); });
+
+/* ═════════ 귀환자 정보 패널 (v0.4) ═════════
+   · 프레임 이미지(selection_info_frame.png, 원본 그대로·종횡비 유지) 계층과 텍스트/버튼 계층을 분리.
+   · 인지 왜곡 연출은 프레임 계층에만 적용(SVG 변위 필터 + 잔상 + 미세 떨림). 텍스트·버튼은 항상 안정.
+   · 귀환자 정보는 INFO_DATA 로 분리 — 아래 문구는 UI 검증용 임시값(확정 설정 아님). */
+var INFO_DATA={   // 사용자 승인본 (임의 수정·추가 금지). 정신 변화 명칭은 표시하지 않음
+  police:      {job:'경찰관',   role:'수호형', blurb:'사람이 죽어도 아무렇지 않다.'},
+  emt:         {job:'응급구조사',role:'지원형', blurb:'다친 사람을 보면 안심이 된다.'},
+  student:     {job:'여학생',   role:'개입형', blurb:'아무것도 하고 싶지 않다. 살아 있는 것조차.'},
+  archer:      {job:'양궁선수', role:'공격형', blurb:'분명 죽였는데 또 보인다.'},
+  dancer:      {job:'무용수',   role:'반격형', blurb:'아무 소리도 없는데 몸이 먼저 박자를 맞춘다.'},
+  diver:       {job:'다이버',   role:'추적형', blurb:'저것들은 내가 모른다고 생각한다.'},
+  researcher:  {job:'연구원',   role:'약화형', blurb:'사람도 열어 보면 알 수 있을 것 같다.'},
+  photographer:{job:'사진작가', role:'전술형', blurb:'처음 보는 사진에 내가 찍혀 있다.'}
+};
+var INFO_BTN={label:'선택 확정', done:'선택 확정', roleLabel:'전투 역할'};   // 확정 후에도 원래 버튼 문구 유지 ("확정됨 · 테스트" 문구 제거)
+var INFO_CFG={side:['R','R','L','L'], flip:[0,1,1,0]};   // 슬롯 1~4 기본 방향 / 반대 방향 허용 여부
+var FRAME={w:1086,h:1448};
+var infoEl=document.getElementById('info'), infoFrame=document.getElementById('infoFrame'), infoTxt=document.getElementById('infoTxt'), infoSafe=document.getElementById('infoSafe');
+var fMain=infoFrame.querySelector('.mainf'), fG1=infoFrame.querySelector('.g1'), fG2=infoFrame.querySelector('.g2');
+var warpT=document.getElementById('warpT'), warpD=document.getElementById('warpD');
+var ibtn=infoTxt.querySelector('.ibtn'), confirmedId=null, lastInfo=null;
+['pointerdown','pointerup','pointermove','click'].forEach(function(n){ infoEl.addEventListener(n,function(e){ e.stopPropagation(); if(n==='pointermove') stage.style.cursor='default'; }); });
+
+function rowExt(poly,y){ var mn=1e9,mx=-1e9;
+  for(var i=0,j=poly.length-1;i<poly.length;j=i++){ var a=poly[i],b=poly[j];
+    if((a[1]>y)!==(b[1]>y)){ var x=(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]; if(x<mn)mn=x; if(x>mx)mx=x; } }
+  return mn>mx?null:[mn,mx]; }
+function ovlPx(poly,x,y,w,h){ var n=0; for(var yy=y;yy<=y+h;yy+=6) for(var xx=x;xx<=x+w;xx+=6) if(inPoly([xx,yy],poly)) n++; return n*36; }
+function infoLayout(c){
+  var w=S.infoW, h=Math.round(w*FRAME.h/FRAME.w), poly=hitPoly(c), bb=polysBB([poly]);
+  var cxb=(bb[0]+bb[2])/2, slot=1, bd=1e9;
+  SLOTS.forEach(function(s,i){var d=Math.abs(s.cx-cxb); if(d<bd){bd=d;slot=i+1;}});
+  var y=Math.round((bb[1]+bb[3])/2-h/2+S.infoDy); y=Math.max(8,Math.min(H-8-h,y));
+  var mxR=-1e9, mnL=1e9;
+  for(var yy=y;yy<=y+h;yy+=8){ var e=rowExt(poly,yy); if(e){ if(e[1]>mxR)mxR=e[1]; if(e[0]<mnL)mnL=e[0]; } }
+  if(mxR<-1e8){ mxR=bb[2]; mnL=bb[0]; }
+  var pref=INFO_CFG.side[slot-1], list=[pref]; if(INFO_CFG.flip[slot-1]) list.push(pref==='R'?'L':'R');
+  var best=null;
+  list.forEach(function(sd){
+    var x=sd==='R'?mxR+S.infoGap+S.infoDx:mnL-S.infoGap-w+S.infoDx;
+    x=Math.round(Math.max(8,Math.min(W-8-w,x)));
+    var o=ovlPx(poly,x,y,w,h);
+    if(!best||(best.ovl>0&&o<best.ovl)) best={x:x,y:y,w:w,h:h,side:sd,slot:slot,ovl:o,flipped:sd!==pref};
+  });
+  return best;
+}
+function infoPlace(){
+  if(fx.state==='hidden'||!selId) return;
+  var c=BYID[selId], L=infoLayout(c); lastInfo=L;
+  infoEl.style.left=L.x+'px'; infoEl.style.top=L.y+'px'; infoEl.style.width=L.w+'px'; infoEl.style.height=L.h+'px';
+  var l=L.w*S.infoPadL/100, r=L.w*S.infoPadR/100, tp=L.h*S.infoPadT/100, bt=L.h*S.infoPadB/100;
+  infoTxt.style.left=l+'px'; infoTxt.style.top=tp+'px'; infoTxt.style.width=(L.w-l-r)+'px'; infoTxt.style.height=(L.h-tp-bt)+'px';
+  infoTxt.style.fontSize=(19*S.infoTxt*L.w/480).toFixed(2)+'px';
+  infoSafe.style.cssText='display:'+(S.infoSafe?'block':'none')+';left:'+l+'px;top:'+tp+'px;width:'+(L.w-l-r)+'px;height:'+(L.h-tp-bt)+'px';
+}
+function fillInfo(c){
+  var d=INFO_DATA[c.id]; infoTxt.querySelector('.job').textContent=d.job;
+  infoTxt.querySelector('.role').innerHTML='<i class="rl">'+INFO_BTN.roleLabel+'</i><span class="rv">'+d.role+'</span>';
+  infoTxt.querySelector('.blurb').textContent=d.blurb; syncBtn();
+}
+function syncBtn(){ var done=(confirmedId&&confirmedId===selId); ibtn.classList.toggle('done',!!done); ibtn.firstChild.textContent=done?INFO_BTN.done:INFO_BTN.label; var cs=document.getElementById('confSt'); if(cs) cs.textContent='확정 기록: '+(confirmedId||'없음'); }
+ibtn.addEventListener('click',function(){ if(!selId||confirmedId===selId) return; confirmedId=selId; PARTY=pickParty(confirmedId); syncBtn(); sfx('confirm'); if(S.trOn) trStart(); else startShatter(); });
+
+/* ── 확정 시 문자 파쇄 연출 (공용 모듈 text_shatter.js 사용) ── */
+var shCtl=null, shState='idle', SH_CFG={charset:'cosmic',end:'hold'}, blackEl=document.getElementById('blackout');
+function shEls(){ return ['.job','.rl','.rv','.blurb','.ibtn span'].map(function(q){return infoTxt.querySelector(q);}); }
+function syncSh(){ var e=document.getElementById('shSt'); if(e) e.textContent='파쇄 상태: '+shState; }
+function clearBlack(){ blackEl.style.opacity='0'; blackEl.style.display='none'; }
+function cancelShatter(){ stopShatterSnd(); if(shCtl){ shCtl.cancel(true); shCtl=null; } clearBlack(); shState='idle'; syncSh(); }
+function startShatter(fast){
+  /* 확정 직후 정보 패널 글자 연출 (v0.9): 글자 침식 + 미세 파편화 (text_erode.js). 소개 문구 → 전투 역할 → 직업명 순으로 번짐.
+     타임라인(ms, 기존 0.9초의 2배): 300 소개 문구 침식 시작 / 800 전투 역할 / 960 직업명 / 이후 남은 획의 파편화·소실 / 1800 완전 소실 (암전 trDim 1.9초와 맞춤). 사운드는 기존 그대로(시작 시점에 확정 파쇄음). */
+  cancelShatter(); shState='hold';
+  var q=function(s){ return infoTxt.querySelector(s); };
+  shCtl=TextErode.play({host:infoTxt, duration:1800, perChar:1000, jitter:240,
+    groups:[ {els:[q('.blurb')], delay:300}, {els:[q('.rl'),q('.rv')], delay:800}, {els:[q('.job')], delay:960} ],
+    onStart:function(){ shState='shatter'; syncSh(); snd.shEl=sfx('shatter'); },
+    onCollapse:function(){ shState='collapsed'; syncSh(); },
+    onComplete:function(){ shState='done'; syncSh(); if(!fast&&typeof window.onReturneeConfirmFinish==='function') window.onReturneeConfirmFinish(confirmedId); }});
+  syncSh();
+}
+
+
+/* ── 확정 후 전환 연출 (v0.8): 암전 → 「귀환이 확인되었습니다.」 → 「파쇄도 100%」 → 100→0% → 정적 → 암전 → 개별 프롤로그 연결 지점
+   연출용 수치일 뿐 실제 게임 데이터와 무관. 선택한 ID는 confirmedId 로만 전달. 구간 시간은 S.trDim/trMsg/trPct/trCnt/trHold/trOut(초). ── */
+var TR_TEXT={line1:'귀환이 확인되었습니다.', label:'파쇄도'};
+var TR={state:'idle', t0:0, v:100, f:{}, id:null, endCount:0};
+var trL=document.getElementById('trL'), trCol=document.getElementById('trCol'), trL1=document.getElementById('trL1'), trL2=document.getElementById('trL2'), trNum=document.getElementById('trNum');
+trL1.textContent=TR_TEXT.line1; trL2.querySelector('.lab').textContent=TR_TEXT.label;
+['pointerdown','pointerup','pointermove','click'].forEach(function(n){ trL.addEventListener(n,function(e){ e.stopPropagation(); }); });
+var TR_IMG={}; (function(){ ['0','1','2','3','4','5','6','7','8','9'].forEach(function(d){ var i=new Image(); i.src='assets/digits/d'+d+'.png'; TR_IMG[d]=i; }); })();
+var TR_W={d:191,p:238,h:299}, trDig=document.getElementById('trDig'), trPc=document.getElementById('trPc');
+function trLayoutNum(){   // 숫자 높이에 맞춰 칸 폭 고정: 자릿수가 바뀌어도 「%」와 라벨 위치 불변 (숫자는 3칸 오른쪽 정렬)
+  var h=S.trNumH, wd=h*TR_W.d/TR_W.h, wp=h*TR_W.p/TR_W.h, gap=Math.round(h*0.02);
+  trNum.style.height=h+'px'; trDig.style.width=(wd*3+gap*2)+'px'; trDig.style.gap=gap+'px'; trPc.style.width=wp+'px'; trPc.style.marginLeft=gap+'px';
+  trDig.querySelectorAll('img').forEach(function(i){ i.style.width=wd+'px'; });
+}
+function trRender(v,force){
+  if(TR.v===v&&!force) return; TR.v=v;
+  trDig.innerHTML=''; String(v).split('').forEach(function(d){ var i=TR_IMG[d].cloneNode(); i.alt=''; trDig.appendChild(i); });
+  trLayoutNum(); trNum.setAttribute('aria-label',v+'%');
+  var p=v/100, r=Math.round(186+(148-186)*p), g=Math.round(183+(30-183)*p), b=Math.round(176+(28-176)*p);   // 라벨: 100% 오프닝 적색 rgb(148,30,28) → 0% 오프닝 회색 rgb(186,183,176)
+  trL2.style.color='rgb('+r+','+g+','+b+')';
+  var tr=Math.round(255+(190-255)*p), tg=Math.round(255+(55-255)*p), tb=Math.round(255+(50-255)*p);              // 석재 숫자: 곱할 색 (0% = 흰색 → 원본 석재 그대로, 100% = 탁한 적색)
+  trNum.style.setProperty('--tint','rgb('+tr+','+tg+','+tb+')');
+}
+function trStatus(){ var e=document.getElementById('trSt'); if(e) e.textContent='전환 연출: '+TR.state+' · 총 '+(S.trDim+S.trMsg+S.trPct+S.trCnt+S.trHold+S.trOut).toFixed(1)+'초'; }
+function trStart(){
+  if(TR.state!=='idle') return;                         // 중복 실행 방지
+  TR.state='run'; TR.t0=performance.now(); TR.f={cnt:0}; TR.id=confirmedId; TR.v=-1; if(!PARTY||PARTY[0]!==confirmedId) PARTY=pickParty(confirmedId);
+  trCol.style.fontSize=S.trFont+'px'; trL2.querySelector('.lab').style.fontSize=S.trLabFont+'px'; trL.dataset.v=''; trCol.style.opacity='1'; trL.style.display='block'; trL.style.opacity='0'; trL1.style.opacity='0'; trL2.style.opacity='0';
+  trRender(100,true); startShatter(true); fadeLiveSfx(S.trDim*1000);   // 암전 동안 글자가 함께 부서지고, 기존 효과음은 페이드아웃
+  trStatus();
+}
+function trTick(now){
+  if(TR.state!=='run') return;
+  if(TR.nh!==S.trNumH){ TR.nh=S.trNumH; trLayoutNum(); } trCol.style.fontSize=S.trFont+'px'; trL2.querySelector('.lab').style.fontSize=S.trLabFont+'px';
+  var t=(now-TR.t0)/1000, D=S.trDim, M=S.trMsg, P=S.trPct, C=S.trCnt, H=S.trHold, O=S.trOut;
+  var tMsg=D, tPct=D+M, tCnt=tPct+P, tHold=tCnt+C, tOut=tHold+H, tEnd=tOut+O;
+  trL.style.opacity=String(ease(clamp01(t/D)));
+  trL1.style.opacity=String(clamp01((t-tMsg)/0.6));
+  trL2.style.opacity=String(clamp01((t-tPct)/0.4));
+  if(t>=tCnt&&t<tHold){ if(!TR.f.cnt){ TR.f.cnt=1; startCount(); } trRender(Math.round(100*(1-(t-tCnt)/C))); }
+  if(t>=tHold){ trRender(0); if(TR.f.cnt===1){ TR.f.cnt=2; stopCount(); } }     // 0% 도달 즉시 효과음 단절, 이후 수치 고정
+  if(t>=tOut) trCol.style.opacity=String(1-clamp01((t-tOut)/O));
+  if(t>=tEnd) trFinish();
+}
+var TR_PARTY={show:true, hold:9400, en:"Ce qui a été sera, et ce qui s'est fait se refera ; il n'y a rien de nouveau sous le soleil.", ko:'이미 있던 것이 후에 다시 있겠고 이미 한 일을 후에 다시 하리니 해 아래에는 새것이 없나니', by:'— Ecclésiaste 1:9'};   // 확정 직후 명언 화면(입장 화면과 같은 서식). 귀환자 이름·동료는 표시하지 않음. show:false 면 생략
+//   // 확정 직후 초기 파티 4인(선택자 포함)을 이름만 조용히 보여 줌. 새 이미지·효과음 없음
+function trFinish(){
+  if(TR.state!=='run') return;
+  TR.state='party'; stopAllSfx(); trCol.style.opacity='0'; trL.style.opacity='1'; trStatus();
+  if(!TR_PARTY.show){ TR.state='done'; trStatus();
+    window.dispatchEvent(new CustomEvent('returnee:transition-end',{detail:{id:TR.id,party:(PARTY||[TR.id]).slice()}}));
+    if(typeof window.onReturneeTransitionEnd==='function') window.onReturneeTransitionEnd(TR.id,(PARTY||[TR.id]).slice());
+    return; }
+  var box=trL.querySelector('.party');
+  if(!box){ box=document.createElement('div'); box.className='party'; trL.appendChild(box); }
+  box.className='party'; box.innerHTML='<div class="en"></div><div class="ko"></div><div class="by"></div><div class="nm"></div>'; box.querySelector('.nm').textContent=(INFO_DATA[TR.id]||{}).job||'';
+  box.querySelector('.en').textContent=TR_PARTY.en; box.querySelector('.ko').textContent=TR_PARTY.ko; box.querySelector('.by').textContent=TR_PARTY.by;
+  box.style.opacity='0'; void box.offsetWidth; box.style.opacity='1';
+  [['s1',700],['s2',2000],['s3',3200],['s4',4600]].forEach(function(x){ setTimeout(function(){ box.classList.add(x[0]); },x[1]); });
+  var total=TR_PARTY.hold;
+  setTimeout(function(){ box.style.opacity='0'; },total);
+  setTimeout(function(){
+    TR.state='done'; trStatus();
+    window.dispatchEvent(new CustomEvent('returnee:transition-end',{detail:{id:TR.id,party:(PARTY||[TR.id]).slice()}}));
+    if(typeof window.onReturneeTransitionEnd==='function') window.onReturneeTransitionEnd(TR.id,(PARTY||[TR.id]).slice());
+  },total+900);
+}
+function trReset(){
+  stopAllSfx(); TR.state='idle'; TR.f={}; trL.style.display='none'; trL.style.opacity='0'; cancelShatter(); confirmedId=null; PARTY=null; syncBtn(); trStatus();
+}
+addEventListener('keydown',function(e){ if(DEV&&(e.key==='r'||e.key==='R')&&TR.state==='done') trReset(); });   // 시험용 복귀: 개발 빌드에서만
+
+/* ── 사운드 (v0.6): HTMLAudio 기반 — file:// 에서도 동작. 첫 사용자 입력 후 BGM 시작(브라우저 자동재생 정책) ── */
+var SND_FILES={count:'assets/audio/sfx_fracture_count.wav', bgm:'assets/audio/bgm_select_loop.mp3', ui:'assets/audio/sfx_ui_select.mp3', confirm:'assets/audio/sfx_confirm_impact.mp3', shatter:'assets/audio/sfx_text_shatter.mp3'};
+var SND_GAIN={ui:0.7, confirm:1, shatter:0.9};
+var snd={unlocked:false, bgm:null, bgmG:1, tgt:1, shEl:null, base:{}, log:[], live:[], cnt:null};
+(function(){
+  try{ snd.bgm=new Audio(SND_FILES.bgm); snd.bgm.loop=true; snd.bgm.preload='auto'; snd.bgm.volume=0;
+    snd.cnt=new Audio(SND_FILES.count); snd.cnt.loop=true; snd.cnt.preload='auto';
+    ['ui','confirm','shatter'].forEach(function(k){ var a=new Audio(SND_FILES[k]); a.preload='auto'; snd.base[k]=a; }); }catch(_){}
+})();
+function sndUnlock(){
+  if(snd.unlocked) return; snd.unlocked=true;
+  if(snd.bgm&&S.sndOn){ var pr=snd.bgm.play(); if(pr&&pr.catch) pr.catch(function(){ snd.unlocked=false; }); }
+}
+['pointerdown','keydown'].forEach(function(n){ addEventListener(n,sndUnlock,{passive:true}); });
+function sfx(k,rate){
+  snd.log.push(k);
+  if(!S.sndOn||!snd.base[k]||!snd.unlocked) return null;
+  var a=snd.base[k].cloneNode(); a.volume=Math.min(1,S.sfxVol*(SND_GAIN[k]||1)); if(rate) a.playbackRate=rate;
+  var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){}); snd.live.push(a); a.addEventListener('ended',function(){ var i=snd.live.indexOf(a); if(i>=0) snd.live.splice(i,1); }); return a;
+}
+function fadeLiveSfx(ms){ snd.live.slice().forEach(function(a){ var v=a.volume,n=0,N=Math.max(1,Math.round(ms/30)); (function f(){ n++; a.volume=Math.max(0,v*(1-n/N)); if(n<N) setTimeout(f,30); else { a.pause(); var i=snd.live.indexOf(a); if(i>=0) snd.live.splice(i,1); } })(); }); }
+function stopAllSfx(){ snd.live.slice().forEach(function(a){ a.pause(); }); snd.live=[]; stopShatterSnd(); stopCount(); }
+function startCount(){ var a=snd.cnt; if(!a||!S.sndOn||!snd.unlocked) return; a.currentTime=0; a.volume=Math.min(1,S.sfxVol*S.trVol); var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){}); snd.log.push('count'); }
+function stopCount(){ var a=snd.cnt; if(!a) return; a.pause(); a.currentTime=0; }
+function stopShatterSnd(){ var a=snd.shEl; snd.shEl=null; if(!a) return; var v=a.volume, n=0; (function f(){ n++; a.volume=Math.max(0,v*(1-n/8)); if(n<8) setTimeout(f,25); else a.pause(); })(); }
+function sndTick(now){
+  var b=snd.bgm; if(!b) return;
+  var trOn=(typeof TR!=='undefined'&&TR.state!=='idle');
+  var want=(!S.sndOn||trOn)?0:(confirmedId&&confirmedId===selId?S.duckConf:(selId?S.duckSel:1));
+  snd.tgt=want;
+  snd.bgmG+=(want-snd.bgmG)*0.06;                       // 부드러운 덕킹
+  b.volume=Math.max(0,Math.min(1,S.bgmVol*snd.bgmG));
+  if(!S.sndOn){ if(!b.paused) b.pause(); } else if(trOn){ if(snd.bgmG<0.004&&!b.paused) b.pause(); } else if(snd.unlocked&&b.paused){ var pr=b.play(); if(pr&&pr.catch) pr.catch(function(){}); }
+}
+
+/* ── 인지 왜곡 연출 상태기계 ── */
+var fx={state:'hidden',t0:0,nextG:0,gT0:-1e9,gDur:260,gdx:0,gdy:0,seed:3,gp:null};
+var IN_MS=560, OUT_MS=300;
+function rnd(a,b){return a+Math.random()*(b-a);}
+function clamp01(v){return v<0?0:v>1?1:v;}
+function pulse(t,c,w){return Math.max(0,1-Math.abs(t-c)/w);}
+function planGhosts(){ fx.gp=[{dx:rnd(-16,16),dy:rnd(-10,10)},{dx:rnd(-9,9),dy:rnd(-14,14)}]; fx.seed=1+Math.floor(Math.random()*97); }
+function infoOpen(c){ cancelShatter(); fillInfo(c); fx.state='in'; fx.t0=performance.now(); planGhosts(); infoTxt.classList.remove('tin'); void infoTxt.offsetWidth; infoTxt.classList.add('tin'); infoEl.style.display='block'; infoPlace(); infoAnim(fx.t0); }
+function infoClose(){ clearBlack(); if(fx.state==='hidden'||fx.state==='out') return; fx.state='out'; fx.t0=performance.now(); planGhosts(); }
+var curFilt=0, curSeed=-1;
+function setWarp(v){
+  if(v>0.4){ if(fx.seed!==curSeed){warpT.setAttribute('seed',fx.seed); curSeed=fx.seed;} warpD.setAttribute('scale',v.toFixed(1)); if(!curFilt){infoFrame.style.filter='url(#warpF)'; curFilt=1;} }
+  else if(curFilt){ infoFrame.style.filter='none'; curFilt=0; }
+}
+function infoAnim(now){
+  if(fx.state==='hidden') return;
+  var on=!!S.fxOn, k=S.fxInt, op=1, tOp=1, disp=0, g1=0, g2=0, gs=0, jx=0, jy=0, jr=0, t=now-fx.t0;
+  if(fx.state==='in'){
+    var p=clamp01(t/IN_MS);
+    if(on){
+      op=clamp01(t/260)*(1-0.32*pulse(t,95,45)-0.24*pulse(t,185,35));
+      disp=26*k*(1-p)*(1-p); gs=1-p;
+      g1=0.40*k*(1-p)*(1-0.4*pulse(t,230,60)); g2=0.26*k*clamp01(1-t/420)*(0.6+0.4*pulse(t,140,70));
+      tOp=clamp01((t-240)/260);
+    } else { op=clamp01(t/160); tOp=clamp01((t-80)/120); }
+    if(t>=IN_MS){ fx.state='on'; fx.nextG=now+rnd(1800,4200)/Math.max(k,0.3); }
+  } else if(fx.state==='out'){
+    var q=clamp01(t/OUT_MS);
+    if(on){ op=1-Math.pow(q,1.5); disp=22*k*q*q; gs=1+q; g1=0.34*k*Math.sin(Math.PI*Math.min(1,q*1.2)); g2=0.2*k*q*(1-q)*2; tOp=clamp01(1-t/120); }
+    else { op=1-q; tOp=1-q; }
+    if(q>=1){ fx.state='hidden'; infoEl.style.display='none'; setWarp(0); curFilt=0; infoFrame.style.filter='none'; return; }
+  } else if(on){
+    jx=k*(Math.sin(now/1370)*.35+Math.sin(now/533+1.3)*.22); jy=k*(Math.sin(now/1130+2)*.3+Math.sin(now/457)*.15); jr=k*Math.sin(now/1730)*.07;
+    if(now>fx.nextG){ fx.gT0=now; fx.gDur=rnd(220,380); fx.seed=1+Math.floor(Math.random()*97); fx.gdx=(Math.random()<.5?-1:1)*rnd(2,5); fx.gdy=rnd(-2,2); fx.nextG=now+fx.gDur+rnd(2200,5600)/Math.max(k,0.3); }
+    var gt=(now-fx.gT0)/fx.gDur;
+    if(gt>=0&&gt<1){ var e=Math.sin(Math.PI*gt); disp=11*k*e; g1=0.4*k*e; jx+=fx.gdx*0.35*e; jy+=fx.gdy*0.35*e; fx.gp[0]={dx:fx.gdx,dy:fx.gdy}; gs=1; }
+  }
+  fMain.style.opacity=op.toFixed(3); infoTxt.style.opacity=tOp.toFixed(3);
+  fG1.style.opacity=Math.min(1,Math.max(0,g1)).toFixed(3); fG2.style.opacity=Math.min(1,Math.max(0,g2)).toFixed(3);
+  var gp=fx.gp||[{dx:0,dy:0},{dx:0,dy:0}];
+  fG1.style.transform='translate('+(gp[0].dx*gs).toFixed(2)+'px,'+(gp[0].dy*gs).toFixed(2)+'px)';
+  fG2.style.transform='translate('+(gp[1].dx*gs).toFixed(2)+'px,'+(gp[1].dy*gs).toFixed(2)+'px)';
+  infoFrame.style.transform=(jx||jy||jr)?'translate('+jx.toFixed(2)+'px,'+jy.toFixed(2)+'px) rotate('+jr.toFixed(3)+'deg)':'none';
+  setWarp(disp);
+}
+
+
+/* ═════════ 분위기 효과 (v0.6): 그레인·비네트·조명 흔들림·먼지·바닥 안개·림 라이트·프레임 호흡 ═════════
+   모두 장면 전체 레이어이며 정보 패널(z20)·글자 아래에 깔립니다. 밝기 변화는 작고 느리게(초당 3회 미만) 제한. */
+var grainL=document.getElementById('grainL'), vigL=document.getElementById('vigL'), flkL=document.getElementById('flkL'), fogL=document.getElementById('fogL'),
+    fogA=document.getElementById('fogA'), fogB=document.getElementById('fogB'), dustC=document.getElementById('dustL'), dctx=dustC.getContext('2d');
+(function(){ var c=document.createElement('canvas'); c.width=c.height=384; var x=c.getContext('2d'), im=x.createImageData(384,384), d=im.data;
+  for(var i=0;i<d.length;i+=4){ var v=Math.random()<0.5?0:190; d[i]=d[i+1]=d[i+2]=v; d[i+3]=Math.random()*255; } x.putImageData(im,0,0); grainL.style.backgroundImage='url('+c.toDataURL()+')'; })();
+(function(){ var c=document.createElement('canvas'); c.width=960; c.height=190; var x=c.getContext('2d'), r=mulberry(4242); x.scale(0.5,0.5);   /* 성능: 부드러운 안개라 절반 해상도로 생성(화면은 동일 크기로 확대 표시) */
+  for(var i=0;i<9;i++){ var cx=i*213+r()*90, cy=230+r()*90, rx=190+r()*160, ry=45+r()*50;
+    [-1920,0,1920].forEach(function(o){ var g=x.createRadialGradient(cx+o,cy,0,cx+o,cy,rx); g.addColorStop(0,'rgba(165,145,150,0.55)'); g.addColorStop(1,'rgba(165,145,150,0)'); x.save(); x.translate(cx+o,cy); x.scale(1,ry/rx); x.translate(-(cx+o),-cy); x.fillStyle=g; x.fillRect(cx+o-rx,cy-rx,rx*2,rx*2); x.restore(); }); }
+  var u='url('+c.toDataURL()+')'; fogA.style.backgroundImage=u; fogB.style.backgroundImage=u; })();
+var dust=[]; (function(){ var r=mulberry(777); for(var i=0;i<140;i++) dust.push({x:r()*W,y:r()*H,r:0.7+r()*1.9,vx:(r()-0.5)*10,vy:-(3+r()*11),a:0.14+r()*0.26,ph:r()*6.283,sw:6+r()*16,tw:0.25+r()*0.6}); })();
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var flk={next:2500,evs:[]}, ambLast=0, grainT=0, dustT=0;
+function ambUpdate(now){
+  var on=S.ambOn, sec=now/1000, dt=Math.min(0.1,(now-ambLast)/1000||0.016); ambLast=now;
+  // 그레인: 같은 텍스처를 약 9fps로 무작위 위치 이동
+  grainL.style.opacity=on?S.grainOp:0;
+  if(on&&S.grainOp>0&&now-grainT>110){ grainT=now; grainL.style.backgroundPosition=((Math.random()*384)|0)+'px '+((Math.random()*384)|0)+'px'; }
+  // 비네트: 선택 시 조금 더 조임
+  var df=S.dimOp>0?dimCur/S.dimOp:0; vigL.style.opacity=on?Math.min(1,S.vigOp*(1+0.35*df)):0;
+  // 조명 흔들림: 느린 숨쉬기 + 드문 1~2회 어두워짐(깊이 ≤10%, 이벤트 간격 ≥2s, 점멸 속도 초당 3회 미만)
+  var f=0;
+  if(on&&S.flkInt>0){
+    f=0.012*S.flkInt*(0.5+0.5*Math.sin(sec*0.9))+0.008*S.flkInt*Math.sin(sec*2.3+1);
+    if(now>flk.next){ var n=Math.random()<0.3?2:1, tt=now, i; for(i=0;i<n;i++){ var du=260+Math.random()*140; flk.evs.push({t0:tt,du:du,dp:0.05+Math.random()*0.05}); tt+=du+120; } flk.next=tt+2000+Math.random()*3800; }
+    flk.evs=flk.evs.filter(function(e){ var p=(now-e.t0)/e.du; if(p<0) return true; if(p>=1) return false; f+=e.dp*S.flkInt*Math.sin(Math.PI*p); return true; });
+    f=Math.max(0,Math.min(0.2,f));
+  }
+  flkL.style.opacity=f.toFixed(4);
+  // 바닥 안개: 두 겹이 서로 다른 속도로 천천히 흐름
+  fogL.style.opacity=on?S.fogOp:0;
+  if(on&&S.fogOp>0){ fogA.style.transform='translateX('+(-((sec*14)%1920)).toFixed(1)+'px)'; fogB.style.transform='translateX('+(-1920+((sec*9)%1920)).toFixed(1)+'px)'; }
+  // 먼지·재 입자
+  if(now-dustT>=32){   /* 성능: 아주 느린 입자라 초당 30회 갱신으로 충분 (1920×1080 캔버스 재그리기·업로드 비용 절반) */
+  var dtd=Math.min(0.1,(now-dustT)/1000||0.033); dustT=now;
+  dctx.clearRect(0,0,W,H);
+  var n2=on?Math.min(dust.length,Math.round(S.dustN)):0;
+  if(n2>0){ for(var k=0;k<n2;k++){ var q=dust[k]; q.x+=q.vx*dtd+Math.sin(sec*0.5+q.ph)*q.sw*dtd; q.y+=q.vy*dtd; if(q.y<-6){q.y=H+6;q.x=Math.random()*W;} if(q.x<-6)q.x=W+6; if(q.x>W+6)q.x=-6;
+      var a=q.a*(0.6+0.4*Math.sin(sec*q.tw+q.ph)); dctx.fillStyle='rgba(222,204,198,'+a.toFixed(3)+')'; dctx.beginPath(); dctx.arc(q.x,q.y,q.r,0,6.2832); dctx.fill(); } }
+  }
+  // 패널 프레임 호흡: 자줏빛 막이 아주 느리게 밝아졌다 어두워짐
+  if(fx.state!=='hidden'){ var b=on?S.breathInt:0, ph=Math.sin(sec*6.283/5.5); fMain.style.filter=b>0?'brightness('+(1+0.07*b*ph).toFixed(3)+') saturate('+(1+0.2*b*ph).toFixed(3)+')':''; }
+}
+
+/* ═════════ 개발용 패널 ═════════ */
+var curChar='police', inputs={};
+var COMMON=[
+ ['선택 밝기'],
+ ['base','미선택 밝기',0.2,1.6,0.01],['sel','선택 밝기',0.2,1.8,0.01],['fadeMs','전환 시간(ms)',0,2000,10],
+ ['부유 파편'],
+ ['debOn','표시 ON/OFF',0,1,1,'chk'],['debCount','수량',0,24,1],['debSize','크기 배율',0.3,3,0.05],['debSpeed','이동 속도',0.1,4,0.05],['debAmp','이동 폭 배율',0,4,0.05],['debRot','회전 범위 배율',0,4,0.05],['debBright','밝기',0.2,1.6,0.01],
+ ['검수 보조'],
+ ['conceptOp','콘셉트 겹쳐보기',0,1,0.01],['hitShow','판정 영역 표시',0,1,1,'chk'],['alphaHit','알파 보조 판정',0,1,1,'chk'],['dragOn','끌어서 위치 이동',0,1,1,'chk'],
+ ['선택 시 화면 어둡기'],
+ ['dimOp','선택자 외 어둡게',0,0.9,0.01],
+ ['분위기 효과'],
+ ['ambOn','분위기 효과 전체',0,1,1,'chk'],['grainOp','필름 그레인',0,0.6,0.01],['vigOp','비네트',0,1,0.01],['flkInt','조명 흔들림',0,2,0.05],['dustN','먼지·재 입자 수',0,140,1],['fogOp','바닥 안개',0,0.6,0.01],['rimInt','선택 림 라이트',0,2,0.05],['breathInt','패널 프레임 호흡',0,2,0.05],
+ ['확정 후 전환 연출'],
+ ['trOn','전환 연출 사용',0,1,1,'chk'],['trDim','① 암전(초)',0.2,3,0.1],['trMsg','② 귀환 확인 문구(초)',0.2,3,0.1],['trPct','③ 파쇄도 100% 유지(초)',0.1,2,0.1],['trCnt','④ 100→0 감소(초)',0.5,5,0.1],['trHold','⑤ 0% 정적(초)',0,4,0.1],['trOut','⑥ 페이드아웃·암전(초)',0.2,3,0.1],['trVol','카운트 효과음 볼륨',0,1,0.01],['trFont','문구 글자 크기(px)',16,48,1],['trLabFont','파쇄도 라벨 크기(px)',16,64,1],['trNumH','파쇄도 숫자 높이(px)',40,240,2],
+ ['사운드'],
+ ['sndOn','사운드 ON/OFF',0,1,1,'chk'],['bgmVol','BGM 볼륨',0,1,0.01],['sfxVol','효과음 볼륨',0,1,0.01],['duckSel','선택 중 BGM 배율',0,1,0.01],['duckConf','확정 후 BGM 배율',0,1,0.01],
+ ['확정 시 문자 파쇄'],
+ ['shHold','정상 유지(ms)',0,4000,50],['shDur','파쇄 지속(ms)',500,9000,50],['shI0','시작 강도',0,0.6,0.01],['shI1','최종 강도',0.3,1,0.01],['shCurve','후반 집중도',0.5,4,0.05],['shStagger','줄 간 시차(ms)',0,600,10],
+ ['정보 패널'],
+ ['infoW','패널 폭(px)',320,640,2],['infoGap','몸과의 간격',0,120,1],['infoDx','위치 X 보정',-400,400,1],['infoDy','위치 Y 보정',-400,400,1],
+ ['infoPadL','내부 여백 좌(%)',8,34,0.5],['infoPadR','내부 여백 우(%)',8,34,0.5],['infoPadT','내부 여백 상(%)',8,36,0.5],['infoPadB','내부 여백 하(%)',8,36,0.5],
+ ['infoTxt','글자 크기 배율',0.7,1.5,0.02],['infoSafe','텍스트 영역 표시',0,1,1,'chk'],
+ ['인지 왜곡 연출'],
+ ['fxOn','연출 ON/OFF',0,1,1,'chk'],['fxInt','강도',0,2,0.05]
+];
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild;}
+function buildPanel(){
+  var h='<div class="note">개발·검수 전용 패널 (게임 UI 아님). 귀환자를 탭하면 선택/해제(동시에 1명), 끌면 해당 귀환자 위치 이동.</div>';
+  h+='<h2>배치</h2><div id="order"></div><div id="fit"></div>';
+  h+='<button id="bDef">초기 4인 기본 배치</button><button id="bRnd">무작위 순서 배치</button><button id="bBest">최적 배치</button><button id="bRst">기본 배치 복구</button><button id="bTbl">24가지 순서 비교표</button><div id="tbl"></div>';
+  h+='<h2>슬롯별 접지 · 스케일</h2><div class="note">슬롯 1~4(왼쪽부터). 최종 Y = 슬롯 Y + 캐릭터 Y 보정, 최종 스케일 = 캐릭터 기본 × 슬롯 미세 스케일</div>';
+  for(var sk=0;sk<NSLOT;sk++){
+    h+='<div class="row"><span>슬롯'+(sk+1)+' Y</span><input type="range" data-s="y'+sk+'" min="800" max="1100" step="1"><output data-so="y'+sk+'"></output></div>';
+    h+='<div class="row"><span>슬롯'+(sk+1)+' 스케일</span><input type="range" data-s="s'+sk+'" min="0.9" max="1.1" step="0.005"><output data-so="s'+sk+'"></output></div>';
+  }
+  h+='<h2>귀환자 표시</h2><div class="vis">'+CHARS.map(function(c){return '<label class="chk"><input type="checkbox" data-vis="'+c.id+'"> '+c.name+'</label>';}).join('')+'</div>';
+  h+='<h2>캐릭터별 설정</h2><div class="tabs" id="tabs">'+CHARS.map(function(c){return '<button data-tab="'+c.id+'">'+c.name+'</button>';}).join('')+'</div><div id="charSec"></div>';
+  COMMON.forEach(function(u){
+    if(u.length===1){h+='<h2>'+u[0]+'</h2>';return;}
+    if(u[5]==='chk') h+='<label class="chk"><input type="checkbox" data-k="'+u[0]+'"> '+u[1]+'</label>';
+    else h+='<div class="row"><span>'+u[1]+'</span><input type="range" data-k="'+u[0]+'" min="'+u[2]+'" max="'+u[3]+'" step="'+u[4]+'"><output data-o="'+u[0]+'"></output></div>';
+  });
+  h+='<h2>정보 패널 방향 · 테스트</h2><div class="note">슬롯 번호는 선택 귀환자의 실제 위치(가장 가까운 슬롯)로 판정</div>'+[0,1,2,3].map(function(i){return '<div class="row"><span>슬롯 '+(i+1)+'</span><select data-side="'+i+'"><option value="R">오른쪽</option><option value="L">왼쪽</option></select><label class="chk" style="margin:0"><input type="checkbox" data-flip="'+i+'">반대허용</label></div>';}).join('')+'<button id="bFxIn">등장 연출 재생</button><button id="bFxG">왜곡 1회</button><button id="bConfRst">확정 기록 초기화</button><div class="note" id="confSt">확정 기록: 없음</div>';
+  h+='<div class="row"><span>문자 세트</span><select id="shCs"><option>cosmic</option><option>hangul</option><option>runes</option><option>symbols</option><option>zalgo</option></select></div><div class="row"><span>종료 방식</span><select id="shEnd"><option value="hold">최종 상태 정지</option><option value="fade">사라짐</option><option value="hide">즉시 숨김</option><option value="blackout">암전</option></select></div><button id="bShPlay">파쇄 재생(확정 기록 없이)</button><button id="bShRst">파쇄 복원</button><div class="note" id="shSt">파쇄 상태: idle</div>';
+  h+='<h2>전환 연출 테스트</h2><div class="note">귀환자를 선택한 뒤 재생. 끝나면 검은 화면에서 멈춤 → 초기화 버튼 또는 R 키로 복귀</div><button id="bTrRun">전환 연출 재생(선택 필요)</button><button id="bTrRst">전환 초기화</button><div class="note" id="trSt"></div>';
+  h+='<h2>값 관리</h2><button id="bD7">파편 7개(기본)</button><button id="bD10">파편 10개(v0.2)</button><button id="bDeb">파편 재배치</button><button id="bReset">공통 설정 초기화</button><button id="bJson">현재 설정값 복사</button><textarea id="json" readonly></textarea>';
+  panel.innerHTML=h;
+  panel.querySelectorAll('[data-k]').forEach(function(e){
+    var k=e.getAttribute('data-k'); inputs[k]=e;
+    e.addEventListener('input',function(){ S[k]=e.type==='checkbox'?(e.checked?1:0):parseFloat(e.value); refresh(); syncPanel(k); });
+  });
+  panel.querySelectorAll('[data-vis]').forEach(function(e){
+    e.addEventListener('change',function(){ BYID[e.getAttribute('data-vis')].visible=e.checked?1:0; applySel(); refresh(); });
+  });
+  panel.querySelectorAll('[data-tab]').forEach(function(b){
+    b.addEventListener('click',function(){ curChar=b.getAttribute('data-tab'); renderCharSec(); });
+  });
+  function after(){ placeDebris(); refresh(); syncPanel(); }
+  document.getElementById('bDef').onclick=function(){ applyConcept(); after(); };
+  document.getElementById('bRst').onclick=function(){
+    applyConcept(); CHARS.forEach(function(c){c.visible=(DEFAULT_ORDER.indexOf(c.id)>=0)?1:0; c.yCorr=0; c.prefSlot=c.prefDef; c.shadows.forEach(function(s){['dx','dy','w','h','op'].forEach(function(k){s[k]=s.def[k];});});});
+    SLOTS=JSON.parse(JSON.stringify(SLOT_DEF)); after(); renderCharSec();
+  };
+  document.getElementById('bRnd').onclick=function(){ applyRandom(); after(); };
+  document.getElementById('bBest').onclick=function(){ applyBest(); after(); };
+  document.getElementById('bTbl').onclick=function(){ var tb=document.getElementById('tbl'); if(tb.style.display==='block'){tb.style.display='none';return;} renderTable(); tb.style.display='block'; };
+  panel.querySelectorAll('[data-s]').forEach(function(e){
+    e.addEventListener('input',function(){
+      var k=e.getAttribute('data-s'), idx=parseInt(k.slice(1),10), v=parseFloat(e.value);
+      if(k[0]==='y') SLOTS[idx].y=v; else SLOTS[idx].scale=v;
+      relayout(); placeDebris(); refresh(); syncPanel();
+    });
+  });
+  panel.querySelectorAll('[data-side]').forEach(function(e){ e.value=INFO_CFG.side[+e.getAttribute('data-side')]; e.addEventListener('change',function(){ INFO_CFG.side[+e.getAttribute('data-side')]=e.value; infoPlace(); }); });
+  panel.querySelectorAll('[data-flip]').forEach(function(e){ e.checked=!!INFO_CFG.flip[+e.getAttribute('data-flip')]; e.addEventListener('change',function(){ INFO_CFG.flip[+e.getAttribute('data-flip')]=e.checked?1:0; infoPlace(); }); });
+  document.getElementById('shCs').onchange=function(e){ SH_CFG.charset=e.target.value; };
+  document.getElementById('shEnd').onchange=function(e){ SH_CFG.end=e.target.value; };
+  document.getElementById('bShPlay').onclick=function(){ if(selId) startShatter(); };
+  document.getElementById('bShRst').onclick=function(){ cancelShatter(); };
+  document.getElementById('bFxIn').onclick=function(){ if(selId) infoOpen(BYID[selId]); };
+  document.getElementById('bFxG').onclick=function(){ if(fx.state==='on'){ fx.nextG=0; } };
+  document.getElementById('bConfRst').onclick=function(){ confirmedId=null; syncBtn(); };
+  document.getElementById('bTrRun').onclick=function(){ if(!selId||TR.state!=='idle'){ trStatus(); return; } confirmedId=selId; syncBtn(); sfx('confirm'); trStart(); };
+  document.getElementById('bTrRst').onclick=trReset; trStatus();
+  document.getElementById('bD7').onclick=function(){ S.debCount=7; syncPanel(); };
+  document.getElementById('bD10').onclick=function(){ S.debCount=10; syncPanel(); };
+  document.getElementById('bDeb').onclick=function(){ placeDebris(); };
+  document.getElementById('bReset').onclick=function(){ Object.keys(DEF).forEach(function(k){S[k]=DEF[k];}); refresh(); syncPanel(); };
+  document.getElementById('bJson').onclick=function(){
+    var ta=document.getElementById('json'); ta.value=JSON.stringify(exportState(),null,1); ta.style.display='block'; ta.select();
+    try{navigator.clipboard.writeText(ta.value);}catch(e){}
+  };
+  renderCharSec();
+}
+var charInputs=[];
+function renderCharSec(){
+  var c=BYID[curChar], sec=document.getElementById('charSec'), h='';
+  document.querySelectorAll('#tabs button').forEach(function(b){b.className=(b.getAttribute('data-tab')===curChar)?'on':'';});
+  function rowH(key,label,min,max,step){return '<div class="row"><span>'+label+'</span><input type="range" data-c="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"><output data-co="'+key+'"></output></div>';}
+  h+=rowH('x','X 좌표',-600,2200,1)+rowH('y','Y 좌표(접지)',500,1300,1)+rowH('sc','스케일',0.2,1.2,0.005);
+  h+='<div class="sub">슬롯 배치 설정</div>'+rowH('yCorr','Y 보정(슬롯 기준)',-80,80,1);
+  h+='<div class="row"><span>선호 슬롯</span><select data-pref>'+[1,2,3,4].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('')+'</select><span></span></div>';
+  c.shadows.forEach(function(s,i){
+    h+='<div class="sub">'+(i===0?'접지 그림자 (주)':'접지 그림자 (보조 '+i+')')+'</div>';
+    h+=rowH('s'+i+'.w','가로 크기',50,1100,1)+rowH('s'+i+'.h','세로 크기',10,240,1)+rowH('s'+i+'.op','투명도',0,1,0.01)+rowH('s'+i+'.dx','위치 X 보정',-400,400,1)+rowH('s'+i+'.dy','위치 Y 보정',-100,100,1);
+  });
+  sec.innerHTML=h;
+  sec.querySelectorAll('[data-c]').forEach(function(e){
+    e.addEventListener('input',function(){
+      var k=e.getAttribute('data-c'), v=parseFloat(e.value);
+      if(k==='yCorr'){ c.yCorr=v; relayout(); placeDebris(); }       // Y 보정은 슬롯 배치 기준값이므로 다시 배치
+      else setCharVal(c,k,v);
+      refresh(); syncPanel();
+    });
+  });
+  sec.querySelector('[data-pref]').addEventListener('change',function(ev){ c.prefSlot=parseInt(ev.target.value,10); syncPanel(); });
+  syncPanel();
+}
+function getCharVal(c,k){ var m=/^s(\d+)\.(\w+)$/.exec(k); return m?c.shadows[+m[1]][m[2]]:c[k]; }
+function setCharVal(c,k,v){ var m=/^s(\d+)\.(\w+)$/.exec(k); if(m) c.shadows[+m[1]][m[2]]=v; else c[k]=v; if(layoutMode==='concept') layoutMode='concept+manual'; }
+function syncPanel(skip){
+  Object.keys(inputs).forEach(function(k){
+    var e=inputs[k], v=S[k];
+    if(k!==skip){ if(e.type==='checkbox') e.checked=!!v; else e.value=v; }
+    var o=panel.querySelector('[data-o="'+k+'"]'); if(o) o.textContent=Math.round(v*1000)/1000;
+  });
+  panel.querySelectorAll('[data-vis]').forEach(function(e){e.checked=!!BYID[e.getAttribute('data-vis')].visible;});
+  var c=BYID[curChar];
+  panel.querySelectorAll('[data-c]').forEach(function(e){ e.value=getCharVal(c,e.getAttribute('data-c')); });
+  panel.querySelectorAll('[data-co]').forEach(function(o){ o.textContent=Math.round(getCharVal(c,o.getAttribute('data-co'))*1000)/1000; });
+  var od=document.getElementById('order'); if(od) od.textContent='모드: '+layoutMode+' · 순서: '+order.map(function(id){return BYID[id].name;}).join(' → ');
+  panel.querySelectorAll('[data-s]').forEach(function(e){ var k=e.getAttribute('data-s'), idx=parseInt(k.slice(1),10), v=k[0]==='y'?SLOTS[idx].y:SLOTS[idx].scale; e.value=v; });
+  panel.querySelectorAll('[data-so]').forEach(function(o){ var k=o.getAttribute('data-so'), idx=parseInt(k.slice(1),10), v=k[0]==='y'?SLOTS[idx].y:SLOTS[idx].scale; o.textContent=Math.round(v*1000)/1000; });
+  var ps=panel.querySelector('[data-pref]'); if(ps) ps.value=BYID[curChar].prefSlot;
+  var fe=document.getElementById('fit'); if(fe){ var ev=evalCurrent(); fe.innerHTML=ev.off?'<b>화면 이탈</b> (점수 0)':'<b>적합도 '+ev.score.toFixed(1)+'</b> / 100<br>'+Object.keys(WT).map(function(k){return PART_NAME[k]+' '+ev.parts[k].toFixed(2);}).join(' · '); }
+}
+function exportState(){
+  var o={version:'v0.8.2',transition:{on:S.trOn,dim:S.trDim,msg:S.trMsg,pct:S.trPct,count:S.trCnt,hold:S.trHold,out:S.trOut,vol:S.trVol,font:S.trFont,state:TR.state},sound:{on:S.sndOn,bgmVol:S.bgmVol,sfxVol:S.sfxVol,duckSel:S.duckSel,duckConf:S.duckConf,files:SND_FILES},layoutMode:layoutMode,order:order,slots:SLOTS.map(function(s,i){return {slot:i+1,cx:s.cx,y:s.y,scale:s.scale};}),
+    fitness:(function(){var e=evalCurrent(); return {score:+e.score.toFixed(2),parts:e.parts,off:e.off};})(),
+    infoUi:{implemented:true,spec:INFO_UI_SPEC,panel:{width:S.infoW,height:Math.round(S.infoW*FRAME.h/FRAME.w),gapToBody:S.infoGap,offsetX:S.infoDx,offsetY:S.infoDy,paddingPercent:{left:S.infoPadL,right:S.infoPadR,top:S.infoPadT,bottom:S.infoPadB},textScale:S.infoTxt,sidePref:INFO_CFG.side,allowFlip:INFO_CFG.flip,frameAsset:'assets/selection_info_frame.png',frameAspect:FRAME.w+':'+FRAME.h},current:lastInfo&&selId?lastInfo:null,fx:{on:S.fxOn,intensity:S.fxInt},button:INFO_BTN,confirmedId:confirmedId,shatter:{hold:S.shHold,duration:S.shDur,intensityStart:S.shI0,intensityEnd:S.shI1,curve:S.shCurve,stagger:S.shStagger,charset:SH_CFG.charset,end:SH_CFG.end,state:shState},texts:INFO_DATA,bodySpace:{}},characters:{},common:JSON.parse(JSON.stringify(S))};
+  CHARS.forEach(function(c){
+    var bb=polysBB([hitPoly(c)]); o.infoUi.bodySpace[c.id]={bodyX0:Math.round(bb[0]),bodyX1:Math.round(bb[2]),leftToScreenEdge:Math.round(bb[0]),rightToScreenEdge:Math.round(W-bb[2])};
+    o.characters[c.id]={x:c.x,y:c.y,scale:c.sc,visible:c.visible,
+      anchor:c.anchor,minWidthPx:Math.round(c.minW*c.sc),corr:c.corr,yCorr:c.yCorr,prefSlot:c.prefSlot,gaze:c.gaze,
+      shadows:c.shadows.map(function(s){return {dx:s.dx,dy:s.dy,w:s.w,h:s.h,op:s.op};})};
+  });
+  return o;
+}
+function renderTable(){
+  var all=scoreAll(), tb=document.getElementById('tbl'), cur=order.join('>');
+  tb.innerHTML=all.map(function(r,i){
+    return '<div data-ord="'+r.order.join('>')+'" class="'+(r.order.join('>')===cur?'cur':'')+'"><span>'+(i+1)+'</span><span>'+r.order.map(function(id){return BYID[id].name;}).join(' → ')+'</span><span>'+r.ev.score.toFixed(1)+'</span></div>';
+  }).join('');
+  tb.querySelectorAll('[data-ord]').forEach(function(d){ d.onclick=function(){ applyOrder(d.getAttribute('data-ord').split('>'),'table'); placeDebris(); refresh(); syncPanel(); renderTable(); }; });
+}
+var tg=document.getElementById('toggle');
+function togglePanel(){ panel.classList.toggle('hidden'); tg.textContent=panel.classList.contains('hidden')?'패널 보이기':'패널 숨기기'; fit(); }
+tg.onclick=togglePanel;
+addEventListener('keydown',function(e){ if(DEV&&(e.key==='h'||e.key==='H')) togglePanel(); });
+
+/* ═════════ 개발 빌드 전용 UI (통합 빌드: 기본 숨김) ═════════
+   상위 페이지가 iframe name='returnee-dev-select' 로 열거나, 단독 실행 시 ?dev=1 을 붙이면 디버그 패널이 보입니다. */
+var SHOW_DEBUG=false;   /* 개발 중: true = 항상 표시. 정식 빌드 전에 false 로 바꾸면 #dev(상위 페이지) 또는 ?dev=1 일 때만 보임 */
+var DEV=SHOW_DEBUG||/returnee-dev/.test(window.name)||/[?&]dev=1/.test(location.search);
+if(!DEV){ panel.classList.add('hidden'); panel.style.display='none'; tg.style.display='none'; }
+
+/* ═════════ 시작 ═════════ */
+(function(){ var m=/[?&]cast=([a-z,]+)/.exec(location.search), ids=m?m[1].split(','):null;   // 시험용: ?cast=a,b,c,d 로 표시 4인 고정
+  if(ids&&!(ids.length===4&&ids.every(function(i){return BYID[i];}))) ids=null; drawCast(ids); })();
+buildPanel(); fit(); placeDebris(); refresh(); syncPanel();
+// 검증용 훅 (게임 로직 아님)
+window.__sel={ALL_IDS:ALL_IDS,drawCast:function(ids){var c=drawCast(ids);placeDebris();refresh();syncPanel();return c;},pickParty:pickParty,get active(){return ACTIVE.slice();},get party(){return PARTY&&PARTY.slice();},chars:CHARS,S:S,frags:frags,SLOTS:SLOTS,scoreAll:scoreAll,evalCurrent:evalCurrent,layoutCompute:layoutCompute,evaluate:evaluate,applyBest:function(){var b=applyBest();placeDebris();refresh();syncPanel();return b.order;},applyOrder:function(o){applyOrder(o,'table');placeDebris();refresh();syncPanel();},get order(){return order;},get mode(){return layoutMode;},get sel(){return selId;},
+  applyConcept:function(){applyConcept();placeDebris();refresh();syncPanel();},
+  applyRandom:function(o){applyRandom(o);placeDebris();refresh();syncPanel();},
+  hitTest:function(x,y){var c=hitTest([x,y]);return c?c.id:null;}, hitPoly:function(id){return hitPoly(BYID[id]);},
+  distToChars:distToChars, snd:snd, TR:TR, trStart:trStart, trReset:trReset, exportState:exportState,
+  select:function(id){ setSel(id); }, esc:function(){ setSel(null); },
+  infoLayout:function(id){ return infoLayout(BYID[id]); }, get info(){ return lastInfo; }, get fx(){ return fx; }, get confirmed(){ return confirmedId; },
+  shatter:{get ctl(){return shCtl;}, get state(){return shState;}, start:function(){startShatter();}, cancel:function(){cancelShatter();}, SH_CFG:SH_CFG}, INFO_CFG:INFO_CFG, INFO_DATA:INFO_DATA, ovlPx:ovlPx, infoEl:infoEl};
+function loop(now){ updateChars(now); updateDebris(now/1000); infoAnim(now); ambUpdate(now); sndTick(now); trTick(now); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+})();
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>
