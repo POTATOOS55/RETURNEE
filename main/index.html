@@ -4341,7 +4341,7 @@ function applyState(e,vis){                           // 이벤트 하나의 "�
     case 'protect': { const g=U_(e.guard), t=U_(e.for); if(t) t.guardBy=null; if(g){ g.guarding=null; if(vis) numAt(g,'보호','#bcd0e8','blk',-40); } blog(`보호 발동 — ${g.name}이(가) ${t.name} 대신 맞음`); break; }
     case 'attack': { const v=U_(e.real); if(e.hit){ v.hp=e.hp; } else if(e.how==='sens'){ v.sens=null; } else if(e.how==='sever'){ v.sever=false; v.sens=null; }
       const a=U_(e.att); blog(e.hit?`${a.name} → ${v.name} ${e.dmg} 피해${e.crit?' (치명)':''} · HP ${v.hp}/${v.maxhp}`:`${a.name} → ${v.name} ${e.how==='sens'?'회피(감각 확장)':e.how==='sever'?'회피(신체 분리)':'빗나감'}`); break; }
-    case 'shatter': { const u=U_(e.unit); u._pst=shStage(u.shatter); u.shatter=e.to; if(vis&&e.to>e.from){ numAt(u,'파쇄도 +'+(e.to-e.from),'#c7b3ff','psy',-10); if(window.__rtShatter) window.__rtShatter(u.kind); } blog(`${u.name} 파쇄도 ${e.from}% → ${e.to}%`); break; }
+    case 'shatter': { const u=U_(e.unit); u._pst=shStage(u.shatter); u.shatter=e.to; if(vis&&e.to>e.from){ numAt(u,'파쇄도 +'+(e.to-e.from),'#c7b3ff','psy',-10); if(window.__rtShatter) window.__rtShatter(u.uid,e.from,e.to); } blog(`${u.name} 파쇄도 ${e.from}% → ${e.to}%`); break; }
     case 'stage': { const u=U_(e.unit); if(vis&&e.stage<4) numAt(u,SH.NAMES[e.stage],'#b8a0d8','psy',-70); if(vis&&e.stage<4&&e.stage>(u._pst==null?e.stage-1:u._pst)) SFX.fracPlay('stage_up',u.name+' → '+SH.NAMES[e.stage]);   /* 6-J: 단계 상승이 확정된 이벤트에서만(하락·동일 단계·조회는 재생 안 함) */ u._pst=e.stage; blog(`${u.name} — ${SH.NAMES[e.stage]} 단계`); break; }
     case 'charge': { const u=U_(e.unit); u.charge=e.to; BT.dirty=true; if(u.charge>=100&&!u._full){ u._full=true; blog(`${u.name} 특수 능력 충전 완료`); } if(u.charge<100) u._full=false; break; }
     case 'heal': { const u=U_(e.unit); u.hp=Math.min(u.maxhp,u.hp+e.amount); if(vis&&e.amount>0) numAt(u,'+'+e.amount,'#9fd3a4'); blog(`${u.name} HP +${e.amount} (${u.hp}/${u.maxhp})`); break; }
@@ -5439,6 +5439,7 @@ BT.drawHud=function(){                    // 개체 연동 UI + 화면 고정 UI
     const f_=hudFade(u,bx,top,cw_,HPB(ally?'hp_ally':'hp_enemy',cw_)); al*=f_;
     const bar=drawHpBar(u,bx,top,al,ally?undefined:cw_);
     names.push([ally?vScr((typeof dispName==="function"?dispName(u):u.name),u.uid.length+(u.uid.charCodeAt(u.uid.length-1)||0)):(typeof dispName==="function"?dispName(u):u.name),bar.left+4,top-7,ally?'#cfd6cf':'#d8c0bc',al,ally&&shStage(u.shatter)>0?{t:vScr(` · ${SH.NAMES[shStage(u.shatter)]} ${Math.round(u.shatter)}%`,(u.uid.charCodeAt(u.uid.length-1)||0)+3),c:SH.COL[shStage(u.shatter)]}:null]);
+    { const P=rtPulse(); if(P&&P.u===u) (window.__rtOverQ=window.__rtOverQ||[]).push([P,bar.left,top-34]); }
     const ic=unitIcons(u); let ix=bar.right+UI_CFG.hp.iconGap+UI_CFG.hp.iconSize/2;
     ic.forEach(([k,a_,tip])=>{ iconBy(k,ix,top+bar.h/2,UI_CFG.hp.iconSize,al*a_,tip); ix+=UI_CFG.hp.iconSize+UI_CFG.hp.iconGap; });
     ctx.globalAlpha=f_*cf_; let cx_=bar.left; const cy_=top+bar.h+16;
@@ -5779,6 +5780,16 @@ function drawTopBar(){
 }
 
 /* ---------------------------------------------------------------- 하단 HUD 전체 (BT.drawHud 에서 호출) */
+const RT_MS=2000;
+function rtPulse(){ const p=window.__rtPulse; if(!p) return null; const k=Date.now()-p.t; if(k>=RT_MS) return null; const u=unitOf(p.uid); if(!u||u.dead) return null;
+  const up=Math.min(1,k/600), v=p.from+(p.to-p.from)*(1-(1-up)*(1-up)); return {u,v,al:Math.min(1,k/120,(RT_MS-k)/300),beat:.5+.5*Math.sin(k*.016)}; }
+function rtGauge(x,y,w,h,P){ ctx.fillStyle='rgba(12,8,14,.9)'; ctx.fillRect(x,y,w,h); ctx.fillStyle='#b595ff'; ctx.shadowColor='#b595ff'; ctx.shadowBlur=10+10*P.beat; ctx.fillRect(x,y,w*clamp(P.v/100,0,1),h); ctx.shadowBlur=0; ctx.strokeStyle='rgba(225,210,255,.8)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w-1,h-1); }
+function rtHudRow(P){ const {lx,py}=HUDX, x=lx+INF.shL[0], y=py+INF.shL[1], w=INF.shR[0]+INF.shR[2]-INF.shL[0], h=INF.shL[3];
+  ctx.save(); ctx.globalAlpha=P.al; ctx.strokeStyle='#d8c6ff'; ctx.lineWidth=2+P.beat; ctx.shadowColor='#a878ff'; ctx.shadowBlur=14+14*P.beat; ctx.strokeRect(x-2,y-2,w+4,h+4); ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(150,110,235,'+(.14+.12*P.beat)+')'; ctx.fillRect(x,y,w,h); rtGauge(x+2,y+h-4,w-4,3,P); ctx.restore(); }
+function rtOver(P,x,y){ const stg=shStage(P.u.shatter);
+  ctx.save(); ctx.globalAlpha=P.al; ctx.fillStyle='rgba(14,9,18,.92)'; ctx.fillRect(x-6,y-30,196,40); ctx.strokeStyle='rgba(181,149,255,.9)'; ctx.shadowColor='#a878ff'; ctx.shadowBlur=10+12*P.beat; ctx.strokeRect(x-5.5,y-29.5,195,39); ctx.shadowBlur=0;
+  HTc('파쇄도',x+2,y-12,15,'#cbbdea','left',2); HTc(Math.round(P.v)+'% · '+SH.NAMES[stg],x+182,y-12,17,'#f1eaff','right',3); rtGauge(x+2,y-4,180,7,P); ctx.restore(); }
 function drawFixedHud(){
   let me=unitOf(BT.cur); if(me&&me.team==='R') UIS.lastRet=me.uid;
   const mine=me&&me.team==='R'&&!me.dead, shown=mine?me:unitOf(UIS.lastRet);
@@ -5787,12 +5798,13 @@ function drawFixedHud(){
   const lockedAll=ended||!mine||BT.phase!=='input'||BT.busy||BT.cur!==(shown&&shown.uid);
   if(shown&&!shown.dead&&!ended){
     const dimAl=mine?1:.55;
-    hudLeft(shown,dimAl);
+    const RP=rtPulse(); hudLeft(RP?RP.u:shown,RP?1:dimAl); if(RP) rtHudRow(RP);
     const hk=hudCenter(shown,lockedAll||!(BT.phase==='input'||BT.phase==='anim'));
     hudRight();
     // 기술 설명 / 사용 불가 사유 (기존 위치·규칙 유지: 무대 상단 좌측 설명 상자)
     const info=hk?(()=>{ const w=reasonFor(shown,hk); return w?`${SKILLS[hk].name} — 사용 불가: ${w}`:`${SKILLS[hk].name} — ${SKILLS[hk].desc}`; })():(BT.menu.skill&&BT.phase==='input'?`${SKILLS[BT.menu.skill].name} — 대상을 선택하세요 (ESC·우클릭·빈 곳 클릭: 취소)`:null);
     if(info) drawSkillInfo(info,hk);
+    (window.__rtOverQ||[]).splice(0).forEach(a=>rtOver(...a));
   } else { drawPanel9(HUDX.cx,HUDX.py,HUDX.cw,HUDX.ph); hudRight(); }
 }
 function drawSkillInfo(info,hoverK){
@@ -9114,34 +9126,16 @@ function boot(){
 document.addEventListener('DOMContentLoaded',boot);
 })();
 </script>
-<style>
-#rtEye{position:fixed;left:0;right:0;top:30%;height:22vh;z-index:9999;pointer-events:none;overflow:hidden;background:#000;border-block:1px solid rgba(190,60,50,.7);animation:rtEye 1.1s ease-out forwards}
-#rtEye .im{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% auto;filter:contrast(1.12) saturate(.8);animation:rtZoom 1.1s ease-out forwards}
-#rtEye svg{position:absolute;top:50%;width:640px;height:320px;margin:-160px 0 0 -320px;overflow:visible}
-#rtEye path{fill:none;stroke:rgba(240,230,225,.9);stroke-width:1.8;stroke-linejoin:bevel;stroke-dasharray:100 100;stroke-dashoffset:100;animation:rtCrack .3s .12s ease-out forwards}
-@keyframes rtEye{0%{opacity:0;clip-path:inset(48% 0)}12%{opacity:1;clip-path:inset(0)}75%{opacity:1}100%{opacity:0}}
-@keyframes rtZoom{from{transform:scale(1.12)}to{transform:scale(1.02)}}
-@keyframes rtCrack{to{stroke-dashoffset:0}}
-</style>
 <script id="rt-fx">
-/* 파쇄도 상승: 눈 균열 컷인. 위험(HP 30% 이하 또는 파쇄도 60% 이상): 심장 박동 */
+/* 파쇄도 상승: 파쇄도 UI 강조(그리기는 전투 HUD). 위험(HP 30% 이하 또는 파쇄도 60% 이상): 심장 박동 */
 (function(){
-  let last=0, burst=0, hb=null; const pre={};
+  let burst=0, hb=null;
   const on=()=>typeof opt==='undefined'||opt.sfx;
-  window.__rtShatter=function(kind){
-    const now=Date.now(); burst=now+2600; if(now-last<1500) return; last=now;
-    const src=window.B7&&B7.core.eyes(kind); if(!src||src.indexOf('undefined')>=0) return;
-    const d=document.createElement('div'); d.id='rtEye';
-    /* 초상에서 균열이 있는 눈의 위치: [가로, 세로] 비율 */
-    const E={police:[.33,.725],para:[.31,.74],student:[.34,.763],archer:[.31,.77],dancer:[.71,.725],diver:[.70,.737],photographer:[.32,.78],researcher:[.71,.775]}[kind]||[.33,.75];
-    d.innerHTML='<div class="im" style="background-image:url('+src+');background-position:0 calc(11vh - '+(E[1]*100)+'vw)"></div><svg style="left:'+(E[0]*100)+'%" viewBox="-320 -160 640 320"><path pathLength="100" d="M0 0 L34 -18 L40 -42 L86 -60 L104 -118"/><path pathLength="100" d="M0 0 L46 16 L92 10 L150 44 L236 52"/><path pathLength="100" d="M0 0 L-20 30 L-10 58 L-52 92 L-48 138"/><path pathLength="100" d="M0 0 L-44 -14 L-80 -48 L-142 -50"/><path pathLength="100" d="M34 -18 L78 -20 L118 -44"/></svg>';
-    const old=document.getElementById('rtEye'); if(old) old.remove(); document.body.appendChild(d); setTimeout(()=>d.remove(),1200);
-  };
+  window.__rtShatter=function(uid,from,to){ const now=Date.now(); burst=now+2600; window.__rtPulse={uid,from,to,t:now}; };
   setInterval(function(){
     try{
       const B=window.BT, live=B&&B.on&&B.phase!=='end'&&!B.result&&!document.body.classList.contains('b7on');
       const danger=live&&B.units.some(u=>u.team==='R'&&!u.dead&&(u.hp<=u.maxhp*.3||u.shatter>=60));
-      if(live&&window.B7) B.units.forEach(u=>{ if(u.team==='R'&&!pre[u.kind]){ const src=B7.core.eyes(u.kind); if(src){ pre[u.kind]=new Image(); pre[u.kind].src=src; } } });
       const want=on()&&live&&(danger||Date.now()<burst);
       if(want){ if(!hb){ hb=new Audio('assets/sound/sfx_cinematic_heartbeat.mp3'); hb.loop=true; } hb.volume=.3; if(hb.paused) hb.play().catch(()=>{}); }
       else if(hb&&!hb.paused){ hb.pause(); hb.currentTime=0; }
