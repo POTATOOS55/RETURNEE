@@ -138,12 +138,13 @@
   var SAVE_KEY = 'returnee.7c1.save.real', PENDING_KEY = 'returnee.run.pending';
   function readJson(k){ var j = null; try{ j = localStorage.getItem(k); }catch(e){} if (!j) return null; try{ return JSON.parse(j) || false; }catch(e){ return false; } }
   /* 'run' 본편 저장 / 'pending' 귀환자 확정 후 프롤로그 중 / 'old' 이전 형식 / 'broken' 손상 / 'none' */
+  function hasD(S){ return !!(S.story && S.story.D); }   /* 4번째 귀환자(D) 추첨값이 없는 이전 회차는 호환하지 않음(저장은 지우지 않음) */
   function saveState(){
     var S = readJson(SAVE_KEY);
     if (S !== null){
-      if (S && S.v === 3 && !S.test && !S.pro) return 'run';
+      if (S && S.v === 3 && !S.test && !S.pro) return hasD(S) ? 'run' : 'old';
       if (S && (S.v === 1 || S.v === 2)) return 'old';
-      var B = readJson(SAVE_KEY + '.bak'); return (B && B.v === 3) ? 'run' : 'broken';
+      var B = readJson(SAVE_KEY + '.bak'); return (B && B.v === 3) ? (hasD(B) ? 'run' : 'old') : 'broken';
     }
     var P = readJson(PENDING_KEY); return (P && P.v === 2 && P.id && P.party && P.party.length) ? 'pending' : 'none';
   }

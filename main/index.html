@@ -6769,6 +6769,7 @@ function readSave(key,test){
   let j=null; try{ j=localStorage.getItem(key); }catch(e){} if(!j) return {st:'none'};
   try{ const S=JSON.parse(j); if(S&&(S.v===1||S.v===2)) return {st:'old'};
     if(!S||S.v!==SAVE_V||(test==='pro'?!S.pro:(!!S.test!==!!test||!!S.pro))) return {st:'broken'};
+    if(!test&&S.story&&!S.story.D) return {st:'old'};   // D 없는 이전 회차는 이어하지 않는다
     S.exp=Object.assign({lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},S.exp||{}); S.deaths=S.deaths||[]; if(S.over===undefined) S.over=null; validate(S); return {st:'ok',S}; }catch(e){ return {st:'broken'}; }
 }
 function loadSave(test){
@@ -9115,7 +9116,9 @@ function boot(){
   const hold={rng:B.PRNG.fresh()};
   const party=K.drawParty(A,()=>B.PRNG.next(hold),{B:p[1],C:p[2]});        /* A=선택, B·C=선택 화면에서 정해진 동료 1·2 (승인된 초기 3인) */
   const S=B.newState(party,false); S.rng=hold.rng;
-  S.story={v:1,origin:'select',D:p[3]&&party.indexOf(p[3])<0?p[3]:null,A,party,ph:'SC05',at:null,living:null,bt:null,forced:{B:false,C:false}};
+  let D=K.IDS.includes(p[3])&&party.indexOf(p[3])<0?p[3]:null;
+  if(!D){ const rest=K.IDS.filter(x=>party.indexOf(x)<0); D=rest[Math.floor(B.PRNG.next(hold)*rest.length)%rest.length]; S.rng=hold.rng; }   /* 선택 화면 값이 비정상이어도 D 는 항상 정한다 */
+  S.story={v:1,origin:'select',D,A,party,ph:'SC05',at:null,living:null,bt:null,forced:{B:false,C:false}};
   B.startGame(S); post('returnee:main-ready');
 }
 document.addEventListener('DOMContentLoaded',boot);
