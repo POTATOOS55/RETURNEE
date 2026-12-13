@@ -8629,8 +8629,8 @@ function sc07(living){
     D('SC07-04A.08',GA,'빨리 들어가라고!'),
     N('SC07-04A.09','아이가 목걸이를 쥔 채 전달구에서 멀어진다.'),
     // SC07-05
-    F('sfx','door_open'),F('bgm','stop'), F('sfx','radio'),
-    D('SC07-05.02','방송',BCAST[0]), D('SC07-05.03','방송',BCAST[1]), D('SC07-05.04','방송',BCAST[2]), r('R07'), F('next','SC08')
+    F('sfx','door_open'),F('bgm','stop'), F('dlgoff'), F('cap','bcast'),
+    r('R07'), F('next','SC08')
   ];
 }
 const r2=(br,sp)=>ret('SC07','R08','R08',sp.R08);
