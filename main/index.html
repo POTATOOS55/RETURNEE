@@ -8786,15 +8786,15 @@ const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) for
 #b8sel .cf{display:flex;gap:14px;align-items:center;font-size:14px}
 #b8sel select{background:#1a1613;color:#e0d4b8;border:1px solid #6a5a48;padding:4px 8px;font:inherit}
 #b8sel .nt{font-size:12px;color:#9a8e76;max-width:760px;text-align:center;line-height:1.6}`;
-(function(){ const s=document.createElement('style'); s.id='story8-css'; s.textContent=css; document.head.appendChild(s); })();
+(function(){ const s=document.createElement('style'); s.id='story8-css'; s.textContent=css+'\n/* 이야기 장면 동안 거점·탐사 UI(파쇄도 카드·말풍선 등)는 그리지 않는다 */\n#b7stage.s8on>#b7top,#b7stage.s8on>#b7bot,#b7stage.s8on>#b7map,#b7stage.s8on>#b7ex,#b7stage.s8on>#b7tip,#b7stage.s8on>#b7toast,#b7stage.s8on>#b7msg{visibility:hidden!important}\n#b7stage.s8on>#b7bot *,#b7stage.s8on>#b7top *{visibility:hidden!important}'; document.head.appendChild(s); })();
 
 function mount(){
   const st=$('#b7stage'); let r=$('#b8',st);
   if(!r){ r=el('div'); r.id='b8'; r.innerHTML=`<div class="bg"></div><div class="cg"></div><div class="vig"></div><div class="st"><div class="cl"></div><div class="ui"><div class="pdlg"><div class="ptop"></div><div class="tick tl"></div><div class="tick br"></div><div class="pnp"></div><div class="ptx"></div><div class="pnx"></div></div></div></div><div class="cap"></div><div class="fl"></div><div class="banner"></div>`;
     st.appendChild(r); r.addEventListener('click',onClick); }
-  root=r; S8.active=true; return r;
+  root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
-function unmount(){ if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
+function unmount(){ $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
 function setBg(name,instant){ const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
