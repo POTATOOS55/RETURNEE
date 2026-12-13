@@ -5124,7 +5124,7 @@ RB.endSeq=async function(sm){
   const proceed=async()=>{ if(RB._leaving) return; RB._leaving=true; bk.style.transition='opacity '+(END_CFG.fadeOut/1000)+'s'; bk.style.opacity='1'; await rbSleep(END_CFG.fadeOut+30);
     document.body.classList.remove('rbat'); RB.active=false; BT.hudFadeT=null; document.getElementById('cv').classList.remove('rbBlur','rbFade'); try{ window.__RESIDUE.length=0; }catch(e){}
     sm._ui=true; if(window.B7&&window.B7.ext.afterBattle) window.B7.ext.afterBattle(sm);
-    await rbSleep(60); o.style.transition='opacity '+(END_CFG.fadeOut/1000)+'s'; o.style.opacity='0'; setTimeout(()=>{ o.remove(); RB._leaving=false; },END_CFG.fadeOut+60); };
+    const hold=sm.pro?400:60, out=sm.pro?800:END_CFG.fadeOut; await rbSleep(hold); o.style.transition='opacity '+(out/1000)+'s'; o.style.opacity='0'; setTimeout(()=>{ o.remove(); RB._leaving=false; },out+60); };
   const showPanel=async(black)=>{ tt.style.opacity='0'; await rbSleep(300); const b=done(); pn.innerHTML=RB.endUi(sm)+(b?`<button class="rbBtn rtPick" type="button">${b}</button>`:''); pn.classList.add('on'); pn.querySelector('.rbBtn').onclick=proceed; };
   if(win){
     document.getElementById('cv').classList.add('rbBlur'); vg.style.opacity='1'; await rbSleep(END_CFG.blurIn);   /* 전장·캐릭터만 강한 블러+비네트(HUD 는 이미 제거됨) */
@@ -8463,6 +8463,25 @@ window.S8DATA={LINES:{
 "SC08|solo|S03|사진작가": "필요한 물건은 식량과 식수. 적어 두고…….",
 "SC08|solo|S04|사진작가": "여기가 돌아올 곳이야. 잊어버리면 안 돼."
 }};
+/* SC05 수정 (2026-12-13 사용자 승인): 동행 수락 대사 B05 추가, C02 변경 */
+Object.assign(window.S8DATA.LINES,{
+"SC05|B|B05|경찰관": "그러시죠. 떨어지지 마십시오.",
+"SC05|B|B05|응급구조사": "당연하지! 같이 가!",
+"SC05|B|B05|여학생": "……마음대로 해. 뒤처지지만 말고.",
+"SC05|B|B05|양궁 선수": "네…… 같이 가요. 같이 있으면 덜 무서울 것 같아요.",
+"SC05|B|B05|무용수": "그래요. 같이 움직이죠.",
+"SC05|B|B05|다이버": "좋아. 떨어지지 마.",
+"SC05|B|B05|연구원": "좋습니다. 함께 움직이는 편이 안전하겠군요.",
+"SC05|B|B05|사진작가": "네, 같이 가요. 혼자는 위험하니까요.",
+"SC05|C|C02|경찰관": "그렇습니다. 방송을 듣고 왔습니다.",
+"SC05|C|C02|응급구조사": "응! 너희도 들었구나!",
+"SC05|C|C02|여학생": "……응. 방송 듣고 왔어.",
+"SC05|C|C02|양궁 선수": "네…… 방송 듣고 왔어요.",
+"SC05|C|C02|무용수": "네. 저도 방송을 듣고 왔어요.",
+"SC05|C|C02|다이버": "그래. 방송 듣고 왔어.",
+"SC05|C|C02|연구원": "그렇습니다. 저도 방송을 확인했습니다.",
+"SC05|C|C02|사진작가": "네. 방송을 듣고 왔어요.",
+});
 </script>
 <script id="story8-core">
 /* RETURNEE 0% — 8-A 스토리 코어(SC05~08 공통 도입부): 순수 로직(DOM 없음)
@@ -8509,16 +8528,18 @@ const SURV='일반 생존자', GA='경비원 A', GB='경비원 B', KID='아이';
 function sc05(party){
   const [A,B,C]=party, r=(sl,id)=>ret('SC05',id===A?'A':id===B?'B':'C',sl,id);
   return [
-    F('bg','sc05'),F('show',['B']),F('bgm','stop'),
+    F('bg','sc05'),F('show',[]),F('bgm','stop'),
+    N('SC05-00.01','방송이 끊기자, 거리는 다시 조용해진다.\n지금 믿을 것은 \'지하주차장\'이라는 한마디뿐이다.'),
+    N('SC05-00.02','그곳을 찾아 걷던 중, 교차로 쪽에서 누군가의 고함이 들려온다.'),
+    F('show',['B']),
     D('SC05-01.02',SURV,'뭐라는 거야…… 너 사람 맞아?'), r('B01',B),
-    D('SC05-01.04',SURV,'입 닥쳐! x발, 그 이상한 소리 좀 그만 내라고!'),
     F('show',['B','A']),
     D('SC05-01.06',SURV,'저기요! 이 새끼 좀 어떻게 해 봐요! 사람 말은 못 알아듣고 이상한 소리만 내잖아요!'), r('A02',A),
     D('SC05-01.09',SURV,'……너도?'),
     r('B02',B), r('A03',A), F('eyes',['A','B']), r('B03',B), r('A04',A),
     F('show',['B','A','C']), r('C01',C), r('B04',B), F('eyes',['C']), r('C02',C),
     D('SC05-03.07',SURV,'……괴물.'), r('C03',C),
-    F('cap','bcast'), r('A05',A), r('C04',C), F('bgm','stop'), F('sfx','fall'), F('wait',3200), F('next','SC06')
+    r('C04',C), r('B05',B), r('A05',A), F('bgm','stop'), F('sfx','fall'), F('wait',3200), F('next','SC06')
   ];
 }
 /* SC06 전투 이전 — 전원(3인) 생존 상태. */
@@ -8807,7 +8828,7 @@ function render(instant){
     if(fresh&&!instant&&!S8.fast){ void c.offsetWidth; c.style.opacity='1'; }
   });
   box.classList.toggle('off',!!v.cg);
-  const cg=q('.cg'); if(cg){ if(v.cg){ cg.style.backgroundImage='url('+CG[v.cg]+')'; cg.classList.add('on'); } else cg.classList.remove('on'); }
+  const cg=q('.cg'); if(cg){ if(v.cg){ const next='url("'+CG[v.cg]+'")'; if(!instant&&!S8.fast&&cg.classList.contains('on')&&cg.style.backgroundImage&&cg.style.backgroundImage!==next){ const old=cg.cloneNode(); old.className='cg on cgold'; cg.after(old); void old.offsetWidth; old.style.opacity='0'; setTimeout(()=>old.remove(),520); } cg.style.backgroundImage=next; cg.classList.add('on'); } else cg.classList.remove('on'); }
 }
 function actor(k){ const box=q('.cl'); return box&&[...box.children].find(c=>c.dataset.k===k); }
 function dlgOff(){ const d=q('.pdlg'); if(d) d.classList.remove('on'); typeTok++; typing=false; view.sp=null; render(false); }
@@ -8859,6 +8880,16 @@ async function doFx(s,instant){
 }
 async function fxQuiet(upTo){ for(let n=0;n<upTo;n++){ const s=steps[n]; if(!s) continue; if(s.k==='fx'){ if(s.op!=='battle'&&s.op!=='next') await doFx(s,true); } else applyStep(view,s); } }
 
+/* ---- 암전 전환: 어두워짐 → 검은 화면에서 교체 → 밝아짐 (장소·시간이 바뀔 때만) ---- */
+let veiling=false;
+async function veil(inMs,holdMs,outMs,mid){
+  const k=S8.fast?0:1; let v=document.getElementById('s8veil'); if(v) v.remove();
+  v=document.createElement('div'); v.id='s8veil'; v.style.cssText='position:fixed;inset:0;background:#000;z-index:400;opacity:'+(inMs?0:1); document.body.appendChild(v); veiling=true;
+  if(inMs){ void v.offsetWidth; v.style.transition='opacity '+inMs*k+'ms ease-in-out'; v.style.opacity='1'; await sleep(inMs*k+20); }
+  try{ if(mid) mid(); }finally{
+    await sleep(holdMs*k); v.style.transition='opacity '+outMs*k+'ms ease-in-out'; void v.offsetWidth; v.style.opacity='0'; await sleep(outMs*k+20); v.remove(); veiling=false; }
+}
+
 /* ---- 흐름 ---- */
 function loadSteps(){ const st=story(); ph=st.ph; steps=K.stepsFor(ph,st)||[]; }
 async function begin(resume){
@@ -8885,6 +8916,7 @@ async function advance(my,resumed){
   }
 }
 async function onClick(e){
+  if(veiling) return;
   if(typing){ skipType=true; return; }                                  // 타이핑 중 클릭/연타: 즉시 표시만(다음 대사로 넘어가지 않음)
   if(!waiting) return; if(!C.saveOK){ saveWarn(true); return; }     // 저장 실패 상태에서는 진행 불가
   if(story()&&G().over) return;
@@ -8893,11 +8925,9 @@ async function onClick(e){
 document.addEventListener('keydown',e=>{ if(!S8.active||!root||document.getElementById('btSaveFail')) return; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopImmediatePropagation(); onClick({target:document.body}); } },true);
 
 async function goNext(to){
-  const my=tok, fl=q('.fl');
-  const ok=(p)=>{ const r=C.act('proGo',{ph:p}); return r.ok!==false; };
-  if(to==='SC06'){ if(!ok('SC06a')) return holdLast(); fl.classList.add('on'); await sleep(S8.fast?10:700); if(my!==tok) return; fl.classList.remove('on'); return begin(false); }
-  if(to==='SC07'){ if(!ok('SC07')) return holdLast(); fl.classList.add('on'); await sleep(S8.fast?10:700); if(my!==tok) return; fl.classList.remove('on'); return begin(false); }
-  if(to==='SC08'){ if(!ok('SC08')) return holdLast(); fl.classList.add('on'); await sleep(S8.fast?10:900); if(my!==tok) return; fl.classList.remove('on'); return begin(false); }
+  const my=tok;
+  const ph2={SC06:'SC06a',SC07:'SC07',SC08:'SC08'}[to];
+  if(ph2){ const r=C.act('proGo',{ph:ph2}); if(r.ok===false) return holdLast(); dlgOff(); capOff(); await veil(600,400,800,()=>{ if(my===tok) begin(false); }); return; }
   if(to==='END') return finish();
 }
 function holdLast(){ idx=winIdx; waiting=true; saveWarn(true); }   /* 저장 실패(또는 상태 변경 거부)로 단계 전환이 막힘: 마지막 대화창에 머물고, 다음 클릭에서 같은 전환을 다시 시도 */
@@ -8909,7 +8939,7 @@ function runBattle(bt){ S8.inBattle=true; if(window.__RB) window.__RB.start(bt);
 async function finish(){
   const my=tok; dlgOff(); const r=C.act('proEnd'); if(r.ok===false) return holdLast();
   baseBgm(false); banner('임시 거점 확보',2600); await sleep(S8.fast?10:2400); if(my!==tok) return;
-  const fl=q('.fl'); fl.classList.add('on'); await sleep(S8.fast?10:500); S8.muteBase=false; unmount(); C.renderAll(); S8.done=true;
+  await veil(600,400,800,()=>{ S8.muteBase=false; unmount(); C.renderAll(); S8.done=true; });
 }
 
 /* ---- 전투 결과 연결: 프롤로그 전투는 원정 결과 처리(ACT.expBattleResult)를 호출하지 않는다 ---- */
@@ -8928,6 +8958,7 @@ X.afterStart=()=>{
   origStart&&origStart(); const g=G(), st=g&&g.story; S8.fast=!!(window.__S8&&window.__S8.fast);
   if(!st||st.ph==='END'){ S8.active=false; S8.muteBase=false; return; }
   S8.muteBase=true; B.bgmStop();
+  if(st.ph==='SC05'&&!st.at&&!g.over){ veil(0,300,1200,()=>{ begin(false); }); return; }   /* 프롤로그 → 합류 장면: 검은 화면에서 천천히 밝아짐 */
   if(g.over){ mount(); q('.fl').classList.add('on'); showOver(); return; }
   if(st.ph==='SC06bt'&&st.bt){ mount(); const bt=JSON.parse(JSON.stringify(st.bt)); setTimeout(()=>{ if(G()&&G().story&&G().story.ph==='SC06bt'&&window.__RB) window.__RB.start(bt); },60); return; }   /* 전투 도중 종료 → 마지막 확정 행동에서 재개(bt.snap) */
   begin(true);
