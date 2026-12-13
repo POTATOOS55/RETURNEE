@@ -4341,7 +4341,7 @@ function applyState(e,vis){                           // 이벤트 하나의 "�
     case 'protect': { const g=U_(e.guard), t=U_(e.for); if(t) t.guardBy=null; if(g){ g.guarding=null; if(vis) numAt(g,'보호','#bcd0e8','blk',-40); } blog(`보호 발동 — ${g.name}이(가) ${t.name} 대신 맞음`); break; }
     case 'attack': { const v=U_(e.real); if(e.hit){ v.hp=e.hp; } else if(e.how==='sens'){ v.sens=null; } else if(e.how==='sever'){ v.sever=false; v.sens=null; }
       const a=U_(e.att); blog(e.hit?`${a.name} → ${v.name} ${e.dmg} 피해${e.crit?' (치명)':''} · HP ${v.hp}/${v.maxhp}`:`${a.name} → ${v.name} ${e.how==='sens'?'회피(감각 확장)':e.how==='sever'?'회피(신체 분리)':'빗나감'}`); break; }
-    case 'shatter': { const u=U_(e.unit); u._pst=shStage(u.shatter); u.shatter=e.to; if(vis&&e.to>e.from) numAt(u,'파쇄도 +'+(e.to-e.from),'#c7b3ff','psy',-10); blog(`${u.name} 파쇄도 ${e.from}% → ${e.to}%`); break; }
+    case 'shatter': { const u=U_(e.unit); u._pst=shStage(u.shatter); u.shatter=e.to; if(vis&&e.to>e.from){ numAt(u,'파쇄도 +'+(e.to-e.from),'#c7b3ff','psy',-10); if(window.__rtShatter) window.__rtShatter(u.kind); } blog(`${u.name} 파쇄도 ${e.from}% → ${e.to}%`); break; }
     case 'stage': { const u=U_(e.unit); if(vis&&e.stage<4) numAt(u,SH.NAMES[e.stage],'#b8a0d8','psy',-70); if(vis&&e.stage<4&&e.stage>(u._pst==null?e.stage-1:u._pst)) SFX.fracPlay('stage_up',u.name+' → '+SH.NAMES[e.stage]);   /* 6-J: 단계 상승이 확정된 이벤트에서만(하락·동일 단계·조회는 재생 안 함) */ u._pst=e.stage; blog(`${u.name} — ${SH.NAMES[e.stage]} 단계`); break; }
     case 'charge': { const u=U_(e.unit); u.charge=e.to; BT.dirty=true; if(u.charge>=100&&!u._full){ u._full=true; blog(`${u.name} 특수 능력 충전 완료`); } if(u.charge<100) u._full=false; break; }
     case 'heal': { const u=U_(e.unit); u.hp=Math.min(u.maxhp,u.hp+e.amount); if(vis&&e.amount>0) numAt(u,'+'+e.amount,'#9fd3a4'); blog(`${u.name} HP +${e.amount} (${u.hp}/${u.maxhp})`); break; }
@@ -8482,6 +8482,30 @@ Object.assign(window.S8DATA.LINES,{
 "SC05|C|C02|다이버": "그래. 방송 듣고 왔어.",
 "SC05|C|C02|연구원": "그렇습니다. 저도 방송을 확인했습니다.",
 "SC05|C|C02|사진작가": "네. 방송을 듣고 왔어요.",
+"SC05|C|C04|경찰관": "목적지가 같다면, 동행해도 되겠습니까.",
+"SC05|C|C04|응급구조사": "나도 같이 가도 되지? 혼자보단 낫잖아!",
+"SC05|C|C04|여학생": "……나도 따라가도 돼?",
+"SC05|C|C04|무용수": "저도 함께 가도 될까요?",
+"SC05|C|C04|다이버": "……나도 끼워 줘. 혼자 다니긴 찝찝하네.",
+"SC05|C|C04|연구원": "동행해도 되겠습니까? 확인할 것이 많습니다.",
+"SC05|C|C04|사진작가": "저도 같이 가도 돼요? 혼자면 길을 잊을 것 같아서요.",
+"SC08|multi|R05|경찰관": "저희를 사람으로 보지 않아 출입을 거부한 것으로 보입니다.",
+"SC08|join|J01|경찰관": "실례하겠습니다. 불빛을 확인하고 왔습니다. 제 말, 들리십니까.",
+"SC08|join|J01|응급구조사": "저기요! 불 켜져 있길래 올라왔는데…… 내 말 들려?",
+"SC08|join|J01|여학생": "……저기. 내 말 알아들어?",
+"SC08|join|J01|양궁 선수": "저기…… 불빛이 보여서요. 제 말, 들리세요……?",
+"SC08|join|J01|무용수": "실례해요. 제 말이 들리시나요?",
+"SC08|join|J01|다이버": "……안에 누구 있지? 내 말 알아들으면 대답해.",
+"SC08|join|J01|연구원": "실례합니다. 제 말을 이해할 수 있습니까?",
+"SC08|join|J01|사진작가": "저기요. 불이 켜져 있어서요. ……제 말 들리시죠?",
+"SC08|join|J02|경찰관": "들립니다. 들어오십시오.",
+"SC08|join|J02|응급구조사": "들려! 어서 들어와. 다친 데는 없어?",
+"SC08|join|J02|여학생": "……들려. 들어오든가.",
+"SC08|join|J02|양궁 선수": "들려요……! 얼른 들어오세요.",
+"SC08|join|J02|무용수": "들려요. 들어와요.",
+"SC08|join|J02|다이버": "들려. 들어와. 문은 닫고.",
+"SC08|join|J02|연구원": "이해할 수 있습니다. 들어오십시오.",
+"SC08|join|J02|사진작가": "들려요. 들어와요. ……당신도 적어 둘게요."
 });
 </script>
 <script id="story8-core">
@@ -8558,7 +8582,7 @@ function sc06pre(party){
   return [
     F('bg','sc06'),F('show',['B','A','C']),r('R01'),
     F('cg','injured'), D('SC06-01.04',SURV,'사, 살려…….'), D('SC06-01.05',SURV,'제발…… 살려 주세요…….'), r('R02'),
-    F('dlgoff'), F('cg','face1'), F('mcut'), F('wait',550), F('sfx','faceless_voice'), F('punch'), F('wait',800), r('R03'), r('R04'),
+    F('hush'), F('dlgoff'), F('wait',500), F('cg','face1'), F('mcut'), F('wait',550), F('sfx','faceless_voice'), F('punch'), F('wait',800), r('R03'), r('R04'),
     F('dlgoff'), F('cg','face2'), F('wait',450), F('sfx','faceless_voice'), F('sfx','impact'), F('punch'), F('wait',700),
     N('SC06-02.07','눈은 없다.\n그런데도 이쪽을 보고 있다는 확신이 든다.'),
     r('R05'), F('battle','start')
@@ -8605,13 +8629,13 @@ function sc07pick(living){
 function sc07(living){
   const {br,sp}=sc07pick(living), r=sl=>ret('SC07',br,sl,sp[sl]);
   return [
-    F('bg','sc07'),F('show',living.map(id=>({id}))), r('R01'),
+    F('bg','sc07'),F('show',living.map(id=>({id}))), F('crowd',.9), r('R01'),
     D('SC07-01.03',GA,'거기! 잠깐 멈춰!'), D('SC07-01.05',GA,'방송 듣고 왔냐? 일단 안으로 들어와.'),
     F('sfx','door_open'), F('wait',400),
     D('SC07-02.02',GB,'어디서 왔냐? 먹을 거나 쓸 만한 건 가지고 있어?'), r('R02'), D('SC07-02.04',GB,'……뭐야? 방금 뭐라고 한 거야?'), r('R03'),
-    D('SC07-02.07',GB,'x발! 야, 야! 문 열지 마! 저거 눈 좀 봐!'), D('SC07-02.08',GA,'뒤로 가! 가까이 오지 마!'),
+    F('crowd',0), D('SC07-02.07',GB,'x발! 야, 야! 문 열지 마! 저거 눈 좀 봐!'), F('sfx','fence'), D('SC07-02.08',GA,'뒤로 가! 가까이 오지 마!'),
     F('sfx','lock'), r('R04'), D('SC07-03.03',GA,'뭐야, x발…… 저거 사람이 아니잖아…….'), D('SC07-03.04',GB,'아까 그 소리 들었지? 사람 목소리가 아니었잖아! 대체 뭐야, 저것들…….'),
-    F('wait',900), r('R05'),
+    F('wait',900), F('crowd',.45), r('R05'),
     F('wait',700), F('sfx','knock'), D('SC07-04.02',GA,'……야. 우리 말 알아들어? 알아들으면 고개 끄덕여 봐.'),
     F('wait',700), D('SC07-04.04',GA,'하…… 알아듣기는 하네. 아무튼 안으로 들어올 생각은 하지 마. 괴물 x끼…… 너네 뭐야…… 사람 맞아?'), r2(br,sp),
     D('SC07-04.07',GA,'제발 닥쳐! 대신 쓸 만한 물건 가져오면 먹을 것 정도는 줄게. 공짜로 얻어먹을 생각은 하지 말고. 한 번만 더 소리 내면 쏴 죽일 거야.'),
@@ -8622,9 +8646,10 @@ function sc07(living){
     D('SC07-04A.02',KID,'이거 드세요! 맛있는 거예요.'),
     N('SC07-04A.03','작은 손바닥 위에 사탕 하나가 놓여 있다.'),
     F('cg',null),
+    N('SC07-04A.10','\'주차장에 우리 애 있는데.\'\n남자의 말이 떠오른다.'),
     N('SC07-04A.04','사탕을 받아 들고, 골목에서 주웠던 목걸이를 건넨다.'),
     D('SC07-04A.05',KID,'어? 이거 엄마 건데?\n아빠는요?'),
-    D('SC07-04A.06',GA,'야! 너 지금 뭐 하는 거야! 안으로 들어가!'),
+    F('crowd',0), F('sfx','fence'), D('SC07-04A.06',GA,'야! 너 지금 뭐 하는 거야! 안으로 들어가!'),
     D('SC07-04A.07',KID,'근데 이거…….'),
     D('SC07-04A.08',GA,'빨리 들어가라고!'),
     N('SC07-04A.09','아이가 목걸이를 쥔 채 전달구에서 멀어진다.'),
@@ -8644,15 +8669,21 @@ function sc08pick(living){
   return {br:'multi',sp};
 }
 const OFFICE_NAR='이곳에 남아 있는 물자만으로는 오래 버틸 수 없다.';
-function sc08(living){
+function sc08join(living,D){
+  return [F('dlgoff'), F('wait',700), F('sfx','steps'), N('SC08-J.01','계단 아래에서 발소리가 올라온다.'), F('sfx','knock'), N('SC08-J.02','이어서 누군가 문을 두드린다.'),
+    F('show',living.concat(D).map(id=>({id}))), ret('SC08','join','J01',D), ret('SC08','join','J02',living[0]),
+    N('SC08-J.03','들어선 사람의 한쪽 눈에도 같은 금이 가 있다.')];
+}
+function sc08(living,D){
+  const J=D&&living.indexOf(D)<0?sc08join(living,D):[];
   const {br,sp}=sc08pick(living), r=sl=>ret('SC08',br,sl,sp[sl]), sh=F('show',living.map(id=>({id})));
   const arrive=[F('sfx','steps'), N('SC08-00.01','주차장을 뒤로하고 한참을 걷는다.\n2층에 불이 켜진 빈 사무실이 눈에 들어온다.'),
     N('SC08-00.02','1층 문은 열려 있고, 계단 위에서는 아무 소리도 들리지 않는다.'), F('dlgoff'), F('fadebg','sc08')];
-  if(br==='solo') return [ F('bg','sc08ext'),...arrive,sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), F('dlgoff',1), F('next','END') ];
+  if(br==='solo') return [ F('bg','sc08ext'),...arrive,sh,F('bgm','none'), r('S01'), F('bgm','base_fade'), r('S02'), N('SC08-S.05',OFFICE_NAR), r('S03'), F('wait',800), r('S04'), ...J, F('dlgoff',1), F('next','END') ];
   return [ F('bg','sc08ext'),...arrive,sh,F('bgm','none'), r('R01'), F('wait',500), r('R02'), r('R03'), F('bgm','base_fade'),
     r('R04'), r('R05'), r('R06'), F('wait',900),
     N('SC08-03.02',OFFICE_NAR), r('R07'), r('R08'), r('R09'),
-    r('R10'), F('dlgoff',1), F('next','END') ];
+    ...J, r('R10'), F('dlgoff',1), F('next','END') ];
 }
 
 /* 대사 조회 — 키: 장면|분기|슬롯|직업명 */
@@ -8667,7 +8698,7 @@ function stepsFor(ph,story){
   if(ph==='SC06a') return sc06pre(P);
   if(ph==='SC06b') return sc06post(L);
   if(ph==='SC07') return sc07(L);
-  if(ph==='SC08') return sc08(L);
+  if(ph==='SC08') return sc08(L,story.D);
   return [];
 }
 /* 8명 중 A 고정, 나머지 7명에서 중복 없이 B/C 추출 (rnd: 0~1 난수 함수) */
@@ -8695,7 +8726,7 @@ const {el,$}=C; const NAME=K.NAME_KO;
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
 const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png' };
 const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png' };
-const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55] };
+const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55] };
 const S8=window.__S8={ active:false, muteBase:false, flags:{} };
 let root=null, steps=[], idx=0, winIdx=0, ph=null, waiting=false, tok=0, bcTimer=0, bgmRamp=0;
 const G=()=>C.G, story=()=>{ const g=G(); return g&&g.story||null; };
@@ -8735,7 +8766,9 @@ ACT.proBattleResult=function(S,{id,res}){
   else st.ph='SC06b';
   return {ok:true,pro:true,id,result:res.result,units,living,over,timeout:false};
 };
-ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('거점 인계 단계가 아닙니다'); st.ph='END'; st.at=null; st.doneAt=S.rev|0; return {ok:true}; };
+ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('거점 인계 단계가 아닙니다'); st.ph='END'; st.at=null; st.doneAt=S.rev|0;
+  const D=st.D; if(D&&!S.u[D]&&!S.dead.includes(D)){ const i=S.slots.b.indexOf(null); if(i>=0||!S.slots.r){ if(i>=0) S.slots.b[i]=D; else S.slots.r=D; S.u[D]={hp:C.maxHp(D),sh:0,ch:0}; if(!S.joinOrder.includes(D)) S.joinOrder.push(D); const o=S.rec.offers.findIndex(x=>x.id===D); if(o>=0) S.rec.offers.splice(o,1); } }
+  return {ok:true}; };
 
 /* ================================================================== 표시 (8-B: 프롤로그 공통 대사창 + 정식 스탠딩 이식)
  *  - 대사창 CSS 값은 프롤로그 style.css(#dlg/#nameplate/#dlgText/#next/.tick/#dlgTopLine)와 동일. 1920×1080 가상 무대(.st)를 #b8(1280×720)에 맞춰 축소.
@@ -8743,7 +8776,7 @@ ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('�
  *  - 표시 인원은 최대 3명(실제 등장 인원과 구분). 스토리 진행·저장·원고 데이터는 변경하지 않는다(표시 계층만). */
 const DISP={police:'경찰관',para:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};   // 화면 표시명(내부 ID·원고 키 불변)
 const SM={"police":{"w":724,"h":2172,"bb":[17,8,716,2163]},"para":{"w":724,"h":2172,"bb":[16,8,709,2161]},"student":{"w":793,"h":1983,"bb":[36,8,728,1950]},"archer":{"w":724,"h":2172,"bb":[13,10,721,2162]},"dancer":{"w":724,"h":2172,"bb":[41,5,699,2166]},"diver":{"w":725,"h":2170,"bb":[24,5,690,2160]},"researcher":{"w":724,"h":2172,"bb":[10,5,713,2170]},"photographer":{"w":724,"h":2171,"bb":[28,3,718,2165]}};
-const STW={1:[960],2:[560,1360],3:[400,960,1520]}, STS={1:.92,2:.80,3:.72}, TOP=43, TYPE_MS=55;
+const STW={1:[960],2:[560,1360],3:[400,960,1520],4:[270,730,1190,1650]}, STS={1:.92,2:.80,3:.72,4:.68}, TOP=43, TYPE_MS=55;
 const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
 #b8{position:absolute;inset:0;z-index:30;background:#000;overflow:hidden;cursor:pointer;font-family:"Noto Sans KR",sans-serif;--blood:#7a1e25}
 #b8 .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .45s}
@@ -8807,9 +8840,9 @@ function mount(){
     st.appendChild(r); r.addEventListener('click',onClick); }
   root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
-function unmount(){ ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
+function unmount(){ crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
-function setBg(name,instant){ ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
+function setBg(name,instant){ if(name!=='sc07') crowd(0,600); ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
 /* ---- 표시 상태(스탠딩 구성): 스텝 열의 순수 함수. 이어하기 때는 처음부터 같은 규칙으로 재계산한다(저장 데이터 변경 없음) ---- */
 let view=null;
@@ -8870,12 +8903,16 @@ S8.state=()=>({slots:view?view.slots.slice():[],sp:view&&view.sp,cg:view&&view.c
 function banner(text,ms){ const b=q('.banner'); if(!b) return; b.textContent=text; b.classList.add('on'); setTimeout(()=>b&&b.classList.remove('on'),ms||2400); }
 function capOff(){ clearTimeout(bcTimer); if(bcNext) bcNext(); const c=q('.s8bc'); if(c) c.classList.remove('show','cut'); }
 let bcNext=null;
-window.__s8hush=()=>{ ambSet(0); cutStop(1200); };
+window.__s8hush=()=>{ crowd(0,200); ambSet(0); cutStop(1200); };
 const AMB={ sc05:.2, sc06:.2, sc07:.06, sc08ext:.22, sc08:.05 };
 let ambA=null, ambT=0, cutA=null;
 function fadeTo(a,v,ms,done){ const v0=a.volume, t0=performance.now(); const h=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); a.volume=Math.max(0,Math.min(1,v0+(v-v0)*k)); if(k>=1){ clearInterval(h); if(done) done(); } },50); return h; }
 function ambSet(v){ try{ if(!ambA){ if(!v) return; ambA=new Audio('assets/sound/amb_heavy_rain.mp3'); ambA.loop=true; ambA.volume=0; } clearInterval(ambT); if(v&&ambA.paused) ambA.play().catch(()=>{}); ambT=fadeTo(ambA,v,1200,()=>{ if(!v) ambA.pause(); }); S8.amb=v; }catch(e){} }
 addEventListener('pointerdown',()=>{ if(ambA&&ambA.paused&&S8.amb) ambA.play().catch(()=>{}); },true);
+let crA=null, crT=0;
+function crowd(v,ms){ try{ if(!crA){ if(!v) return; crA=new Audio('assets/sound/amb_crowd_murmur.mp3'); crA.loop=true; crA.volume=0; } clearInterval(crT); S8.crowd=v; if(v&&crA.paused) crA.play().catch(()=>{}); crT=fadeTo(crA,v,ms,()=>{ if(!v) crA.pause(); }); }catch(e){} }
+addEventListener('pointerdown',()=>{ if(crA&&crA.paused&&S8.crowd) crA.play().catch(()=>{}); },true);
+function hush(){ clearInterval(ambT); if(ambA){ ambA.pause(); ambA.volume=0; } S8.amb=0; crowd(0,1); }
 function cutStart(){ cutStop(0); cutA=playSfx('cutscene'); if(cutA) cutA.loop=true; S8.cut=true; }
 function cutStop(ms){ const a=cutA; cutA=null; S8.cut=false; if(!a) return; if(!ms){ a.pause(); return; } fadeTo(a,0,ms,()=>a.pause()); }
 async function capBcast(){
@@ -8924,6 +8961,8 @@ async function doFx(s,instant){
   else if(op==='sfx'){ if(!instant) playSfx(v); }
   else if(op==='cap'){ if(!instant) await capBcast(); }
   else if(op==='punch'){ if(!instant) punch(); }
+  else if(op==='crowd'){ crowd(v,v?900:60); }
+  else if(op==='hush'){ if(!instant) hush(); }
   else if(op==='mcut'){ if(!instant) cutStart(); }
   else if(op==='fadebg'){ if(instant) setBg(v,true); else await veil(600,300,700,()=>setBg(v,true)); }
   else if(op==='wait'){ if(!instant) await sleep(S8.fast?10:v); }
@@ -9069,10 +9108,45 @@ function boot(){
   const hold={rng:B.PRNG.fresh()};
   const party=K.drawParty(A,()=>B.PRNG.next(hold),{B:p[1],C:p[2]});        /* A=선택, B·C=선택 화면에서 정해진 동료 1·2 (승인된 초기 3인) */
   const S=B.newState(party,false); S.rng=hold.rng;
-  S.story={v:1,origin:'select',A,party,ph:'SC05',at:null,living:null,bt:null,forced:{B:false,C:false}};
+  S.story={v:1,origin:'select',D:p[3]&&party.indexOf(p[3])<0?p[3]:null,A,party,ph:'SC05',at:null,living:null,bt:null,forced:{B:false,C:false}};
   B.startGame(S); post('returnee:main-ready');
 }
 document.addEventListener('DOMContentLoaded',boot);
+})();
+</script>
+<style>
+#rtEye{position:fixed;left:0;right:0;top:30%;height:22vh;z-index:9999;pointer-events:none;overflow:hidden;background:#000;border-block:1px solid rgba(190,60,50,.7);animation:rtEye 1.1s ease-out forwards}
+#rtEye .im{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% auto;filter:contrast(1.12) saturate(.8);animation:rtZoom 1.1s ease-out forwards}
+#rtEye svg{position:absolute;top:50%;width:640px;height:320px;margin:-160px 0 0 -320px;overflow:visible}
+#rtEye path{fill:none;stroke:rgba(240,230,225,.9);stroke-width:1.8;stroke-linejoin:bevel;stroke-dasharray:100 100;stroke-dashoffset:100;animation:rtCrack .3s .12s ease-out forwards}
+@keyframes rtEye{0%{opacity:0;clip-path:inset(48% 0)}12%{opacity:1;clip-path:inset(0)}75%{opacity:1}100%{opacity:0}}
+@keyframes rtZoom{from{transform:scale(1.12)}to{transform:scale(1.02)}}
+@keyframes rtCrack{to{stroke-dashoffset:0}}
+</style>
+<script id="rt-fx">
+/* 파쇄도 상승: 눈 균열 컷인. 위험(HP 30% 이하 또는 파쇄도 60% 이상): 심장 박동 */
+(function(){
+  let last=0, burst=0, hb=null; const pre={};
+  const on=()=>typeof opt==='undefined'||opt.sfx;
+  window.__rtShatter=function(kind){
+    const now=Date.now(); burst=now+2600; if(now-last<1500) return; last=now;
+    const src=window.B7&&B7.core.eyes(kind); if(!src||src.indexOf('undefined')>=0) return;
+    const d=document.createElement('div'); d.id='rtEye';
+    /* 초상에서 균열이 있는 눈의 위치: [가로, 세로] 비율 */
+    const E={police:[.33,.725],para:[.31,.74],student:[.34,.763],archer:[.31,.77],dancer:[.71,.725],diver:[.70,.737],photographer:[.32,.78],researcher:[.71,.775]}[kind]||[.33,.75];
+    d.innerHTML='<div class="im" style="background-image:url('+src+');background-position:0 calc(11vh - '+(E[1]*100)+'vw)"></div><svg style="left:'+(E[0]*100)+'%" viewBox="-320 -160 640 320"><path pathLength="100" d="M0 0 L34 -18 L40 -42 L86 -60 L104 -118"/><path pathLength="100" d="M0 0 L46 16 L92 10 L150 44 L236 52"/><path pathLength="100" d="M0 0 L-20 30 L-10 58 L-52 92 L-48 138"/><path pathLength="100" d="M0 0 L-44 -14 L-80 -48 L-142 -50"/><path pathLength="100" d="M34 -18 L78 -20 L118 -44"/></svg>';
+    const old=document.getElementById('rtEye'); if(old) old.remove(); document.body.appendChild(d); setTimeout(()=>d.remove(),1200);
+  };
+  setInterval(function(){
+    try{
+      const B=window.BT, live=B&&B.on&&B.phase!=='end'&&!B.result&&!document.body.classList.contains('b7on');
+      const danger=live&&B.units.some(u=>u.team==='R'&&!u.dead&&(u.hp<=u.maxhp*.3||u.shatter>=60));
+      if(live&&window.B7) B.units.forEach(u=>{ if(u.team==='R'&&!pre[u.kind]){ const src=B7.core.eyes(u.kind); if(src){ pre[u.kind]=new Image(); pre[u.kind].src=src; } } });
+      const want=on()&&live&&(danger||Date.now()<burst);
+      if(want){ if(!hb){ hb=new Audio('assets/sound/sfx_cinematic_heartbeat.mp3'); hb.loop=true; } hb.volume=.3; if(hb.paused) hb.play().catch(()=>{}); }
+      else if(hb&&!hb.paused){ hb.pause(); hb.currentTime=0; }
+    }catch(e){}
+  },250);
 })();
 </script>
 </body>
