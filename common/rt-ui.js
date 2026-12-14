@@ -1,8 +1,10 @@
 /* 셸 전용: 설정 창, 지난 대사 창, 빠른 메뉴(지난 대사·자동·건너뛰기·설정) */
 (function(){
+  var COG='M19.90 9.81L22.84 10.14L22.84 13.86L19.90 14.19L19.13 16.04L20.98 18.35L18.35 20.98L16.04 19.13L14.19 19.90L13.86 22.84L10.14 22.84L9.81 19.90L7.96 19.13L5.65 20.98L3.02 18.35L4.87 16.04L4.10 14.19L1.16 13.86L1.16 10.14L4.10 9.81L4.87 7.96L3.02 5.65L5.65 3.02L7.96 4.87L9.81 4.10L10.14 1.16L13.86 1.16L14.19 4.10L16.04 4.87L18.35 3.02L20.98 5.65L19.13 7.96ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z';
   var css='#rtq{position:fixed;right:10px;bottom:6px;z-index:2147483000;display:none;gap:4px;font:12px/1 "Noto Sans KR",system-ui,sans-serif}'
   +'#rtq button{background:rgba(10,8,8,.55);color:#b9b0a8;border:1px solid rgba(170,150,140,.28);padding:5px 10px;cursor:pointer;letter-spacing:.5px}'
   +'#rtq button:hover,#rtq button.on{color:#fff;border-color:#a8323a;background:rgba(80,16,20,.75)}'
+  +'#rtq{align-items:center}#rtq button.cog,#rtq button.cog:hover,#rtq button.cog.on{background:none;border:0;padding:2px 4px;line-height:0;color:#b9aea3;filter:drop-shadow(0 1px 2px #000)}#rtq button.cog:hover,#rtq button.cog:focus-visible{color:#e2555c}'
   +'#rtq.gear{top:6px;bottom:auto;right:6px}#rtq.gear .st{display:none}'
   +'#rtm{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);font:14px/1.5 "Noto Sans KR",system-ui,sans-serif;color:#e6e0d8}'
   +'#rtm.on{display:flex}#rtm .box{width:min(560px,92vw);max-height:94vh;overflow:auto;background:#0d0b0b;border:1px solid #4a3a38;border-top:3px solid #7a1e25;padding:16px 26px;box-sizing:border-box}'
@@ -16,7 +18,7 @@
   +'#rtm .keys{color:#8d837c;font-size:12px}#rtm .log p{margin:0 0 10px;white-space:pre-wrap}#rtm .log b{color:#c98a8f;display:block;font-size:12px}';
   var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   var q=document.createElement('div'); q.id='rtq';
-  q.innerHTML='<button class="st" data-q="log">지난 대사</button><button class="st" data-q="auto">자동</button><button class="st" data-q="skip">건너뛰기</button><button data-q="menu">설정</button>';
+  q.innerHTML='<button class="st" data-q="log">지난 대사</button><button class="st" data-q="auto">자동</button><button class="st" data-q="skip">건너뛰기</button><button data-q="menu" class="cog" aria-label="설정" title="설정 (Esc)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+COG+'"/></svg></button>';
   var m=document.createElement('div'); m.id='rtm'; var view='', confirmTitle=false;
   document.body.appendChild(q); document.body.appendChild(m);
   function frame(){ var fs=document.querySelectorAll('iframe'); for(var i=fs.length-1;i>=0;i--){ var f=fs[i]; try{ if(getComputedStyle(f).opacity!=='0'&&getComputedStyle(f).visibility!=='hidden') return f; }catch(e){} } return null; }
