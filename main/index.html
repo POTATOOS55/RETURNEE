@@ -5123,7 +5123,7 @@ RB.endSeq=async function(sm){
   o.innerHTML='<div class="rbVg"></div><div class="rbBk"></div><div class="rbTt"><div class="rbLn"><i></i><b>'+(win?'전투 승리':'전투 패배')+'</b><i></i></div><small>'+(win?'VICTORY':'DEFEAT')+'</small></div><div class="rbPn"></div>';
   document.body.appendChild(o); void o.offsetWidth;
   const vg=o.querySelector('.rbVg'), bk=o.querySelector('.rbBk'), tt=o.querySelector('.rbTt'), pn=o.querySelector('.rbPn');
-  const done=()=>{ const lbl=sm.timeout?'확인':(sm.pro&&!sm.over)?'계속':sm.wipe?(over?'':'거점으로'):'탐사 계속'; return lbl; };
+  const done=()=>{ const lbl=sm.timeout?'확인':(sm.pro&&!sm.over)?'계속':sm.wipe?(over?'':'거점으로'):(sm.ev||sm.p5)?'거점으로':'탐사 계속'; return lbl; };
   const proceed=async()=>{ if(RB._leaving) return; RB._leaving=true; bk.style.transition='opacity '+(END_CFG.fadeOut/1000)+'s'; bk.style.opacity='1'; await rbSleep(END_CFG.fadeOut+30);
     document.body.classList.remove('rbat'); RB.active=false; BT.hudFadeT=null; document.getElementById('cv').classList.remove('rbBlur','rbFade'); try{ window.__RESIDUE.length=0; }catch(e){}
     sm._ui=true; if(window.B7&&window.B7.ext.afterBattle) window.B7.ext.afterBattle(sm);
@@ -5148,7 +5148,7 @@ RB.showDone=function(sm){
 RB.showDoneBtn=function(sm){
   let b=document.getElementById('rbDone'); if(b) b.remove();
   b=document.createElement('button'); b.id='rbDone'; b.className='rbDone';
-  const lbl=!sm||sm.failed?'결과 적용 실패 — 다시 시도':(sm.pro&&!sm.over)?(sm.timeout?'확인 · 전투 다시 시작':'결과 확인 · 계속'):sm.over?'결과 확인 (게임 오버)':sm.timeout?'확인 · 원정으로 돌아가기 (시간 초과)':sm.wipe?'결과 확인 · 거점으로':'결과 확인 · 원정으로 돌아가기';
+  const lbl=!sm||sm.failed?'결과 적용 실패 — 다시 시도':(sm.pro&&!sm.over)?(sm.timeout?'확인 · 전투 다시 시작':'결과 확인 · 계속'):sm.over?'결과 확인 (게임 오버)':sm.timeout?'확인 · 원정으로 돌아가기 (시간 초과)':sm.wipe||sm.ev||sm.p5?'결과 확인 · 거점으로':'결과 확인 · 원정으로 돌아가기';
   b.textContent=lbl; b.onclick=()=>{
     if(!sm||sm.failed){ RB.reported=false; RB.ended(); return; }
     b.remove(); b.onclick=null; RB.fx('out');   /* C3: 종료 연출 — 암전 후 복귀 */
@@ -6715,6 +6715,8 @@ const MAXOWN=5, NBATTLE=4;
 const HEAL_PCT=.30, SUPP_PP=30, FREE_PCT=15;   // FREE_PCT: 유효 원정 정상 복귀 회복(%)
 /* P4: 유효 원정·영입·방치·랜덤 사건 진행 기록. sc11Ready/phase2Ready 는 P5 서사가 읽는 조건 */
 const newP4=()=>({valid:0,chances:0,contacted:[],contactLog:[],left:{},ev:{count:0,rescue:0,active:null},lost:[],sc11Ready:false,phase2Ready:false});
+/* P5-A: SC09~11 진행. at=장면 안 저장 위치, battle=필수 전투03, after=승리 후 결과 장면 */
+const newP5=()=>({sc10:null,sc11:'none',enc:false,at:null,battle:null,after:null});
 const KEY_R='returnee.7c1.save.real', KEY_T='returnee.p3.save.check', KEY_P='returnee.8a.save.dev';   /* 8-A: 개발 진입(SC05~08) 전용 저장 — 정식·시험 저장과 분리 */
 /* P3 확정 경제(기준표): 본편 시작 식량4·의료품1·교환0 (SC08 완료 시 한 번 지급), 거래 식량 가격3 재고2 · 의료품 가격4 재고1 (지하주차장 전달구) */
 const START_RES={food:4,medical:1,trade:0,supp:0};
@@ -6758,7 +6760,7 @@ let G=null, saveOK=true, savedAt=0, busy=false;
 const DEV={failSave:false};
 
 function newState(party,test){
-  const base={res:test?START_RES:{food:0,medical:0,trade:0,supp:0},barter:MARKET}, S={v:SAVE_V,flags:newFlags(test),p4:newP4(),test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
+  const base={res:test?START_RES:{food:0,medical:0,trade:0,supp:0},barter:MARKET}, S={v:SAVE_V,flags:newFlags(test),p4:newP4(),p5:newP5(),test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
     res:{...base.res}, slots:{b:[null,null,null,null],r:null}, u:{}, dead:[], released:[],
     rec:{offers:[],cand:{}}, barter:JSON.parse(JSON.stringify(base.barter)),
     exp:{lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},deaths:[],over:null};          // exp: 원정 상태 · deaths: 영구 사망 기록 · over: 게임 오버
@@ -6801,7 +6803,7 @@ function readSave(key,test){
     if(!test&&S.story&&!S.story.D) return {st:'old'};   // D 없는 이전 회차는 이어하지 않는다
     if(!S.flags){ S.flags=newFlags(test); S.barter=JSON.parse(JSON.stringify(MARKET));      // v1.4 이전 회차: 진행 기록을 채우고, 이미 거점에 도착한 회차에는 시작 물자를 한 번 지급
       if(S.story&&S.story.ph==='END') grantStart(S); }
-    S.p4=Object.assign(newP4(),S.p4||{}); S.p4.ev=Object.assign({count:0,rescue:0,active:null},S.p4.ev||{});   // v1.5 이전 회차
+    S.p4=Object.assign(newP4(),S.p4||{}); S.p4.ev=Object.assign({count:0,rescue:0,active:null},S.p4.ev||{}); S.p5=Object.assign(newP5(),S.p5||{});   // v1.5 이전 회차
     S.exp=Object.assign({lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},S.exp||{}); S.deaths=S.deaths||[]; if(S.over===undefined) S.over=null; validate(S); return {st:'ok',S}; }catch(e){ return {st:'broken'}; }
 }
 function loadSave(test){
@@ -7151,9 +7153,9 @@ function openAid(item,target){ if(item) UI.aid.item=item; UI.aid.target=target||
 function markSeen(){ if(!G||!G.rec.offers.some(o=>!o.seen)) return; commit(S=>{ S.rec.offers.forEach(o=>o.seen=true); return {ok:true}; }); }
 function placementText(){ const eb=G.slots.b.findIndex(x=>!x); return eb>=0?`전투 슬롯 ${eb+1}에 배치`:!G.slots.r?'예비 슬롯에 배치':'정원이 가득 찼습니다 — 기존 귀환자 1명을 방출하고 교체해야 합니다'; }
 function renderRecruit(body){
-  const offs=G.rec.offers, s=UI.rec; if(!offs.length){ body.innerHTML='<div class="b7sub" style="padding:30px">수신된 영입 신호가 없습니다.</div>'; return; }
+  const offs=G.rec.offers, s=UI.rec; if(s.only){ const i=offs.findIndex(o=>o.id===s.only); if(i>=0) s.sel=i; } if(!offs.length){ body.innerHTML='<div class="b7sub" style="padding:30px">수신된 영입 신호가 없습니다.</div>'; return; }
   s.sel=clamp(s.sel,0,offs.length-1); const of=offs[s.sel], id=of.id, rd=RET()[id], full=owned(G).length>=MAXOWN, un=rd.unique, sp=rd.special;
-  const chips=offs.length>1?`<div style="margin-bottom:6px">${offs.map((o,i)=>`<span class="b7tab ${i===s.sel?'on':''}" data-act="recsel" data-i="${i}">${nm(o.id)}${o.held?' (보류)':''}</span>`).join('')}</div>`:'';
+  const chips=offs.length>1&&!s.only?`<div style="margin-bottom:6px">${offs.map((o,i)=>`<span class="b7tab ${i===s.sel?'on':''}" data-act="recsel" data-i="${i}">${nm(o.id)}${o.held?' (보류)':''}</span>`).join('')}</div>`:'';
   let right;
   if(s.replace){
     right=`<div class="b7sub" style="margin-bottom:6px">교체할 귀환자를 선택하세요. 선택한 귀환자는 <b style="color:#d6948b">영구 방출</b>되며 재영입할 수 없습니다.</div><div style="display:flex;flex-direction:column;gap:5px">${owned(G).map(o=>`<div class="b7slot" style="width:auto;height:50px" data-act="recrep" data-id="${o}"><div class="e" style="background-image:url(${eyes(o)})"></div><div class="t"><b>${nm(o)} <span class="b7sub">${slotOf(G,o)==='r'?'예비':'전투 '+(+slotOf(G,o)[1]+1)}</span></b><span>HP ${G.u[o].hp}/${maxHp(o)} · 파쇄 ${G.u[o].sh}%</span></div></div>`).join('')}</div><div class="b7act"><button class="b7btn" data-act="recrepcancel">돌아가기</button></div>`;
@@ -7168,7 +7170,7 @@ function renderRecruit(body){
   }
   body.innerHTML=`<div class="b7rec"><div class="art b7mg" style="width:300px;display:block;margin:0"><div class="art b7frm" style="height:100%"><img src="assets/v2/stand_${id}.webp" alt=""></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div class="rc-sig"><span class="bars"><i></i><i></i><i></i><i></i></span><span>신호 수신 중 · ${s.sel+1} / ${offs.length}</span></div>${chips}${right}</div></div>`;
 }
-function openRecruit(){ UI.rec.sel=0; UI.rec.replace=false; openPop('rec',1000,610,'영입 신호 수신',renderRecruit); markSeen(); }
+function openRecruit(only){ UI.rec.only=typeof only==='string'?only:null; UI.rec.sel=0; UI.rec.replace=false; openPop('rec',1000,610,'영입 신호 수신',renderRecruit); markSeen(); }
 
 /* ================================================================== 거래 (경비실 문) */
 const ITEMS=[['food','식량','icon_food'],['medical','의료품','icon_medical']];
@@ -7610,6 +7612,7 @@ const isObjClear=o=>o.type==='supply'||o.type==='event'||o.type==='recruit'||o.t
 function placeDone(S,pid){ const P=defOf(S,pid); const pl=S.exp.places[pid]; if(!P||!pl) return false; return Object.values(P.rooms).every(r=>r.objs.filter(o=>isObjClear(o)||o.type==='battle').every(o=>pl.done[o.id])); }
 function pstate(S,pid){
   const M=MAPBY[pid]; if(pid==='base') return {state:'base',startable:false,why:'현재 거점입니다.'};
+  if(pid==='shops'&&S.p5&&S.p5.sc11==='active') return {state:'story',startable:false,why:''};
   const P=defOf(S,pid);
   if(!P||!isOpen(S,pid)) return {state:M.dflt,startable:false,why:M.why};
   const st=placeDone(S,pid)?'completed':(P.story?'story':'available');
@@ -7708,11 +7711,12 @@ ACT.evPhase3=function(S){ const a=S.p4.ev.active; if(!a||a.type!=='rescue') retu
 ACT.evChapterEnd=function(S){ return {ok:true,expired:S.p4.ev.active?expireEvent(S):null}; };
 ACT.devEvent=function(S,{type}){ if(!S.test) return why('검증 환경에서만 사용할 수 있습니다'); if(S.exp.cur) return why('원정 중에는 사용할 수 없습니다'); if(S.p4.ev.active) return why('이미 활성 사건이 있습니다');
   if(type==='rescue'&&!newCands(S).length) return why('구조 대상 후보가 없습니다'); createEvent(S,type,type==='rescue'?B.PRNG.pick(S,newCands(S)):null); return {ok:true}; };
-X.p4={SITES,EVT,newCands,eventChance};
+X.p4={SITES,EVT,newCands,eventChance,kill:(S,id,cause)=>killReturnee(S,id,cause,null),promote:promoteReserve,gameOver};
+const THREAT_WHY='거점 인근의 위협을 먼저 제거해야 합니다';
 ACT.expStart=function(S,{pid}){
   if(S.exp.cur) return why('이미 진행 중인 원정이 있습니다');
   const P=defOf(S,pid), ps=pstate(S,pid); if(!P||!ps.startable) return why(ps.why||'출발할 수 없는 장소입니다');
-  const cost=P.cost|0; if(S.res.food<cost) return why('식량이 부족합니다 (일반 원정은 식량 '+cost+'개가 필요합니다)');
+  const cost=P.cost|0; if(cost>0&&S.p5&&S.p5.sc11==='active') return why(THREAT_WHY); if(S.res.food<cost) return why('식량이 부족합니다 (일반 원정은 식량 '+cost+'개가 필요합니다)');
   const pl=S.exp.places[pid]||{done:{},unlocked:{}}, seq=(S.exp.seq|0)+1;
   const snap={res:{...S.res},u:JSON.parse(JSON.stringify(S.u)),slots:JSON.parse(JSON.stringify(S.slots)),offers:JSON.parse(JSON.stringify(S.rec.offers)),places:JSON.parse(JSON.stringify(S.exp.places))};
   S.res.food-=cost; S.exp.seq=seq;
@@ -7918,6 +7922,7 @@ function renderMap(){
   const S=G(), m=$('#b7map'); if(!m) return;
   m.innerHTML=`<img class="bg" src="${AS}bg_city_map_ch01.png" alt=""><div class="vig"></div><button class="b7btn" id="b7mapback" data-act="mapback">← 거점으로</button>`;
   MAP.forEach(M=>{
+    if(M.id==='shops'&&S.p5&&S.p5.sc11==='done') return;
     const ps=pstate(S,M.id), d=el('div','b7mk st-'+ps.state); d.dataset.pid=M.id; d.style.left=(M.pos[0]*SC)+'px'; d.style.top=(M.pos[1]*SC)+'px';
     d.innerHTML=`<img src="${AS}${ICON[ps.state]}.png" alt=""><span class="lb">${M.name}</span>`;
     d.addEventListener('pointerenter',e=>mkTip(M,ps,e)); d.addEventListener('pointermove',e=>{ if($('#b7tip').style.display==='block') C.placeTip(e); }); d.addEventListener('pointerleave',()=>C.hideTip());
@@ -7943,14 +7948,14 @@ C.H.devev=(d)=>{ const r=C.act('devEvent',{type:d.type}); if(!r.ok){ C.toast(r.w
 function costText(S,pid){ const P=defOf(S,pid); if(!P) return '—'; return P.cost>0?`식량 ${P.cost}개`:'식량 소비 없음'; }
 function mkTip(M,ps,e){ const S=G(); const d=[STATE_KO[ps.state]]; if(ps.startable) d.push(costText(S,M.id)); C.tipHtml(M.name,d.join(' · '),(!ps.startable&&ps.state!=='base')?ps.why:'',e); }
 function placeClick(pid){
-  const S=G(); if(pid==='base'){ C.toast('현재 위치입니다. 임시 거점'); return; }
+  const S=G(); if(pid==='shops'&&S.p5&&S.p5.sc11==='active'){ X.p5Shops(); return; } if(pid==='base'){ C.toast('현재 위치입니다. 임시 거점'); return; }
   UI_PLACE=pid; C.openPop('place',720,470,MAPBY[pid].name,renderPlace);
 }
 let UI_PLACE=null;
 function renderPlace(body){
   const S=G(), pid=UI_PLACE, M=MAPBY[pid], ps=pstate(S,pid), P=defOf(S,pid);
   let why='';
-  if(!ps.startable) why=ps.why; else if(S.exp.cur) why='이미 진행 중인 원정이 있습니다'; else if(S.res.food<(P.cost|0)) why='식량이 없습니다 — 일반 원정은 식량 '+P.cost+'개가 필요합니다';
+  if(!ps.startable) why=ps.why; else if(S.p5&&S.p5.sc11==='active'&&(P.cost|0)>0) why=THREAT_WHY; else if(S.exp.cur) why='이미 진행 중인 원정이 있습니다'; else if(S.res.food<(P.cost|0)) why='식량이 없습니다 — 일반 원정은 식량 '+P.cost+'개가 필요합니다';
   const rows=[['탐사 상태',`<b>${STATE_KO[ps.state]}</b>`],['원정 비용',ps.startable?costText(S,pid):'—'],['장소 정보',(P&&ps.startable&&P.info)||M.info]];
   if(P&&ps.startable){ rows.push(['알려진 물자',P.known||'알려진 정보 없음']); rows.push(['알려진 위험',P.danger||'알려진 정보 없음']); }
   if(M.story) rows.push(['장소 구분','핵심 스토리 장소']);
@@ -8150,6 +8155,7 @@ function showResult(sm){
     const RS={supplies:'신규 물자 획득',oneTimeEvent:'일회성 사건 완료',recruitChance:'신규 영입 기회',storyProgress:'핵심 스토리 진행',battleWon:'전투 승리'};
     const hp=sm.hp.map(x=>{ const pb=Math.round(x.before/x.max*100), pa=Math.round(x.after/x.max*100), d=x.after-x.before;
       return `<div class="xr-hp"><div class="e" style="background-image:url(${C.eyes(x.id)})"></div><div class="nm">${C.nm(x.id)}</div><div class="bar"><i class="a" style="width:${pa}%"></i>${d>0?`<i class="g" style="left:${pb}%;width:${pa-pb}%"></i>`:''}</div><div class="v">${x.after} / ${x.max}</div><div class="d">${d>0?'+'+d:''}</div></div>`; }).join('');
+    const S0=G(), c0=S0.story&&!S0.test&&!S0.p5.sc10&&S0.p4.contactLog.find(x=>x.n===1); if(c0&&c0.id) sm=Object.assign({},sm,{offers:sm.offers.filter(id=>id!==c0.id)});
     const offs=sm.offers.length?sm.offers.map(id=>`<span class="xr-of"><span class="e" style="background-image:url(${C.eyes(id)})"></span>${C.nm(id)}</span>`).join(''):'<span class="b7sub">없음</span>';
     body.innerHTML=`<div class="xr">
       <div class="xr-hd"><div class="pl">${sm.placeName}</div><div class="st">거점 귀환 완료 · ${sm.valid?'유효 원정 '+sm.validCount+'회 · HP 15% 회복':'성과 없음 — 회복 없음'}</div></div>
@@ -8219,7 +8225,7 @@ window.__parkBattle=async function(id){
 (function(){ const q=new URLSearchParams(location.search), id=q.get('bg'); if(!id) return; let n=0; const t=setInterval(()=>{ n++; if(n>150){ clearInterval(t); return; } try{ const W=window.__BG; if(W&&W.BGSETS[id]&&W.LAYERS.ready){ clearInterval(t); ensureBgSel(); W.loadLayers(id).then(()=>{ const sel=document.getElementById('enBgSet'); if(sel) sel.value=id; }); } }catch(e){} },200); })();
 
 /* 시험/검증용 */
-B.explore={MAP,MAPBY,PLACES,isOpen,defOf,pstate,placeDone,placeClick:(pid)=>placeClick(pid),roomState,get last(){return last;},get screen(){return screen;},setScreen,showResult};
+B.explore={showOver,MAP,MAPBY,PLACES,isOpen,defOf,pstate,placeDone,placeClick:(pid)=>placeClick(pid),roomState,get last(){return last;},get screen(){return screen;},setScreen,showResult};
 })();
 
 </script>
@@ -8928,9 +8934,9 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.S8
 const B=window.B7, C=B.core, X=B.ext, K=window.S8CORE, LINES=window.S8DATA.LINES;
 const {el,$}=C; const NAME=K.NAME_KO;
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
-const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png' };
-const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png' };
-const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55], gbl_white:['sfx_garble_white',1], gbl_pink:['sfx_garble_pink',1], gbl_morse:['sfx_garble_morse',1] };
+const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png', street:'assets/battle_v2/commercial_street_bg_v2.webp' };
+const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png', sc11a:'assets/story/SC11_retrograde_encounter_01.png', sc11b:'assets/story/SC11_retrograde_encounter_02.png' };
+const SFXF={ radio_ring:['sfx_radio_ring',.6], radio_noise:['sfx_old_radio_noise',.45], brick:['sfx_brick_dragged',.85], crunch:['sfx_crunch_crack',.85], growl:['sfx_creepy_growling',.85], scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55], gbl_white:['sfx_garble_white',1], gbl_pink:['sfx_garble_pink',1], gbl_morse:['sfx_garble_morse',1] };
 const S8=window.__S8={ active:false, muteBase:false, flags:{} };
 let root=null, steps=[], idx=0, winIdx=0, ph=null, waiting=false, tok=0, bcTimer=0, bgmRamp=0;
 const G=()=>C.G, story=()=>{ const g=G(); return g&&g.story||null; };
@@ -9058,14 +9064,14 @@ function mount(){
     st.appendChild(r); r.addEventListener('click',onClick); }
   root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
-function unmount(){ crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
+function unmount(){ ext=null; S8.choosing=null; extSnd.splice(0).forEach(a=>{ try{ fadeTo(a,0,500,()=>a.pause()); }catch(e){} }); crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
 function setBg(name,instant){ if(name!=='sc07') crowd(0,600); ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); $('#b7stage').dataset.s8bg=name; const cl=q('.cl'); if(cl) cl.dataset.bg=name; const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
 /* ---- 표시 상태(스탠딩 구성): 스텝 열의 순수 함수. 이어하기 때는 처음부터 같은 규칙으로 재계산한다(저장 데이터 변경 없음) ---- */
 let view=null;
 const newView=()=>({want:[],slots:[],sp:null,cg:null});
-function resolveShow(list){ const P=story().party, out=[]; for(const e of list){ if(e==='A'||e==='B'||e==='C') out.push(P['ABC'.indexOf(e)]); else if(e&&e.id) out.push(e.id); } return out; }
+function resolveShow(list){ const P=ext?[]:story().party, out=[]; for(const e of list){ if(e==='A'||e==='B'||e==='C') out.push(P['ABC'.indexOf(e)]); else if(e&&e.id) out.push(e.id); } return out; }
 /* 화자만 원래 밝기, 나머지는 DIM. 나레이션·대화창 없음(sp=null)은 전원 원래 밝기. 인물 아닌 화자(일반 생존자·경비원·아이·방송)는 'npc' → 귀환자 전원 어둡게 */
 function applyStep(v,s){
   if(!s) return;
@@ -9112,7 +9118,7 @@ function showWin(s,instant){
   const d=q('.pdlg'), np=q('.pnp'); applyStep(view,s); render(!!instant);
   d.classList.add('on'); d.classList.toggle('narr',s.k==='nar');
   let who='',text='';
-  if(s.k==='ret'){ who=DISP[s.id]; text=K.lineOf(LINES,s); } else if(s.k==='dlg'){ who=s.who; text=s.text; } else { who=''; text=s.text; }
+  if(s.k==='ret'){ who=DISP[s.id]; text=K.lineOf(LINES,s); } else if(s.k==='dlg'){ who=s.who; text=s.text; } else { who=s.sys?'시스템':''; text=s.text; }
   np.textContent=who; if(window.RT) RT.log(who,text); typeText(text,instant); if(!instant) garbled(s);
   S8.last={k:s.k,who,text,slot:s.slot||null,id:s.id||null,scene:s.scene||null,branch:s.branch||null,ph};
   S8.log.push(S8.last);
@@ -9120,7 +9126,7 @@ function showWin(s,instant){
 S8.log=[];
 if(window.RT){
   RT.onStep(()=>{ if(!S8.active||!root||S8.inBattle) return; if(bcNext){ bcNext(); return; } if(typing){ skipType=true; return; } if(waiting) onClick({target:document.body}); });
-  RT.onMode(()=>{ if(window.BT&&BT.on&&!document.body.classList.contains('b7on')) return 'busy'; if(S8.active&&root&&!S8.inBattle) return 'story'; return document.querySelector('.b7pop,#b7pops>*,#b7inv')||(window.B7&&B7.ext.screen&&B7.ext.screen()==='map')?'busy':''; });   /* 확인창·팝업·조사·지도: ESC 는 그 화면을 닫는 데만 쓴다 */
+  RT.onMode(()=>{ if(window.BT&&BT.on&&!document.body.classList.contains('b7on')) return 'busy'; if(S8.active&&root&&!S8.inBattle) return S8.choosing?'busy':'story'; return document.querySelector('.b7pop,#b7pops>*,#b7inv')||(window.B7&&B7.ext.screen&&B7.ext.screen()==='map')?'busy':''; });   /* 확인창·팝업·조사·지도: ESC 는 그 화면을 닫는 데만 쓴다 */
 }
 /* 귀환자 첫 대사가 생존자에게는 알아들을 수 없는 소리로 들린다: 소리 3개 동시 재생, 빗소리는 잠깐 낮춤 */
 let gbl=[], gblT=0;
@@ -9137,7 +9143,8 @@ function banner(text,ms){ const b=q('.banner'); if(!b) return; b.textContent=tex
 function capOff(){ clearTimeout(bcTimer); if(bcNext) bcNext(); const c=q('.s8bc'); if(c) c.classList.remove('show','cut'); }
 let bcNext=null;
 window.__s8hush=()=>{ crowd(0,200); ambSet(0); cutStop(1200); };
-const AMB={ sc05:.2, sc06:.2, sc07:.06, sc08ext:.22, sc08:.05 };
+const AMB={ sc05:.2, sc06:.2, sc07:.06, sc08ext:.22, sc08:.05, street:.2 };
+let ext=null, extSnd=[];
 let ambA=null, ambT=0, cutA=null;
 function fadeTo(a,v,ms,done){ const v0=a.volume, t0=performance.now(); const h=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); a.volume=Math.max(0,Math.min(1,v0+(v-v0)*k)); if(k>=1){ clearInterval(h); if(done) done(); } },50); return h; }
 function ambSet(v){ try{ if(!ambA){ if(!v) return; ambA=new Audio('assets/sound/amb_heavy_rain.mp3'); ambA.loop=true; ambA.volume=0; } clearInterval(ambT); if(v&&ambA.paused) ambA.play().catch(()=>{}); ambT=fadeTo(ambA,v,1200,()=>{ if(!v) ambA.pause(); }); S8.amb=v; }catch(e){} }
@@ -9191,7 +9198,7 @@ async function doFx(s,instant){
   else if(op==='show'||op==='cg'||op==='dlgoff'){ applyStep(view,s); render(instant); if(op==='dlgoff'){ const d=q('.pdlg'); if(d) d.classList.remove('on'); typeTok++; typing=false; } }
   else if(op==='eyes'){ if(!instant) resolveShow(v).forEach(k=>{ const c=actor(k); if(c){ c.classList.add('eyeflash'); setTimeout(()=>c.classList.remove('eyeflash'),1500); } }); }
   else if(op==='bgm'){ if(v==='base_fade') baseBgm(instant); else if(v==='stop'||v==='none'){ S8.muteBase=true; } }
-  else if(op==='sfx'){ if(!instant) playSfx(v); }
+  else if(op==='sfx'){ if(!instant){ const a=playSfx(v); if(a&&ext) extSnd.push(a); } }
   else if(op==='cap'){ if(!instant) await capBcast(); }
   else if(op==='punch'){ if(!instant) punch(); }
   else if(op==='crowd'){ crowd(v,v?900:60); }
@@ -9199,9 +9206,9 @@ async function doFx(s,instant){
   else if(op==='mcut'){ if(!instant) cutStart(); }
   else if(op==='fadebg'){ if(instant) setBg(v,true); else await veil(600,300,700,()=>setBg(v,true)); }
   else if(op==='wait'){ if(!instant) await sleep(S8.fast?10:v); }
-  else if(op==='battle'||op==='next'){ /* 흐름 제어는 advance() 가 처리 */ }
+  else if(op==='battle'||op==='next'||op==='choice'){ /* 흐름 제어는 advance() 가 처리 */ }
 }
-async function fxQuiet(upTo){ for(let n=0;n<upTo;n++){ const s=steps[n]; if(!s) continue; if(s.k==='fx'){ if(s.op!=='battle'&&s.op!=='next') await doFx(s,true); } else applyStep(view,s); } }
+async function fxQuiet(upTo){ for(let n=0;n<upTo;n++){ const s=steps[n]; if(!s) continue; if(s.k==='fx'){ if(s.op!=='battle'&&s.op!=='next'&&s.op!=='choice') await doFx(s,true); } else applyStep(view,s); } }
 
 /* ---- 암전 전환: 어두워짐 → 검은 화면에서 교체 → 밝아짐 (장소·시간이 바뀔 때만) ---- */
 let veiling=false;
@@ -9216,7 +9223,7 @@ async function veil(inMs,holdMs,outMs,mid){
 /* ---- 흐름 ---- */
 function loadSteps(){ const st=story(); ph=st.ph; steps=K.stepsFor(ph,st)||[]; }
 async function begin(resume){
-  const st=story(); if(!st||st.ph==='END') return; loadSteps(); mount(); S8.muteBase=true; typeTok++; typing=false;
+  ext=null; const st=story(); if(!st||st.ph==='END') return; loadSteps(); mount(); S8.muteBase=true; typeTok++; typing=false;
   view=newView(); render(true); capOff();
   const my=++tok; idx=resume&&st.at?Math.max(0,steps.findIndex(x=>K.sidOf(x)===st.at)):0; q('.fl').classList.remove('on');
   if(resume&&idx>0){ await fxQuiet(idx); if(my!==tok) return; }
@@ -9228,12 +9235,13 @@ async function advance(my,resumed){
     if(my!==tok||!root) return; const s=steps[idx];
     if(!s){ console.warn('story8: 스텝 끝 도달',ph,idx); return; }
     if(s.k==='fx'){
+      if(ext&&(s.op==='battle'||s.op==='next'||s.op==='choice')){ extFlow(s.op); return; }
       if(s.op==='battle'){ await startBattle(); return; }
       if(s.op==='next'){ await goNext(s.v); return; }
       await doFx(s,false); idx++; continue;
     }
     showWin(s,resumed); resumed=false; waiting=true; winIdx=idx;
-    const r=C.commit(S=>{ S.story.at=K.sidOf(s); return {ok:true}; });
+    const x=ext, r=C.commit(S=>{ if(x) return x.mark(S,K.sidOf(s)); S.story.at=K.sidOf(s); return {ok:true}; });
     saveWarn(!C.saveOK||(r&&r.ok===false&&r.saveBlocked));
     return;
   }
@@ -9241,6 +9249,7 @@ async function advance(my,resumed){
 async function onClick(e){
   if(veiling||(window.RT&&RT.paused())) return;
   if(bcNext){ bcNext(); return; }
+  if(S8.choosing){ if(!C.anyPop()) S8.choosing(); return; }            // SC10 영입 선택: 창을 닫아도 다시 연다(자동 거절 없음)
   if(typing){ skipType=true; return; }                                  // 타이핑 중 클릭/연타: 즉시 표시만(다음 대사로 넘어가지 않음)
   if(!waiting) return; if(!C.saveOK){ saveWarn(true); return; }     // 저장 실패 상태에서는 진행 불가
   if(story()&&G().over) return;
@@ -9255,6 +9264,23 @@ async function goNext(to){
   if(to==='END') return finish();
 }
 function holdLast(){ idx=winIdx; waiting=true; saveWarn(true); }   /* 저장 실패(또는 상태 변경 거부)로 단계 전환이 막힘: 마지막 대화창에 머물고, 다음 클릭에서 같은 전환을 다시 시도 */
+/* 외부 장면(P5-A): 같은 대화창·연출을 쓰고, 저장 위치와 흐름만 호출자가 정한다 */
+function extFlow(op){
+  if(window.RT) RT.stopSkip(); waiting=false; if(op!=='choice') dlgOff();
+  const ok=op==='next'?ext.onDone():op==='battle'?ext.onBattle():(ext.onChoice(),true);
+  if(!ok) holdLast();
+}
+S8.run=async function(cfg){
+  mount(); ext=cfg; ph='P5'; steps=cfg.steps(); typeTok++; typing=false; view=newView(); render(true); capOff();
+  if(cfg.bgm==='base'){ S8.muteBase=false; B.bgmPlay(); } else { S8.muteBase=true; B.bgmStop(); }
+  const my=++tok; idx=cfg.at?Math.max(0,steps.findIndex(x=>K.sidOf(x)===cfg.at)):0; q('.fl').classList.remove('on');
+  if(idx>0){ await fxQuiet(idx); if(my!==tok) return; }
+  await advance(my,idx>0);
+};
+S8.close=async function(){ const my=++tok; waiting=false; await veil(500,250,700,()=>{ if(my!==tok) return; S8.muteBase=false; unmount(); B.bgmPlay(); C.renderAll(); }); };
+S8.toBattle=async function(bt){
+  const my=++tok; waiting=false; if(window.RT) RT.stopSkip(); await veil(500,200,500,()=>{ if(my!==tok) return; S8.muteBase=false; unmount(); C.renderAll(); if(window.__RB) window.__RB.start(bt); });
+};
 async function startBattle(){
   if(window.RT) RT.stopSkip(); garbledStop();
   const r=C.act('proBattleStart'); if(r.ok===false) return holdLast(); dlgOff(); capOff();
@@ -9323,6 +9349,408 @@ S8.newDev=function(A,forced){
 };
 })();
 
+</script>
+<script id="p5-data">
+/* 자동 생성 — CH01 메인 서사 통합 개발 원고 v1.3.2 의 SC09~11 표·나레이션을 기계 추출. 수동 편집 금지. */
+window.S5DATA={
+"LINES": {
+"SC09|multi|R01|경찰관": "작동은 하는군요. 필요할 때 사용하겠습니다.",
+"SC09|solo|R01|경찰관": "작동은 하는군.",
+"SC09|multi|R01|응급구조사": "어? 아직 작동하네! 다행이다!",
+"SC09|solo|R01|응급구조사": "어? 아직 작동하네! 다행이다!",
+"SC09|multi|R01|여학생": "……아무도 없나.",
+"SC09|solo|R01|여학생": "……아무도 없나.",
+"SC09|multi|R01|양궁 선수": "누군가 연락해 올 수도 있겠죠……?",
+"SC09|solo|R01|양궁 선수": "누군가 연락해 올 수도 있겠지……?",
+"SC09|multi|R01|무용수": "……이상하네요. 처음 보는 무전기인데, 왠지 익숙해요.",
+"SC09|solo|R01|무용수": "……처음 보는 물건인데. 왜 이렇게 익숙하지……?",
+"SC09|multi|R01|다이버": "고장 난 건 아니네.",
+"SC09|solo|R01|다이버": "고장 난 건 아니네.",
+"SC09|multi|R01|연구원": "전원은 정상적으로 들어오는군요.",
+"SC09|solo|R01|연구원": "전원은 정상적으로 들어오는군.",
+"SC09|multi|R01|사진작가": "……여기 있던 사람은 어디로 갔을까요?",
+"SC09|solo|R01|사진작가": "……여기 있던 사람은 어디로 갔을까.",
+"SC11|multi|R01|경찰관": "거리에서 움직임이 포착됐습니다.",
+"SC11|solo|R01|경찰관": "거리에서 움직임이 포착됐다.",
+"SC11|multi|R01|응급구조사": "저기 봐요! 저거…… 사람이 아니죠?",
+"SC11|solo|R01|응급구조사": "어? 저거…… 사람이 아니잖아!",
+"SC11|multi|R01|여학생": "……저런 게 여기까지 왔네.",
+"SC11|solo|R01|여학생": "……저런 게 여기까지 왔네.",
+"SC11|multi|R01|양궁 선수": "저기…… 저거 목이 어떻게 된 거죠……?",
+"SC11|solo|R01|양궁 선수": "저거…… 목이 어떻게 된 거지……?",
+"SC11|multi|R01|무용수": "……사람이 취할 수 있는 자세가 아니에요.",
+"SC11|solo|R01|무용수": "……사람이 취할 수 있는 자세가 아니야.",
+"SC11|multi|R01|다이버": "언제부터 저기 있었던 거야?",
+"SC11|solo|R01|다이버": "언제부터 저기 있었던 거야?",
+"SC11|multi|R01|연구원": "저 자세를 유지하고 있다는 것 자체가 비정상적입니다.",
+"SC11|solo|R01|연구원": "저 자세를 유지한다는 것 자체가 비정상적이군.",
+"SC11|multi|R01|사진작가": "……잠깐만요. 저 모습도 남겨 둬야겠어요.",
+"SC11|solo|R01|사진작가": "……저 모습도 남겨 둬야 해.",
+"SC11|multi|R02|경찰관": "거점 주변의 위협을 제거해야 합니다.",
+"SC11|solo|R02|경찰관": "거점 주변의 위협을 제거해야겠다.",
+"SC11|multi|R02|응급구조사": "저걸 계속 놔둘 순 없잖아요!",
+"SC11|solo|R02|응급구조사": "저걸 계속 놔둘 순 없어!",
+"SC11|multi|R02|여학생": "……저 사람들한테 도움을 청해 봤자 소용없겠지.",
+"SC11|solo|R02|여학생": "……누가 도와줄 것도 아니고.",
+"SC11|multi|R02|양궁 선수": "저게 이쪽으로 오기 전에…… 어떻게든 해야겠어요.",
+"SC11|solo|R02|양궁 선수": "이쪽으로 오기 전에 어떻게든 해야 해…….",
+"SC11|multi|R02|무용수": "여기서 계속 기다리는 것도 안전하지는 않겠네요.",
+"SC11|solo|R02|무용수": "여기서 기다리는 것도 안전하지 않겠어.",
+"SC11|multi|R02|다이버": "우리 지낼 곳이잖아. 다른 놈들한테 빼앗길 순 없지.",
+"SC11|solo|R02|다이버": "건물 안으로 들어오기 전에 처리해야겠어.",
+"SC11|multi|R02|연구원": "이곳을 계속 사용하려면 제거할 필요가 있습니다.",
+"SC11|solo|R02|연구원": "이곳을 계속 사용하려면 제거해야겠다.",
+"SC11|multi|R02|사진작가": "여기까지 위험해지면…… 또 다른 곳을 찾아야 하잖아요.",
+"SC11|solo|R02|사진작가": "여기마저 위험해지면 갈 곳이 없어…….",
+"SC11|multi|R03|경찰관": "내부에도 눈이 있습니다. 접근에 주의하십시오.",
+"SC11|solo|R03|경찰관": "내부에도 눈이 있다. 접근에 주의해야겠다.",
+"SC11|multi|R03|응급구조사": "잠깐만! 저 안에도 눈이 있는 거예요?!",
+"SC11|solo|R03|응급구조사": "잠깐만! 저 안에도 눈이 있는 거야?!",
+"SC11|multi|R03|여학생": "……저렇게까지 생길 필요가 있나.",
+"SC11|solo|R03|여학생": "……저렇게까지 생길 필요가 있나.",
+"SC11|multi|R03|양궁 선수": "눈이…… 전부 이쪽을 보고 있어요…….",
+"SC11|solo|R03|양궁 선수": "눈이…… 전부 이쪽을 보고 있어…….",
+"SC11|multi|R03|무용수": "……저런 움직임은 본 적이 없는데. 왜 몸이 먼저 반응하는 거죠?",
+"SC11|solo|R03|무용수": "……본 적도 없는 움직임인데. 왜 몸이 먼저 반응하지?",
+"SC11|multi|R03|다이버": "x발…… 저게 전부 눈이야?",
+"SC11|solo|R03|다이버": "x발…… 저게 전부 눈이야?",
+"SC11|multi|R03|연구원": "새로운 조직이 아닙니다. 처음부터 안쪽에 있었던 겁니다.",
+"SC11|solo|R03|연구원": "새로운 조직이 아니야. 처음부터 안쪽에 있었군.",
+"SC11|multi|R03|사진작가": "아까 본 모습이랑 달라요. ……같은 놈이 맞아요?",
+"SC11|solo|R03|사진작가": "아까 본 모습이랑 달라. ……같은 놈이 맞나?",
+"SC11|multi|R04|경찰관": "위협을 제거했습니다. 복귀하겠습니다.",
+"SC11|solo|R04|경찰관": "위협을 제거했다. 복귀하자.",
+"SC11|multi|R04|응급구조사": "됐어요! 일단 돌아가요!",
+"SC11|solo|R04|응급구조사": "됐다! 이제 돌아가자!",
+"SC11|multi|R04|여학생": "……이제 들어가도 되지?",
+"SC11|solo|R04|여학생": "……돌아가고 싶다.",
+"SC11|multi|R04|양궁 선수": "이제…… 괜찮은 거겠죠?",
+"SC11|solo|R04|양궁 선수": "이제…… 괜찮겠지?",
+"SC11|multi|R04|무용수": "……더 오래 밖에 있을 필요는 없겠네요.",
+"SC11|solo|R04|무용수": "……이제 돌아가야겠어.",
+"SC11|multi|R04|다이버": "끝났네. 돌아가자.",
+"SC11|solo|R04|다이버": "끝났네.",
+"SC11|multi|R04|연구원": "당장의 위협은 제거했습니다.",
+"SC11|solo|R04|연구원": "당장의 위협은 제거했군.",
+"SC11|multi|R04|사진작가": "……이곳도 기록해 둘게요.",
+"SC11|solo|R04|사진작가": "……이곳도 기록해 두자.",
+"SC11|multi|R05|경찰관": "생존 인원을 확인했습니다. 복귀하겠습니다.",
+"SC11|solo|R05|경찰관": "더 이상의 손실은 없어야 한다. 복귀하자.",
+"SC11|multi|R05|응급구조사": "……일단 돌아가요. 더 다치면 안 되니까.",
+"SC11|solo|R05|응급구조사": "……돌아가야 해.",
+"SC11|multi|R05|여학생": "……또 줄었네.",
+"SC11|solo|R05|여학생": "……또 죽었네.",
+"SC11|multi|R05|양궁 선수": "……미안해요. 돌아가요…….",
+"SC11|solo|R05|양궁 선수": "……미안해요…….",
+"SC11|multi|R05|무용수": "……돌아가면 빈자리가 생기겠네요.",
+"SC11|solo|R05|무용수": "……이제 돌아가야겠어.",
+"SC11|multi|R05|다이버": "……여기 더 있으면 안 돼. 가자.",
+"SC11|solo|R05|다이버": "……더 있으면 안 되겠어.",
+"SC11|multi|R05|연구원": "추가적인 피해를 막아야 합니다. 복귀하겠습니다.",
+"SC11|solo|R05|연구원": "추가적인 피해는 막아야겠군.",
+"SC11|multi|R05|사진작가": "……잊지 않을게요. 기록해 둘게요.",
+"SC11|solo|R05|사진작가": "……잊으면 안 돼.",
+"SC10|multi|R01|경찰관": "수신했습니다. 말씀하십시오.",
+"SC10|multi|R02|경찰관": "다른 생존자들과 의사소통은 가능했습니까.",
+"SC10|solo|R01|경찰관": "수신했습니다. 말씀하십시오.",
+"SC10|solo|R02|경찰관": "다른 생존자들과 의사소통은 가능했습니까.",
+"SC10|multi|R01|응급구조사": "네! 들려요! 혹시 다친 데는 없어요?",
+"SC10|multi|R02|응급구조사": "다른 사람들도 지금처럼 대답해 줬어요?",
+"SC10|solo|R01|응급구조사": "네! 들려요! 혹시 다친 데는 없어요?",
+"SC10|solo|R02|응급구조사": "다른 사람들도 지금처럼 대답해 줬어요?",
+"SC10|multi|R01|여학생": "……들려요.",
+"SC10|multi|R02|여학생": "다른 사람들도…… 그쪽 말 알아들어요?",
+"SC10|solo|R01|여학생": "……들려요.",
+"SC10|solo|R02|여학생": "다른 사람들도…… 그쪽 말 알아들어요?",
+"SC10|multi|R01|양궁 선수": "저, 들리세요……?",
+"SC10|multi|R02|양궁 선수": "혹시 다른 사람들과도 대화해 보셨어요?",
+"SC10|solo|R01|양궁 선수": "저, 들리세요……?",
+"SC10|solo|R02|양궁 선수": "혹시 다른 사람들과도 대화해 보셨어요?",
+"SC10|multi|R01|무용수": "네, 듣고 있어요. ……혹시 저랑 전에 이야기하신 적 있나요?",
+"SC10|multi|R02|무용수": "다른 사람들과도 이렇게 대화할 수 있었나요?",
+"SC10|solo|R01|무용수": "네, 듣고 있어요. ……혹시 저랑 전에 이야기하신 적 있나요?",
+"SC10|solo|R02|무용수": "다른 사람들과도 이렇게 대화할 수 있었나요?",
+"SC10|multi|R01|다이버": "들려. 무슨 일이야?",
+"SC10|multi|R02|다이버": "다른 사람들도 네 말을 알아듣던가?",
+"SC10|solo|R01|다이버": "들려. 무슨 일이야?",
+"SC10|solo|R02|다이버": "다른 사람들도 네 말을 알아듣던가?",
+"SC10|multi|R01|연구원": "수신 상태는 양호합니다.",
+"SC10|multi|R02|연구원": "다른 생존자와의 의사소통은 정상적으로 이루어졌습니까?",
+"SC10|solo|R01|연구원": "수신 상태는 양호합니다.",
+"SC10|solo|R02|연구원": "다른 생존자와의 의사소통은 정상적으로 이루어졌습니까?",
+"SC10|multi|R01|사진작가": "네. 잘 들려요.",
+"SC10|multi|R02|사진작가": "혹시 다른 사람들과 이야기해 보신 적 있어요?",
+"SC10|solo|R01|사진작가": "네. 잘 들려요.",
+"SC10|solo|R02|사진작가": "혹시 다른 사람들과 이야기해 보신 적 있어요?"
+},
+"T": {
+"경찰관": [
+"……이 주파수를 사용 중인 생존자가 있습니까.",
+"수신 확인했습니다. 제 말을 이해하시는군요.",
+"아닙니다. 접촉한 생존자들은 제 말을 이해하지 못했습니다. 무기를 내려놓으라고 요구하더군요.",
+"현재 머무르고 계신 장소가 있습니까. 가능하다면 합류하고 싶습니다."
+],
+"응급구조사": [
+"여보세요! 혹시 이거 듣고 있는 사람 있어요?",
+"어?! 잠깐만요! 제 말 알아듣는 거예요?!",
+"아뇨! 도와주려고 했는데 의료품만 두고 꺼지라고 하더라고요!",
+"혹시 그쪽으로 가도 돼요? 저도 도움이 될 수 있어요!"
+],
+"여학생": [
+"……아무도 없어요?",
+"……내 말 들려요? 진짜로?",
+"……다들 이상한 소리 하지 말래요. 자기들한테 가까이 오지도 말라고.",
+"……거기로 가면 안 돼요?"
+],
+"양궁 선수": [
+"저기…… 혹시 듣고 계신 분 있나요?",
+"다행이다…… 제 말이 제대로 들리는 거죠?",
+"아뇨…… 제가 말을 걸면 욕하거나 물건을 던졌어요. 그냥 이야기하고 싶었는데…….",
+"혹시 같이 있어도 될까요……? 혼자 있으니까 너무 무서워서……."
+],
+"무용수": [
+"……여보세요? 혹시 이 주파수를 사용하고 계신 분 있나요?",
+"제 말이 통하는군요……. 다행이에요.",
+"아뇨. 전에 만났던 사람은 저한테 다시는 말을 걸지 말라고 하더군요. ……처음 만난 사람이었는데.",
+"가능하다면 직접 만나서 이야기하고 싶어요. 서로에게 도움이 될 수도 있잖아요."
+],
+"다이버": [
+"이거 듣고 있는 사람 있어? 있으면 대답 좀 해 봐.",
+"……뭐야. 너는 내 말 알아듣네?",
+"아니. 처음엔 가진 물건부터 묻더니, 내 얼굴 보고 질겁하고 도망가던데.",
+"거기 지낼 만한 곳이야? 혼자 다니는 것보단 서로 써먹을 데가 있겠지."
+],
+"연구원": [
+"현재 이 주파수를 수신 중인 분이 계십니까.",
+"제 발화를 이해하셨습니까? ……흥미롭군요.",
+"아닙니다. 제가 접촉한 사람들에게서 동일한 의사소통 장애가 나타났습니다.",
+"직접 만나서 상황을 확인하고 싶습니다. 합류가 가능하겠습니까?"
+],
+"사진작가": [
+"……혹시 이 방송을 듣고 계신 분 있나요?",
+"잠깐만요. 제 말을 이해하신 거죠?",
+"아뇨. 몇 번이나 말을 걸어 봤는데…… 전부 같은 반응이었어요.",
+"같이 이야기해 보고 싶어요. 제가 본 것들이 다른 분들에게도 있었는지……."
+]
+},
+"RES": {
+"경찰관": {
+"accept": "알겠습니다. 해당 위치로 이동하겠습니다.",
+"hold": "알겠습니다. 연락을 기다리겠습니다.",
+"refuse": "……알겠습니다. 통신을 종료합니다."
+},
+"응급구조사": {
+"accept": "좋아요! 금방 갈게요!",
+"hold": "알겠어요! 나중에 꼭 연락해 줘요!",
+"refuse": "아…… 네. 다들 조심해요."
+},
+"여학생": {
+"accept": "……고마워요.",
+"hold": "……기다릴게요.",
+"refuse": "……네."
+},
+"양궁 선수": {
+"accept": "정말요……? 감사해요…….",
+"hold": "네…… 다시 연락해 주세요.",
+"refuse": "아…… 네. 알겠습니다……."
+},
+"무용수": {
+"accept": "고마워요. 그쪽으로 갈게요.",
+"hold": "알겠어요. 연락 기다리고 있을게요.",
+"refuse": "……알겠어요. 조심하세요."
+},
+"다이버": {
+"accept": "좋아. 위치 알려 줘.",
+"hold": "그래. 필요하면 다시 연락해.",
+"refuse": "……됐어. 알아서 할게."
+},
+"연구원": {
+"accept": "확인했습니다. 곧 이동하겠습니다.",
+"hold": "알겠습니다. 통신 주파수를 유지하겠습니다.",
+"refuse": "알겠습니다. 더 이상 방해하지 않겠습니다."
+},
+"사진작가": {
+"accept": "감사해요. 위치를 알려 주세요.",
+"hold": "네. 이 주파수는 기록해 둘게요.",
+"refuse": "……알겠어요. 연락 끊을게요."
+}
+},
+"NAR": {
+"09.01": "누군가 이곳에서 지냈던 모양이다. 벽에는 지도가 걸려 있고, 생활에 필요한 물건들도 남아 있다.",
+"09.02": "테이블 위에는 무전기도 놓여 있다.",
+"09.04": "전원은 들어오지만, 잡음 외에는 아무것도 들리지 않는다.",
+"09.06": "주변 지역 탐사가 가능해졌습니다.",
+"10.02": "무전기에서 잡음이 흘러나온다. 그 사이로 희미하게 사람의 목소리가 들린다.",
+"10.06": "상대는 이쪽의 말을 알아들었다.",
+"11.01": "창밖에서 무언가 끌리는 소리가 들린다.",
+"11.03": "텅 빈 거리 한쪽에 기이한 형체가 서 있다.",
+"11.07": "거점 인근에 위협이 발견되었습니다.",
+"11E.02": "가까이 다가가자, 그것이 천천히 몸을 움직인다.",
+"11E.04": "목이 움직이는 것이 아니다. 접혀 있던 것이 펼쳐지고 있다.",
+"11E.07": "그 뒤편에서도 무언가 움직인다.",
+"11W.A": "거리에서 느껴지던 인기척이 사라진다.",
+"11W.B": "거리는 다시 조용해졌다. 돌아갈 수 있는 사람은 줄어들었다.",
+"11W.SYS": "교차로를 탐사할 수 있게 되었습니다."
+}
+};
+</script>
+<script id="p5-js">
+/* RETURNEE 0% — P5-A: SC09 첫 출발 · SC10 무전기 · SC11 상업 거리의 위협 (승인 원고 v1.3.2)
+ *  - 장면 표시는 8-A 서사 엔진(S8.run)을 그대로 쓴다. 상태는 회차 저장 G.p5 = {sc10, sc11, enc, at, battle, after}.
+ *  - SC09~11 에는 별도 화자 우선순위 표가 없어, 승인된 선택 규칙의 fallback(indexedPick, 합류 순서)을 쓴다.
+ *  - 정식 서사(SC08 완료) 회차에만 동작한다. 검증 환경 저장에는 story 가 없어 실행되지 않는다. */
+(function(){
+'use strict';
+const B=window.B7, C=B.core, X=B.ext, K=window.S8CORE, S8=window.__S8, D=window.S5DATA, ACT=C.ACT;
+Object.assign(window.S8DATA.LINES,D.LINES);
+const PRESET='[CH01 시험 03] 역행자 1 + 공복견 1';
+const G=()=>C.G, why=m=>({ok:false,why:m});
+const live=S=>!!(S&&!S.test&&S.story&&S.story.ph==='END'&&!S.over&&S.p5);
+const order=(S,ids)=>S.joinOrder.filter(id=>ids.includes(id));
+const owned=S=>order(S,C.owned(S));
+const fighters=S=>order(S,S.slots.b.filter(Boolean));
+const pick=(pool,i,ex)=>{ const p=pool.filter(x=>x!==ex); return K.indexedPick([],p.length?p:pool,i); };
+const br=pool=>pool.length===1?'solo':'multi';
+const F=(op,v)=>({k:'fx',op,v});
+const N=key=>({k:'nar',id0:'P5-'+key,text:D.NAR[key]});
+const SYS=key=>({k:'nar',sys:true,id0:'P5-'+key,text:D.NAR[key]});
+const Q=(id,text)=>({k:'dlg',id0:id,who:'???',text});
+const R=(scene,b,slot,id)=>({k:'ret',scene,branch:b,slot,id});
+/* 화면에는 최대 4명. 화자는 반드시 포함한다 */
+const show=(pool,sp)=>{ const must=pool.filter(x=>sp.includes(x)), rest=pool.filter(x=>!sp.includes(x)); const set=must.concat(rest).slice(0,4); return F('show',pool.filter(x=>set.includes(x)).map(id=>({id}))); };
+
+const SCENES={
+  sc09(S){ const p=owned(S), a=pick(p,0);
+    return [F('bg','sc08'), show(p,[a]), N('09.01'), N('09.02'), F('dlgoff'), F('sfx','radio_ring'), F('wait',450), F('sfx','radio_noise'), F('wait',700),
+      N('09.04'), R('SC09',br(p),'R01',a), SYS('09.06'), F('next')]; },
+  sc10(S){ const c=S.p5.sc10, p=owned(S).filter(x=>x!==c.id), T=D.T[K.NAME_KO[c.id]];
+    if(c.stage==='result') return [F('bg','sc08'), show(p,[]), Q('P5-10.res',D.RES[K.NAME_KO[c.id]][c.res]), F('next')];
+    return [F('bg','sc08'), show(p,[c.sp]), F('sfx','radio_ring'), F('wait',450), F('sfx','radio_noise'), N('10.02'),
+      Q('P5-10.T01',T[0]), R('SC10',c.br,'R01',c.sp), Q('P5-10.T02',T[1]), N('10.06'), R('SC10',c.br,'R02',c.sp), Q('P5-10.T03',T[2]), Q('P5-10.T04',T[3]), F('choice')]; },
+  sc11a(S){ const p=owned(S), a=pick(p,0), b=pick(p,1,a), m=br(p);
+    return [F('bg','sc08'), show(p,[a,b]), F('sfx','brick'), F('wait',900), N('11.01'), F('dlgoff'), F('cg','sc11a'), F('wait',900), N('11.03'),
+      R('SC11',m,'R01',a), R('SC11',m,'R02',b), F('dlgoff'), F('cg',null), F('fadebg','sc08'), SYS('11.07'), F('next')]; },
+  sc11b(S){ const p=fighters(S), a=pick(p,2);
+    return [F('bg','street'), show(p,[a]), N('11E.02'), F('dlgoff'), F('sfx','crunch'), F('cg','sc11b'), F('wait',1100), N('11E.04'), R('SC11',br(p),'R03',a),
+      F('sfx','growl'), N('11E.07'), F('battle')]; },
+  sc11w(S){ const v=S.p5.after, p=order(S,v.sur.filter(id=>C.owned(S).includes(id)));
+    const out=[F('bg','street'), show(p,p.slice(0,1)), N(v.dead?'11W.B':'11W.A')];
+    if(p.length) out.push(R('SC11',br(p),v.dead?'R05':'R04',pick(p,v.dead?4:3)));
+    out.push(SYS('11W.SYS'), F('next')); return out; }
+};
+const BGM={sc09:'base',sc10:'base',sc11a:'none',sc11b:'none',sc11w:'none'};
+
+/* ================================================================== 상태 변경 */
+ACT.p5Sc09=function(S){ S.flags.sc09=true; S.p5.at=null; return {ok:true}; };     // 시작 물자 추가 지급·회복 없음
+ACT.p5Sc10Init=function(S){
+  if(S.p5.sc10) return {ok:true};
+  const c=S.p4.contactLog.find(x=>x.n===1), id=c&&c.id;       // P4 가 이미 뽑아 둔 후보를 그대로 사용(재추첨 없음)
+  if(!id||!S.rec.offers.some(o=>o.id===id)){ S.p5.sc10={id:id||null,stage:'done',res:null}; return {ok:true}; }
+  const p=owned(S); S.p5.sc10={id,stage:'contact',res:null,sp:pick(p,0),br:br(p)}; return {ok:true};
+};
+ACT.p5Sc10Done=function(S){ S.p5.sc10.stage='done'; S.p5.at=null; return {ok:true}; };
+ACT.p5Sc11Open=function(S){ if(S.p5.sc11!=='none') return {ok:true}; S.p5.sc11='active'; S.p5.at=null; return {ok:true}; };
+ACT.p5After=function(S){ S.p5.after=null; S.p5.at=null; return {ok:true}; };
+/* 영입 화면의 선택을 같은 저장 안에서 기록한다(선택 직후 종료해도 결과 대사부터 재개) */
+[['recruit','accept'],['hold','hold'],['refuse','refuse']].forEach(([fn,res])=>{ const orig=ACT[fn];
+  ACT[fn]=function(S,a){ const r=orig.call(this,S,a); const c=S.p5&&S.p5.sc10; if(r&&r.ok!==false&&c&&c.stage==='contact'&&a&&a.id===c.id){ c.stage='result'; c.res=res; S.p5.at=null; } return r; }; });
+ACT.p5Start=function(S){
+  if(S.p5.sc11!=='active') return why('진행할 수 있는 사건이 아닙니다'); if(S.exp.cur) return why('원정 중에는 갈 수 없습니다');
+  if(S.p5.battle) return {ok:true,battle:JSON.parse(JSON.stringify(S.p5.battle))};
+  const us=S.slots.b.filter(Boolean); if(!us.length) return why('출전할 귀환자가 없습니다');
+  S.p5.enc=true; S.p5.at=null;                                                        // 식량 0 · 적 상태는 매번 초기값
+  S.p5.battle={id:'SC11_'+((S.rev|0)+1),name:'상업 거리',preset:PRESET,bg:'street01',boss:false,seed:((((S.rev|0)+1)*2654435761+11939)>>>0)||1,
+    units:us.map(id=>({id,hp:S.u[id].hp,sh:S.u[id].sh,ch:Math.min(S.u[id].ch,50)}))};
+  return {ok:true,battle:JSON.parse(JSON.stringify(S.p5.battle))};
+};
+ACT.p5Result=function(S,{id,res}){
+  const bt=S.p5&&S.p5.battle; if(!bt||bt.id!==id) return why('이미 처리된 전투 결과입니다');
+  const isDead=r=>r.dead||r.shattered||r.hp<=0||r.sh>=100;
+  if(res.timeout&&res.units.some(r=>!isDead(r))){ S.p5.battle=null; return {ok:true,p5:true,id,name:bt.name,result:'timeout',timeout:true,units:[],deaths:[],wipe:false,over:false,reward:null,promoted:null}; }
+  const units=[], deaths=[];
+  for(const st of bt.units){
+    const r=res.units.find(x=>x.id===st.id); if(!r||!S.u[st.id]) continue; const u=S.u[st.id], before={hp:u.hp,sh:u.sh,ch:u.ch};
+    if(isDead(r)){ const cause=(r.shattered||r.sh>=100)?'shatter':'hp'; X.p4.kill(S,st.id,cause); deaths.push({id:st.id,cause}); units.push({id:st.id,before,dead:true,cause,max:C.maxHp(st.id)}); }
+    else { u.hp=C.clamp(Math.round(r.hp),1,C.maxHp(st.id)); u.sh=C.clamp(r.sh,0,99.999); u.ch=C.clamp(Math.floor(r.ch),0,50); units.push({id:st.id,before,after:{hp:u.hp,sh:u.sh,ch:u.ch},dead:false,max:C.maxHp(st.id)}); }
+  }
+  S.p5.battle=null;
+  const sm={ok:true,p5:true,id,name:bt.name,result:res.result==='win'?'win':'lose',units,deaths,boss:false,wipe:false,over:false,committed:false,reward:null,promoted:null};
+  if(res.result==='win'){      // 해결 · 마커 제거 · 원정 제한 해제 · 교차로 개방 · 거점 복귀를 한 번에 확정. 유효 원정·회복·보상·영입 없음
+    S.p5.sc11='done'; S.flags.b03=true; S.p4.phase2Ready=S.p4.valid>=2;
+    S.p5.after={dead:deaths.length>0,sur:units.filter(x=>!x.dead).map(x=>x.id)}; S.p5.at=null; return sm;
+  }
+  sm.wipe=true; sm.promoted=X.p4.promote(S); sm.over=X.p4.gameOver(S,{exp:null,place:null,seq:S.exp.seq}); return sm;
+};
+
+/* ================================================================== 장면 진행 */
+let starting=false, watch=0;
+const act=(name,a)=>{ const r=C.act(name,a); if(r.ok===false){ C.toast(r.why); return null; } return r; };
+function play(id){
+  const S=G(), at=S.p5.at&&S.p5.at.sc===id?S.p5.at.id:null;
+  S8.run({ id, at, bgm:BGM[id], steps:()=>SCENES[id](G()),
+    mark:(S,sid)=>{ S.p5.at={sc:id,id:sid}; return {ok:true}; },
+    onDone:()=>{
+      const name={sc09:'p5Sc09',sc10:'p5Sc10Done',sc11a:'p5Sc11Open',sc11w:'p5After'}[id];
+      if(!act(name)) return false; S8.close(); return true; },
+    onChoice:()=>choose(),
+    onBattle:()=>{ const r=act('p5Start'); if(!r) return false; S8.toBattle(r.battle); return true; }
+  });
+}
+function openRec(){ const c=G().p5.sc10; if(!c||c.stage!=='contact') return; const l=document.getElementById('b7pops'); if(l) l.style.zIndex=61; B.openRecruit(c.id); }
+function choose(){
+  S8.choosing=openRec; openRec(); clearInterval(watch);
+  watch=setInterval(()=>{ const S=G(); if(!S8.active){ clearInterval(watch); S8.choosing=null; return; }
+    if(!S||!S.p5.sc10||S.p5.sc10.stage!=='result') return;
+    clearInterval(watch); S8.choosing=null; C.closePop('rec',true); const l=document.getElementById('b7pops'); if(l) l.style.zIndex=''; play('sc10'); },150);
+}
+function pending(S){
+  if(!live(S)||S.p5.battle) return null;
+  if(!S.flags.sc09) return 'sc09';
+  const p=S.p5;
+  if(p.after) return 'sc11w';
+  if(p.sc11==='none'&&S.p4.chances>=1) return p.sc10&&p.sc10.stage==='done'?'sc11a':'sc10';
+  return null;
+}
+let stable=0;
+function idle(){
+  if(!document.body.classList.contains('b7on')||document.getElementById('s8veil')||document.getElementById('rbEnd')||document.getElementById('b7over')) return false;
+  if(S8.active||starting||C.anyPop()) return false; const en=document.getElementById('b7entry'); if(en&&en.offsetParent) return false;
+  if(window.RT&&RT.paused&&RT.paused()) return false; return B.explore.screen==='base';
+}
+setInterval(()=>{
+  const S=G(); const id=S&&idle()?pending(S):null; if(!id){ stable=0; return; }
+  if(++stable<2) return; stable=0;
+  if(id==='sc10'&&!S.p5.sc10){ act('p5Sc10Init'); return; }      // 후보가 없으면 여기서 done → 다음 주기에 SC11
+  starting=true; try{ play(id); }finally{ starting=false; }
+},250);
+
+/* ================================================================== 도시 지도의 필수 사건 */
+X.p5Shops=()=>{
+  const S=G(); if(!live(S)||S.p5.sc11!=='active') return;
+  const names=fighters(S).map(C.nm);
+  C.ask({title:'상업 거리',body:`거점 인근에서 발견한 위협이 있는 곳입니다.<br>출발 비용: 없음<br>전투 인원: <b>${names.length}</b>명 (${names.join(', ')})`,ok:'이동',onOk:()=>{
+    if(G().p5.enc){ const r=act('p5Start'); if(!r) return; C.sfx('door_slam'); B.explore.setScreen('base'); S8.toBattle(r.battle); }   // 재도전: 발견·조우 연출 생략
+    else { C.fade(1,700); B.explore.setScreen('base'); play('sc11b'); }
+  }});
+};
+
+/* ================================================================== 전투 연결 */
+const oRes=X.battleResult, oAfter=X.afterBattle, oStart=X.afterStart, oCp=X.battleCheckpoint;
+X.battleResult=(id,res)=>{ const g=G(); if(g&&g.p5&&g.p5.battle&&g.p5.battle.id===id){ const r=C.act('p5Result',{id,res}); return r.ok===false?{failed:true,why:r.why}:r; } return oRes(id,res); };
+X.afterBattle=(sm)=>{
+  if(!(sm&&sm.p5)) return oAfter(sm);
+  B.fromBattle(); B.explore.setScreen('base');
+  if(sm.over){ B.explore.showOver(); return; }
+  if(sm.timeout) C.toast('전투가 중단되었습니다. 위협은 남아 있습니다.');
+  else if(sm.wipe) C.toast((sm.promoted?C.nm(sm.promoted)+' — 예비에서 전투 슬롯으로 승격. ':'')+'위협은 아직 남아 있습니다.',4200);
+};
+X.battleCheckpoint=(id,snap)=>{ const g=G(); if(g&&g.p5&&g.p5.battle&&g.p5.battle.id===id){ g.p5.battle.snap=snap; return C.persist(); } return oCp(id,snap); };
+X.afterStart=()=>{
+  oStart&&oStart(); const S=G(); stable=0;
+  if(live(S)&&S.p5.battle){ const bt=JSON.parse(JSON.stringify(S.p5.battle)); setTimeout(()=>{ const g=G(); if(window.__RB&&g&&g.p5.battle&&g.p5.battle.id===bt.id) window.__RB.start(bt); },60); }
+};
+window.__P5={pending:()=>pending(G()),SCENES};
+})();
 </script>
 <script id="merge-js">
 /* 통합: 셸(상위 페이지)에서 ?from=shell 로 열렸을 때만 동작. 단독으로 열면 기존 개발 시작 화면 그대로. */
