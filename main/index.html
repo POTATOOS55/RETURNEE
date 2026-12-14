@@ -6437,6 +6437,13 @@ body.rbat #musDbg,body.rbat #sndTest,body.rbat #musTest{display:none!important}
 .pn.lock img,.pn.new img{opacity:.8}
 .pn:hover img{transform:scale(1.15)}
 #b7plan .lg{position:absolute;left:0;bottom:-2px;font-size:10px;color:#7d766c}
+#b7inv{position:absolute;inset:0;z-index:55;cursor:progress}
+#b7inv .box{position:absolute;transform:translate(-50%,0);width:176px;padding:8px 12px 7px;background:rgba(16,14,13,.92);border:1px solid #6a5f50;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.55);text-align:center;color:#e4dccb;font-size:13px}
+#b7inv i{display:block;height:5px;margin:6px 0 4px;background:#2a2622;border-radius:3px;overflow:hidden}
+#b7inv i b{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c6a4c,#c9ad76)}
+#b7inv small{font-size:11px;color:#8d8477}
+.b7r{position:relative;white-space:nowrap}
+.b7r .pd{position:absolute;left:8px;top:33px;font-size:10px;line-height:13px;color:#d4a85a;white-space:nowrap;background:rgba(16,14,13,.9);padding:0 5px;border-radius:2px}
 #b7msg{position:absolute;left:22px;bottom:158px;z-index:6;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:520px}
 #b7msg div{background:rgba(14,12,14,.9);border-left:3px solid #8a7b5e;padding:5px 12px;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;font-weight:500;font-size:14px;color:#e6dfd0;transition:opacity .5s}
 #b7msg div.out{opacity:0}
@@ -6689,9 +6696,12 @@ const STAT_KO={atk:'공격력',def:'방어력',spd:'속도',hit:'명중',eva:'�
 const SH_COL=['#8a8780','#b09a62','#b4733f','#a8443f','#a8443f'];
 const MAXOWN=5, NBATTLE=4;
 const HEAL_PCT=.30, SUPP_PP=30, FREE_PCT=.20;
-const KEY_R='returnee.7c1.save.real', KEY_T='returnee.7c1.save.test', KEY_P='returnee.8a.save.dev';   /* 8-A: 개발 진입(SC05~08) 전용 저장 — 정식·시험 저장과 분리 */
-// 시험 데이터(정식 콘텐츠 아님): 실제 CH01 가격·재고·시작 자원은 미정
-const TEST_START={res:{food:3,medical:3,trade:6,supp:2}, barter:{prices:{food:2,medical:3},stock:{food:6,medical:4}}};
+const KEY_R='returnee.7c1.save.real', KEY_T='returnee.p3.save.check', KEY_P='returnee.8a.save.dev';   /* 8-A: 개발 진입(SC05~08) 전용 저장 — 정식·시험 저장과 분리 */
+/* P3 확정 경제(기준표): 본편 시작 식량4·의료품1·교환0 (SC08 완료 시 한 번 지급), 거래 식량 가격3 재고2 · 의료품 가격4 재고1 (지하주차장 전달구) */
+const START_RES={food:4,medical:1,trade:0,supp:0};
+const MARKET={prices:{food:3,medical:4},stock:{food:2,medical:1}};
+const newFlags=check=>({sc09:!!check,b03:!!check,phase:'p1',clueA:false,clueB:false,start:!!check});   // check = 검증 환경(모든 장소 개방)
+function grantStart(S){ if(S.flags.start) return; S.flags.start=true; S.res.food+=START_RES.food; S.res.medical+=START_RES.medical; S.res.trade+=START_RES.trade; }
 /* P1: 진행 난수(영입·랜덤 사건·지도 후보) — 전투 난수(엔진 S.rs)·표현 난수(Math.random)와 분리. 상태는 회차 저장에 함께 보관 */
 const PRNG={
   seed(){ const a=new Uint32Array(1); try{ crypto.getRandomValues(a); }catch(e){ a[0]=(Date.now()^(performance.now()*1000))>>>0; } return a[0]||1; },
@@ -6701,7 +6711,6 @@ const PRNG={
 };
 const SAVE_V=3;                                                      // 회차 저장 형식. 이전 형식(1·2)은 이어하지 않는다(안내 후 새 게임)
 function joinAdd(S,id){ if(!S.joinOrder.includes(id)) S.joinOrder.push(id); }   // 영입 '확정' 시에만 호출. 순서는 삭제·재정렬하지 않는다
-const REAL_START={res:{food:0,medical:0,trade:0,supp:0}, barter:{prices:{food:null,medical:null},stock:{food:0,medical:0}}};   // 미정 → 0/0 (콘텐츠 데이터가 채울 자리)
 
 const nm=id=>NAME[id]||id;
 const maxHp=id=>RET()[id].hp;
@@ -6730,7 +6739,7 @@ let G=null, saveOK=true, savedAt=0, busy=false;
 const DEV={failSave:false};
 
 function newState(party,test){
-  const base=test?TEST_START:REAL_START, S={v:SAVE_V,test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
+  const base={res:test?START_RES:{food:0,medical:0,trade:0,supp:0},barter:MARKET}, S={v:SAVE_V,flags:newFlags(test),test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
     res:{...base.res}, slots:{b:[null,null,null,null],r:null}, u:{}, dead:[], released:[],
     rec:{offers:[],cand:{}}, barter:JSON.parse(JSON.stringify(base.barter)),
     exp:{lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},deaths:[],over:null};          // exp: 원정 상태 · deaths: 영구 사망 기록 · over: 게임 오버
@@ -6771,6 +6780,8 @@ function readSave(key,test){
   try{ const S=JSON.parse(j); if(S&&(S.v===1||S.v===2)) return {st:'old'};
     if(!S||S.v!==SAVE_V||(test==='pro'?!S.pro:(!!S.test!==!!test||!!S.pro))) return {st:'broken'};
     if(!test&&S.story&&!S.story.D) return {st:'old'};   // D 없는 이전 회차는 이어하지 않는다
+    if(!S.flags){ S.flags=newFlags(test); S.barter=JSON.parse(JSON.stringify(MARKET));      // v1.4 이전 회차: 진행 기록을 채우고, 이미 거점에 도착한 회차에는 시작 물자를 한 번 지급
+      if(S.story&&S.story.ph==='END') grantStart(S); }
     S.exp=Object.assign({lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},S.exp||{}); S.deaths=S.deaths||[]; if(S.over===undefined) S.over=null; validate(S); return {st:'ok',S}; }catch(e){ return {st:'broken'}; }
 }
 function loadSave(test){
@@ -6872,7 +6883,7 @@ const ACT={
     else if(op==='hp'){ const u=S.u[a]; if(!u) return why('대상 없음'); u.hp=clamp(u.hp+b,1,maxHp(a)); }
     else if(op==='sh'){ const u=S.u[a]; if(!u) return why('대상 없음'); u.sh=clamp(u.sh+b,0,99); }
     else if(op==='ch'){ const u=S.u[a]; if(!u) return why('대상 없음'); u.ch=clamp(u.ch+b,0,100); }
-    else if(op==='stock'){ S.barter.stock.food=6; S.barter.stock.medical=4; }
+    else if(op==='stock'){ S.barter.stock=Object.assign({},MARKET.stock); }
     else if(op==='resetplaces'){ if(S.exp.cur) return why('원정 중에는 초기화할 수 없습니다'); S.exp.places={}; }
     return {ok:true};
   }
@@ -6899,9 +6910,9 @@ const HS=[
  {id:'aid',name:'구급 상자',desc:'치료 · 파쇄 억제제 사용',icon:'icon_explore_interact',c:[1580,486],
   poly:[[1516,452],[1560,452],[1566,441],[1600,441],[1606,452],[1644,456],[1646,520],[1600,536],[1522,526]],
   avail:()=>({ok:true}),run:()=>openAid(null,null)},
- {id:'door',name:'경비실 문',desc:'물자 교환',icon:'icon_explore_interact',c:[1302,440],
+ {id:'door',name:'경비실 문',desc:'비어 있는 경비실',icon:'icon_explore_interact',c:[1302,440],
   poly:[[1219,268],[1386,268],[1386,612],[1219,612]],
-  avail:()=>({ok:true}),run:()=>knockThenBarter()},
+  avail:()=>({ok:false,why:'물자 교환은 지하주차장 경비실 전달구에서 할 수 있습니다'}),run:()=>{}},
  {id:'radio',name:'무전기',desc:'영입 신호 확인',icon:'icon_explore_interact',c:[1136,572],
   poly:[[1166,462],[1174,462],[1176,538],[1204,540],[1204,606],[1180,622],[1122,626],[1110,612],[1070,602],[1068,540],[1160,538]],
   avail:()=>G&&G.rec.offers.length?{ok:true}:{ok:false,why:'지금은 수신된 영입 신호가 없습니다'},run:()=>openRecruit()}
@@ -6921,7 +6932,7 @@ function buildScene(){
     h.hit.addEventListener('pointerleave',()=>hsHover(h,false)); h.hit.addEventListener('click',e=>hsClick(h,e));
   });
   badgeEl=new Image(); badgeEl.src=AS+'icon_alert_radio.png'; badgeEl.className='b7badge'; badgeEl.style.display='none'; st.appendChild(badgeEl);
-  const top=el('div'); top.id='b7top'; top.innerHTML=`<div id="b7loc"><div class="ch"></div><div class="nm"></div></div><div id="b7test">시험 데이터</div><div id="b7save"></div><div id="b7res"></div><div id="b7set" data-tip="설정" title="">⚙</div>`; st.appendChild(top);
+  const top=el('div'); top.id='b7top'; top.innerHTML=`<div id="b7loc"><div class="ch"></div><div class="nm"></div></div><div id="b7test">검증 환경</div><div id="b7save"></div><div id="b7res"></div><div id="b7set" data-tip="설정" title="">⚙</div>`; st.appendChild(top);
   const bot=el('div'); bot.id='b7bot'; st.appendChild(bot);
   const pops=el('div'); pops.id='b7pops'; st.appendChild(pops);
   const tip=el('div'); tip.id='b7tip'; tip.innerHTML='<div class="in"></div>'; st.appendChild(tip);
@@ -6942,7 +6953,6 @@ function hsMove(h,e){ if(hover===h&&!anyPop()) placeTip(e); }
 function hsTipText(h){
   const av=hsState(h); let extra='';
   if(h.id==='aid') extra=`의료품 ${G.res.medical} · 파쇄 억제제 ${G.res.supp}`;
-  if(h.id==='door') extra='식량·의료품를 교환 물자로 교환';
   if(h.id==='table'){ const n=owned(G).length; extra=`보유 ${n}/${MAXOWN}명`; }
   if(h.id==='radio'&&av.ok) extra=`영입 신호 ${G.rec.offers.length}건`;
   return {t:h.name,d:[h.desc,extra].filter(Boolean).join(' · '),w:av.ok?'':av.why};
@@ -6969,10 +6979,11 @@ let lastRes=null;
 function resClass(k,v){ if(k==='food') return v===0?'warn':v===1?'caution':''; return v===0?'n0':''; }
 const RESDEF=[['food','식량','icon_food','식량','원정 출발에 사용 (보통 원정 1)'],['medical','의료품','icon_medical','의료품','귀환자 1명의 HP를 최대 HP의 30% 회복'],['trade','교환 물자','icon_trade_supplies','교환 물자','경비실에서 식량·의료품와 교환'],['supp','파쇄 억제제','icon_fracture_suppressant','파쇄 억제제','귀환자 1명의 파쇄도를 30%p 낮춤']];
 function renderTop(){
-  $('#b7loc .ch').textContent='CH.'+String(G.chapter).padStart(2,'0'); $('#b7loc .nm').textContent=(X.locName&&X.locName())||G.loc;
+  $('#b7loc .ch').textContent=''; $('#b7loc .nm').textContent=(X.locName&&X.locName())||G.loc;
   $('#b7test').style.display=G.test?'block':'none'; { const lw=$('#b7loc').offsetWidth; $('#b7test').style.left=Math.max(300,lw+44)+'px'; }   /* 긴 장소명과 겹치지 않게 */
-  $('#b7res').innerHTML=RESDEF.map(([k,l,ic])=>`<div class="b7r ${k} ${resClass(k,G.res[k])}" data-res="${k}"><img src="${AS}${ic}.png" alt=""><span class="n">${G.res[k]}</span><span class="l">${l}</span></div>`).join('');
+  $('#b7res').innerHTML=RESDEF.map(([k,l,ic])=>`<div class="b7r ${k} ${resClass(k,G.res[k])}" data-res="${k}"><img src="${AS}${ic}.png" alt=""><span class="n">${G.res[k]}</span><span class="l">${l}</span>${pendOf(k)?`<span class="pd">미확정 ${pendOf(k)}</span>`:''}</div>`).join('');
 }
+function pendOf(k){ const c=G.exp&&G.exp.cur; return c&&c.seg?Math.min(c.seg.gained[k]||0,G.res[k]):0; }   /* 이번 원정에서 얻어 복귀 전에는 확정되지 않은 양 */
 function flashRes(before){ if(!before) return; requestAnimationFrame(()=>{ for(const k of Object.keys(G.res)) if(before[k]!==G.res[k]){ const e=$(`#b7res .b7r.${k}`); if(e){ e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); } } }); }
 const hms=t=>{const d=new Date(t),f=n=>String(n).padStart(2,'0');return f(d.getHours())+':'+f(d.getMinutes())+':'+f(d.getSeconds());};
 let shownAt=0, saveT=0;
@@ -7146,7 +7157,7 @@ function renderBarter(body){
   const b=G.barter, q=UI.bar.qty; for(const [k] of ITEMS){ const mx=maxBuy(k); q[k]=clamp(q[k],0,mx); }
   const cost=barterTotals(), pend=tradePend(G), avail=tradeAvail(G), left=avail-cost, any=ITEMS.some(([k])=>q[k]>0);
   body.innerHTML=`<div style="margin-top:4px" class="b7sub">공용 교환 물자로 식량·의료품를 교환합니다 · 고정 가격 · 재고는 지정된 이야기 사건에서만 보충됩니다 · 되팔기·장비·파쇄 억제제 거래 없음</div>
-   ${G.test?'<div style="color:#d4a85a;font-size:12.5px;margin:2px 0 6px">※ 가격·재고는 시험 데이터입니다 (정식 CH01 수치 아님)</div>':'<div style="height:8px"></div>'}
+   <div style="height:8px"></div>
    <table class="b7shop"><tr><th>품목</th><th>교환 비용</th><th>남은 재고</th><th>보유</th><th>교환 수량</th></tr>
    ${ITEMS.map(([k,l,ic])=>{ const p=b.prices[k], mx=maxBuy(k); return `<tr><td><img class="b7ico2" src="${AS}${ic}.png">${l}</td><td><img class="b7ico2" src="${AS}icon_trade_supplies.png">${p>0?p:'미정'} / 개</td><td>${b.stock[k]}</td><td>${G.res[k]}</td>
      <td><span class="b7qty"><button class="b7btn" data-act="qty" data-k="${k}" data-d="-1">−</button><span class="q">${q[k]}</span><button class="b7btn" data-act="qty" data-k="${k}" data-d="1">+</button><button class="b7btn" data-act="qty" data-k="${k}" data-d="max">최대(${mx})</button></span></td></tr>`; }).join('')}</table>
@@ -7248,13 +7259,13 @@ function showEntry(){
   en.innerHTML=`<h1>RETURNEE 0%</h1><div class="sub">8-A SC05~08 공통 도입부 통합 빌드 (개발 진입)</div>
    ${hasSave(false)?'<button class="b7btn" data-e="cont_r">이어하기 (실제 저장)</button>':''}
    ${hoParty?'<button class="b7btn" data-e="new_r">선택 화면 귀환자로 새 게임 시작</button>':''}
-   ${hasSave(true)?'<button class="b7btn" data-e="cont_t">이어하기 (시험 저장)</button>':''}
-   <button class="b7btn" data-e="new_t">새 시험 시작 — 경찰관 · 여학생 · 연구원</button>
+   ${hasSave(true)?'<button class="b7btn" data-e="cont_t">이어하기 (검증 환경)</button>':''}
+   <button class="b7btn" data-e="new_t">P3 검증 환경 시작 — 모든 장소 개방</button>
    ${hasSave('pro')?'<button class="b7btn" data-e="s8_cont">이어하기 (8-A 개발 저장)</button>':''}
    <button class="b7btn" data-e="s8_new">8-A 개발 진입 — SC05 공통 도입부부터</button>
    <button class="b7btn" data-e="battle">전투 프로토타입 (기존 6-P1)</button>
    <button class="b7btn" data-e="battle_pk">집합체 전투 시험 — 지하주차장 배경</button>
-   <div class="nt">시험 시작은 정식 콘텐츠가 아닌 시험 데이터(자원·거래 가격/재고)를 사용하며, 실제 저장과 분리되어 저장됩니다.<br>정식 새 게임은 귀환자 선택 화면의 결과(핸드오프)로만 시작됩니다.</div>`;
+   <div class="nt">검증 환경은 정식 장소·물자 데이터를 쓰되 개방 조건을 모두 풀어 둔 별도 저장입니다. 본편 저장과 섞이지 않습니다.<br>정식 새 게임은 귀환자 선택 화면의 결과(핸드오프)로만 시작됩니다.</div>`;
   st.appendChild(en); en._hoParty=hoParty; fit();
 }
 function entryClick(e){
@@ -7265,7 +7276,7 @@ function entryClick(e){
   if(k==='cont_t'){ const S=loadSave(true); if(S) startGame(S); return; }
   if(k==='cont_r'){ const S=loadSave(false); if(S) startGame(S); return; }
   if(k==='new_t'){ const go=()=>{ wipeSave(KEY_T); startGame(newState(['police','student','researcher'],true)); };
-    if(hasSave(true)) ask({title:'새 시험 시작',body:'기존 시험 저장이 <b>삭제</b>됩니다.<br><span class="warn">되돌릴 수 없습니다.</span>',ok:'삭제하고 시작',danger:true,onOk:go}); else go(); return; }
+    if(hasSave(true)) ask({title:'검증 환경 새로 시작',body:'기존 검증 저장이 <b>삭제</b>됩니다.<br><span class="warn">되돌릴 수 없습니다.</span>',ok:'삭제하고 시작',danger:true,onOk:go}); else go(); return; }
   if(k==='new_r'){ const go=()=>{ wipeSave(KEY_R); startGame(newState(en._hoParty,false)); };
     if(hasSave(false)) ask({title:'새 게임',body:'기존 저장이 <b>삭제</b>됩니다.<br><span class="warn">되돌릴 수 없습니다.</span>',ok:'삭제하고 시작',danger:true,onOk:go}); else go(); return; }
 }
@@ -7401,7 +7412,7 @@ function init(){
   if(q.get('mode')==='battle') toBattle();
 }
 
-window.B7={ wipeSave, PRNG, ext:X, core:{el,$,clamp,commit,ACT,act,openPop,closePop,ask,toast,sfx,nm,maxHp,owned,eyes,AS,pops,UI,renderAll,hideTip,tipHtml,placeTip,stageXY,anyPop,H,puff,fade,fly,RESDEF,persist,IDS,ROLE,slotOf,get G(){return G},get busy(){return busy},get saveOK(){return saveOK}}, get state(){ return G; }, get bgm(){ return bgm; }, get lamp(){ return lamp; }, act, commit, ACT, owned, slotOf, healAmt, stageOf, maxHp, validate, persist, loadSave, newState, startGame, openManage, openAid, openRecruit, openBarter, DEV, KEY_T, KEY_R, KEY_P, bgmPlay, bgmStop, toBattle, fromBattle, UI, HS, stageDiffText, effAt };
+window.B7={ wipeSave, PRNG, ext:X, core:{el,$,clamp,commit,ACT,act,openPop,closePop,ask,toast,sfx,nm,maxHp,owned,eyes,AS,pops,UI,renderAll,hideTip,tipHtml,placeTip,stageXY,anyPop,H,puff,fade,fly,RESDEF,persist,IDS,ROLE,slotOf,get G(){return G},get busy(){return busy},get saveOK(){return saveOK}}, get state(){ return G; }, get bgm(){ return bgm; }, get lamp(){ return lamp; }, act, commit, ACT, owned, slotOf, healAmt, stageOf, maxHp, validate, persist, loadSave, newState, grantStart, startGame, openManage, openAid, openRecruit, openBarter, DEV, KEY_T, KEY_R, KEY_P, bgmPlay, bgmStop, toBattle, fromBattle, UI, HS, stageDiffText, effAt };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 
@@ -7417,8 +7428,11 @@ const G=()=>C.G;
 const RES_KO={food:'식량',medical:'의료품',trade:'교환 물자',supp:'파쇄 억제제'};
 const ICON={base:'icon_map_base',available:'icon_map_available',unknown:'icon_map_unknown',locked:'icon_map_locked',completed:'icon_map_completed',story:'icon_map_story_dk'};
 const BATTLES={   /* 시험 전투 정의 — 엔진 구성(프리셋)·배경만 지정. 능력치/규칙은 전투 엔진 그대로 */
-  test_b1:{name:'어둠 속의 크리처',preset:'무안자 1',bg:'street01'},
-  test_agg:{name:'집합체',preset:'집합체',bg:'parking01',boss:true,bossId:'parking_agg',reward:{supp:1}}   /* 확정 규칙: 챕터 보스(CH01~04) 최초 처치 시 파쇄 억제제 1개 · 재처치·일반 탐사·거래로 획득 불가 (CH05 지급 없음) */
+  mech:{name:'지하 기계실',preset:'무안자 + 다구자',bg:'mech01'},
+  hold:{name:'경찰서 유치장',preset:'[CH01 시험 04] 공복견 2',bg:'cell01'},
+  po_opt:{name:'경찰서 민원실',preset:'[CH01 시험 05] 다구자 1 + 공복견 2',bg:'hall01',reward:{food:1,medical:1,trade:2}},
+  cross_opt:{name:'교차로',preset:'[CH01 시험 06] 무안자 1 + 공복견 2',bg:'cross01',reward:{medical:2,trade:2}},
+  parking_agg:{name:'집합체',preset:'집합체',bg:'parking01',boss:true,bossId:'parking_agg',reward:{supp:1}}   /* 확정 규칙: 챕터 보스(CH01~04) 최초 처치 시 파쇄 억제제 1개 · 재처치·일반 탐사·거래로 획득 불가 (CH05 지급 없음) */
 };
 const ZR=()=>({food:0,medical:0,trade:0,supp:0});
 const STATE_KO={base:'현재 거점',available:'탐사 가능',unknown:'미확인 장소',locked:'접근 제한',completed:'탐사 완료',story:'핵심 스토리 장소'};
@@ -7427,145 +7441,157 @@ const STATE_KO={base:'현재 거점',available:'탐사 가능',unknown:'미확�
 // pos = 배경 이미지(1672×941) 좌표. 건물 위치는 실제 지도 이미지에서 식별.
 const MAP=[
  {id:'base',   name:'귀환자 임시 거점',        pos:[540,262], dflt:'base',   info:'귀환자들이 머무는 독립 상가 건물입니다.'},
- {id:'parking',name:'일반 생존자 지하주차장',  pos:[948,196], dflt:'story',  story:true, why:'탐사 내용이 아직 연결되지 않았습니다 (스토리 확정 후).', info:'일반 생존자들이 모여 있는 지하주차장입니다. CH01 집합체 보스전 장소와 같은 위치입니다.'},
+ {id:'parking',name:'일반 생존자 지하주차장',  pos:[948,196], dflt:'story',  story:true, why:'탐사 내용이 아직 연결되지 않았습니다 (스토리 확정 후).', info:'일반 생존자들이 모여 있는 지하주차장입니다.'},
  {id:'conv',   name:'편의점',                 pos:[392,676], dflt:'unknown',why:'아직 확인되지 않은 장소입니다.', info:'상업 거리의 약국 인접 점포입니다.'},
  {id:'pharm',  name:'새빛약국',                   pos:[642,630], dflt:'unknown',why:'아직 확인되지 않은 장소입니다.', info:'십자가 간판이 달린 점포입니다.'},
  {id:'police', name:'경찰서',                 pos:[1480,308],dflt:'unknown',why:'아직 확인되지 않은 장소입니다.', info:'경찰 문양과 주차장이 있는 건물입니다.'},
- {id:'sc05',   name:'SC05 교차로',            pos:[950,474], dflt:'locked', story:true, why:'스토리 연결 위치입니다. 일반 원정 대상으로 열릴지는 아직 정해지지 않았습니다.', info:'도시 중앙의 교차로입니다.'},
- {id:'sc06',   name:'SC06 골목',              pos:[1004,668],dflt:'locked', story:true, why:'스토리 연결 위치입니다. 일반 원정 대상으로 열릴지는 아직 정해지지 않았습니다.', info:'교차로에 연결된 인접 골목입니다.'}
+ {id:'cross',  name:'교차로',                 pos:[950,474], dflt:'locked', why:'아직 갈 수 없는 곳입니다.', info:'도시 중앙의 교차로입니다.'},
+ {id:'shops',  name:'상업 거리',               pos:[196,540], dflt:'locked', story:true, why:'아직 갈 일이 없는 곳입니다.', info:'점포가 늘어선 거리입니다.'}
 ];
 const MAPBY=Object.fromEntries(MAP.map(m=>[m.id,m]));
 
-/* ================================================================== 장소 내부 데이터 (정식 데이터는 비어 있음) */
-const REAL_PLACES={};      // 실제 CH01 장소는 스토리 확정 후 여기에 데이터로 추가
-// ---- 시험 전용 (정식 게임 데이터와 분리). 보상·구조·영입은 기능 검증용이며 실제 CH01 확정 내용이 아님 ----
+/* ================================================================== 장소 내부 데이터 (P3 정식)
+ * 수량·구성: CH01 기획통합기준표 + P3 착수 지시서. 환경 조사 문안은 화면에 보이는 것만 적은 임시 문안(정식 EXP 문안 미집필).
+ * record.doc = 문서 조사(종이 넘기는 소리) · supply.lock = 열쇠 잠금 해제 · battle.auto = 진입 즉시 필수 전투 · battle.need = 접근 조건 */
 const R=(x1,y1,x2,y2)=>[[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
 const RBK=1280/1672, RB=(x1,y1,x2,y2)=>R(Math.round(x1*RBK),Math.round(y1*RBK),Math.round(x2*RBK),Math.round(y2*RBK));   // 일러스트(1672×941) 좌표 → 스테이지(1280×720)
-const test0=txt=>txt+' (시험용 — 정식 사건 미확정)';
 const RBP=pts=>pts.map(q=>[Math.round(q[0]*RBK),Math.round(q[1]*RBK)]);
-const TEST_PLACES={
- conv:{ name:'편의점', cost:1, story:false, info:'약국 인접 점포. (시험용 장소 — 실제 CH01 확정 내용이 아닙니다)', known:'식량 · 의료품 등 생활 물자 (시험 정보)', danger:'알려진 위험 정보 없음',
+const PLACES={
+ conv:{ name:'편의점', cost:1, story:false, info:'상업 거리의 약국 인접 점포입니다.', known:'식량 · 생활 물자', danger:'확인되지 않음',
   start:'sales', exits:['sales'],
   rooms:{
-   sales:{name:'판매 공간',plan:[56,84],links:['storage','staff'],bg:'bg_convenience_store_interior',rain:[69,23,345,459],lt:'sales',tone:['#2c2a29','#181617'],objs:[
+   sales:{name:'판매 공간',plan:[56,104],links:['storage','staff'],bg:'bg_convenience_store_interior',rain:[69,23,345,459],lt:'sales',tone:['#2c2a29','#181617'],objs:[
      {id:'exit',type:'exit',name:'유리문 (밖으로)',desc:'거점으로 복귀합니다',poly:RB(205,285,455,590)},
-     {id:'receipt',type:'record',name:'계산대',desc:'계산대 위에 영수증이 흩어져 있습니다',msg:'영수증 — 날짜가 지워져 있다. (시험용 단서)',poly:RB(0,585,470,745)},
-     {id:'dark',type:'battle',name:'어둠 속의 인기척',desc:'무언가 움직이는 기척이 있습니다',battle:'test_b1',poly:RB(480,600,770,745)},
+     {id:'receipt',type:'record',doc:true,name:'계산대',desc:'계산대 위에 영수증이 흩어져 있습니다',msg:'영수증이 흩어져 있다. 날짜 부분은 번져서 읽을 수 없다.',poly:RB(0,585,470,745)},
      {id:'shelf',type:'supply',name:'상품 진열대',desc:'남아 있는 식량이 있을지 모릅니다',give:{food:1},poly:RB(775,440,1105,745)},
      {id:'fridge',type:'supply',name:'냉장 진열대',desc:'바닥에 교환할 만한 물자가 있습니다',give:{trade:1},poly:RB(1300,270,1672,745)},
      {id:'door_storage',type:'door',to:'storage',name:'창고 문',desc:'창고로 이동합니다',poly:RB(630,335,760,588)},
      {id:'door_staff',type:'door',to:'staff',name:'직원실 문',desc:'직원실로 이동합니다',poly:RB(1143,350,1238,492)}]},
-   storage:{name:'창고',plan:[184,34],links:['sales'],bg:'bg_convenience_store_storage',rain:[684,191,861,253],lt:'storage',tone:['#292a2b','#151617'],objs:[
+   storage:{name:'창고',plan:[184,34],links:['sales','mech'],bg:'bg_convenience_store_storage',rain:[684,191,861,253],lt:'storage',tone:['#292a2b','#151617'],objs:[
      {id:'rack',type:'record',name:'철제 물류 선반',desc:'선반 사이에 무언가 떨어져 있습니다',gives:'key_staff',msg:'선반 틈에서 직원실 열쇠를 찾았다.',poly:RB(0,100,770,745)},
      {id:'boxes',type:'supply',name:'골판지 상자 더미',desc:'의료품 상자가 섞여 있습니다',give:{medical:1},poly:RB(800,430,1135,700)},
-     {id:'crates',type:'event',name:'플라스틱 운반 상자',desc:'바닥에 무언가 적힌 종이가 보입니다',msg:'운반 상자 바닥에서 이상한 기록을 발견했다. (시험용 일회성 사건)',poly:RB(1320,530,1672,745)},
+     {id:'crates',type:'supply',name:'플라스틱 운반 상자',desc:'상자에 적재된 물품이 남아 있습니다',give:{food:1},poly:RB(1320,530,1672,745)},
+     {id:'door_mech',type:'door',to:'mech',name:'지하 계단',desc:'선반 뒤로 지하로 내려가는 계단이 있습니다',poly:RB(1440,245,1600,520)},
      {id:'door_back',type:'door',to:'sales',name:'판매 공간 쪽 문',desc:'판매 공간으로 이동합니다',poly:RB(1208,298,1398,688)}]},
-   staff:{name:'직원실',plan:[184,122],links:['sales'],bg:'bg_convenience_store_staffroom',rain:[164,23,325,191],lt:'staff',lock:{flag:'key_staff',chip:'직원실 열쇠',text:'잠겨 있다 — 열쇠가 필요하다.',unlockMsg:'열쇠로 직원실 잠금을 해제했다.'},tone:['#2a2928','#161515'],objs:[
-     {id:'signal',type:'recruit',name:'사무용 책상',desc:'책상 위 기기에서 신호가 잡힙니다',recruit:'diver',msg:'기기에서 도움을 청하는 신호가 잡혔다. (영입 기회 — 복귀 후 무전기에서 확인)',poly:RB(0,450,520,745)},
+   staff:{name:'직원실',plan:[184,122],links:['sales'],bg:'bg_convenience_store_staffroom',rain:[164,23,325,191],lt:'staff',lock:{flag:'key_staff',chip:'직원실 열쇠',text:'잠겨 있다 — 열쇠가 필요하다.',unlockMsg:'열쇠로 직원실 잠금을 해제했다.'},tone:['#2a2928','#161514'],objs:[
+     {id:'signal',type:'record',name:'사무용 책상',desc:'책상 위에 근무 때 쓰던 물건들이 남아 있습니다',msg:'책상 위 기기는 꺼져 있다. 메모지는 넘기다 만 채로 남아 있다.',poly:RB(0,450,520,745)},
      {id:'cabinet',type:'supply',name:'직원 사물함',desc:'직원이 남겨 둔 물품이 있을지 모릅니다',give:{trade:1},poly:RB(495,300,925,720)},
      {id:'pantry',type:'record',name:'탕비 구역',desc:'전자레인지와 주전자가 놓여 있습니다',msg:'식어 버린 주전자와 컵이 놓여 있다. 쓸 만한 것은 없다.',poly:RB(1295,440,1672,745)},
-     {id:'door_back',type:'door',to:'sales',name:'판매 공간 쪽 문',desc:'판매 공간으로 이동합니다',poly:RB(1050,258,1268,662)}]}
+     {id:'door_back',type:'door',to:'sales',name:'판매 공간 쪽 문',desc:'판매 공간으로 이동합니다',poly:RB(1050,258,1268,662)}]},
+   mech:{name:'지하 기계실',plan:[56,24],links:['storage'],bg:'bg_convenience_store_mechanical_room',lt:'po_eq',tone:['#242224','#121113'],objs:[
+     {id:'mech_fight',type:'battle',auto:true,name:'어둠 속의 기척',desc:'무언가 움직이는 기척이 있습니다',battle:'mech',poly:RB(690,660,980,860)},
+     {id:'log',type:'record',doc:true,clue:'clueA',name:'시설 관리 기록',desc:'작업대 위에 기록철이 놓여 있습니다',msg:'시설 관리 기록을 확보했다.',poly:RB(462,520,662,725)},
+     {id:'parts',type:'supply',name:'유지보수 용품',desc:'공구함 주변에 쓸 만한 것이 남아 있습니다',give:{trade:1},poly:RB(1300,685,1672,915)},
+     {id:'machine',type:'record',name:'기계 설비',desc:'저수조와 펌프가 멈춰 있습니다',msg:'펌프는 멈춰 있고, 배관 아래에 물이 고여 있다.',poly:RB(15,350,460,840)},
+     {id:'door_back',type:'door',to:'storage',name:'창고로 올라가는 문',desc:'창고로 이동합니다',poly:RB(742,440,852,658)}]}
   }},
- parking:{ name:'일반 생존자 지하주차장', cost:0, story:true, info:'(시험용 핵심 스토리 원정 — 식량 소비 없음 검증용 · 실제 내용이 아닙니다)', known:'핵심 스토리 장소', danger:'알려진 위험 정보 없음',
-  start:'gate', exits:['gate'],
-  rooms:{
-   gate:{name:'주차장 입구',plan:[110,84],links:[],tone:['#262629','#141416'],objs:[
-     {id:'exit',type:'exit',name:'출입구 (거점으로)',desc:'거점으로 복귀합니다',poly:R(540,170,740,480)}]}
-  }},
- /* ===== 새빛약국 (시험 데이터 — 구조·핫스팟 검증용. 조사 대사·획득량·잠금·크리쳐·정식 개방 시점은 미확정) ===== */
- pharm:{ name:'새빛약국', cost:1, story:false, info:'십자가 간판이 달린 점포. (시험용 장소 — 실제 CH01 확정 내용이 아닙니다)', known:'의료품 (시험 정보)', danger:'알려진 위험 정보 없음',
+ pharm:{ name:'새빛약국', cost:1, story:false, info:'십자가 간판이 달린 점포입니다.', known:'의료품', danger:'확인되지 않음',
   start:'sales', exits:['sales'],
   rooms:{
    sales:{name:'판매 공간',plan:[56,84],links:['dispensing','storage'],bg:'bg_pharmacy_interior',rain:[23,31,329,490],lt:'ph_sales',tone:['#2b2828','#171515'],objs:[
      {id:'exit',type:'exit',name:'유리 출입문 (밖으로)',desc:'거점으로 복귀합니다',poly:RB(135,250,365,655)},
      {id:'center',type:'supply',name:'중앙 진열대',desc:'남아 있는 의약품이 있을지 모릅니다',give:{medical:1},poly:RB(560,505,895,750)},
-     {id:'backshelf',type:'supply',name:'후면 진열장',desc:'유리 진열장에 약품이 남아 있습니다',give:{medical:1},poly:RBP([[415,395],[795,395],[795,500],[558,500],[558,640],[415,640]])},
-     {id:'counter',type:'record',name:'접수 카운터',desc:'카운터 위에 기록이 놓여 있습니다',msg:test0('카운터 위에 처방 기록과 단말기가 놓여 있다.'),poly:RB(1035,445,1672,880)},
+     {id:'backshelf',type:'record',name:'후면 진열장',desc:'유리 진열장에 약품 상자가 남아 있습니다',msg:'진열장의 상자는 비어 있거나 변질되어 쓸 수 없다.',poly:RBP([[415,395],[795,395],[795,500],[558,500],[558,640],[415,640]])},
+     {id:'counter',type:'record',doc:true,gives:'key_locker',name:'접수 카운터',desc:'카운터 위에 기록이 놓여 있습니다',msg:'처방 기록 사이에서 의약품 보관장 열쇠를 찾았다.',poly:RB(1035,445,1672,880)},
      {id:'door_disp',type:'door',to:'dispensing',name:'조제실 문',desc:'조제실로 이동합니다',poly:RB(815,322,980,630)},
      {id:'door_store',type:'door',to:'storage',name:'의약품 창고 문',desc:'의약품 창고로 이동합니다',poly:RB(1088,330,1230,625)}]},
    dispensing:{name:'조제실',plan:[184,34],links:['sales'],bg:'bg_pharmacy_dispensing',lt:'ph_disp',tone:['#262424','#141212'],objs:[
-     {id:'packer',type:'record',name:'약포장기와 작업대',desc:'포장기에 약포지가 걸려 있습니다',msg:test0('약포장기에 포장되다 만 약포지가 걸려 있다.'),poly:RBP([[0,425],[540,425],[540,680],[440,680],[440,941],[0,941]])},
-     {id:'sorter',type:'supply',name:'약품 분류장',desc:'서랍마다 약품이 분류되어 있습니다',give:{medical:1},poly:RB(405,262,960,700)},
-     {id:'fridge',type:'supply',name:'의약품 냉장고',desc:'냉장 보관 중이던 의약품입니다',give:{medical:1},poly:RB(1320,295,1520,790)},
+     {id:'packer',type:'record',name:'약포장기와 작업대',desc:'포장기에 약포지가 걸려 있습니다',msg:'약포장기에 포장되다 만 약포지가 걸려 있다.',poly:RBP([[0,425],[540,425],[540,680],[440,680],[440,941],[0,941]])},
+     {id:'sorter',type:'record',name:'약품 분류장',desc:'서랍마다 약품 이름표가 붙어 있습니다',msg:'서랍은 대부분 비어 있다. 가져갈 만한 것은 없다.',poly:RB(405,262,960,700)},
+     {id:'fridge',type:'record',name:'의약품 냉장고',desc:'냉장 보관 중이던 의약품입니다',msg:'전원이 끊긴 지 오래다. 안의 약은 변질되어 쓸 수 없다.',poly:RB(1320,295,1520,790)},
      {id:'door_back',type:'door',to:'sales',name:'판매 공간 쪽 문',desc:'판매 공간으로 이동합니다',poly:RB(1018,258,1255,705)}]},
    storage:{name:'의약품 창고',plan:[184,122],links:['sales'],bg:'bg_pharmacy_storage',lt:'ph_store',tone:['#262424','#141212'],objs:[
-     {id:'leftshelf',type:'supply',name:'의약품 선반',desc:'선반에 의료품 상자가 쌓여 있습니다',give:{medical:1},poly:RB(0,20,525,941)},
+     {id:'leftshelf',type:'record',name:'의약품 선반',desc:'선반에 의약품 상자가 쌓여 있습니다',msg:'상자를 하나씩 확인했지만 쓸 수 있는 약은 남아 있지 않다.',poly:RB(0,20,525,941)},
      {id:'supplies',type:'supply',name:'보급품 선반과 상자',desc:'상자 속에 교환할 만한 물자가 있을지 모릅니다',give:{trade:1},poly:RB(530,255,990,750)},
-     {id:'locker',type:'supply',name:'잠금식 의약품 보관장',desc:'열려 있는 보관장 안에 약품이 남아 있습니다 (시험용: 잠금 조건 미확정)',give:{medical:1},poly:RB(1392,230,1672,860)},
+     {id:'locker',type:'supply',lock:{flag:'key_locker',text:'잠겨 있다 — 보관장 열쇠가 필요하다.'},name:'잠금식 의약품 보관장',desc:'잠긴 보관장 안에 약품이 보입니다',give:{medical:1},poly:RB(1392,230,1672,860)},
      {id:'door_back',type:'door',to:'sales',name:'판매 공간 쪽 문',desc:'판매 공간으로 이동합니다',poly:RB(1015,258,1245,710)}]}
   }},
- /* ===== 경찰서 (시험 데이터 — 교환 물자·스토리 단서 방향. 장비 시스템/무기 교체 없음. 내부 통로는 별도 구역 없이 선택 이동) ===== */
- police:{ name:'경찰서', cost:1, story:false, info:'경찰 문양이 있는 건물. (시험용 장소 — 실제 CH01 확정 내용이 아닙니다)', known:'교환 물자 · 스토리 단서 (시험 정보)', danger:'알려진 위험 정보 없음',
+ police:{ name:'경찰서', cost:1, story:false, info:'경찰 문양이 있는 건물입니다.', known:'교환 물자 · 기록', danger:'확인되지 않음',
   start:'reception', exits:['reception'],
   rooms:{
    reception:{name:'민원실',plan:[56,84],links:['office','equipment','holding'],bg:'bg_police_reception',rain:[15,61,230,498],lt:'po_rec',tone:['#262629','#141416'],objs:[
      {id:'exit',type:'exit',name:'유리 출입문 (밖으로)',desc:'거점으로 복귀합니다',poly:RB(60,195,305,680)},
-     {id:'desk',type:'record',name:'안내 데스크',desc:'데스크 위에 서류와 무전기가 놓여 있습니다',msg:test0('안내 데스크 위에 서류와 무전기가 놓여 있다.'),poly:RB(440,355,1135,700)},
+     {id:'desk',type:'record',name:'안내 데스크',desc:'데스크 위에 서류와 무전기가 놓여 있습니다',msg:'안내 데스크 위에 서류와 무전기가 놓여 있다.',poly:RB(440,355,1135,700)},
+     {id:'nest',type:'battle',opt:true,need:['holding','hold_fight'],name:'천장의 흔적',desc:'천장에 붙은 것이 천천히 오르내립니다',battle:'po_opt',poly:RB(1300,15,1660,290)},
      {id:'door_office',type:'door',to:'office',name:'사무실 문',desc:'닫힌 문입니다. 사무실로 이동합니다',poly:RB(1478,325,1672,725)},
      {id:'passage',type:'door',choices:[{to:'equipment',name:'장비 보관실'},{to:'holding',name:'유치장'}],name:'내부 통로',desc:'장비 보관실 또는 유치장으로 이어지는 열린 통로입니다',poly:RB(1135,305,1345,650)}]},
    office:{name:'사무실',plan:[184,34],links:['reception'],bg:'bg_police_office',rain:[11,176,249,390],lt:'po_off',tone:['#252528','#131315'],objs:[
-     {id:'deskL',type:'record',name:'업무용 책상',desc:'책상 위에 사진과 서류가 놓여 있습니다',msg:test0('책상 위에 서류와 액자가 놓여 있다.'),poly:RB(0,470,690,941)},
-     {id:'records',type:'record',name:'사건 기록 보관장',desc:'기록 파일이 빼곡히 꽂혀 있습니다',msg:test0('보관장 안에 사건 기록 파일이 꽂혀 있다. (스토리 단서 후보)'),poly:RB(355,265,745,590)},
-     {id:'board',type:'record',name:'상황판',desc:'지도와 메모가 붙어 있습니다',msg:test0('상황판에 지도와 메모가 붙어 있다. (스토리 단서 후보)'),poly:RB(745,280,1085,430)},
+     {id:'deskL',type:'record',doc:true,name:'업무용 책상',desc:'책상 위에 일지와 사진이 놓여 있습니다',msg:'책상 위에 근무 일지와 액자가 놓여 있다.',poly:RB(0,470,690,941)},
+     {id:'records',type:'record',doc:true,clue:'clueB',name:'사건 기록 보관장',desc:'기록 파일이 빼곡히 꽂혀 있습니다',msg:'사건 기록을 확보했다.',poly:RB(355,265,745,590)},
+     {id:'board',type:'record',doc:true,name:'상황판',desc:'지도와 메모가 붙어 있습니다',msg:'상황판에 지도와 메모가 겹겹이 붙어 있다.',poly:RB(745,280,1085,430)},
      {id:'comms',type:'supply',name:'통신 설비',desc:'무전기와 충전기가 놓여 있습니다',give:{trade:1},poly:RB(1350,318,1672,740)},
      {id:'door_back',type:'door',to:'reception',name:'민원실 쪽 문',desc:'민원실로 이동합니다',poly:RB(1192,285,1335,598)}]},
    equipment:{name:'장비 보관실',plan:[184,84],links:['reception'],bg:'bg_police_equipment',lt:'po_eq',tone:['#232326','#121214'],objs:[
-     {id:'gearshelf',type:'supply',name:'보호장비 선반',desc:'헬멧과 보호구가 쌓여 있습니다 (장비 시스템 없음 — 교환 물자 확보)',give:{trade:1},poly:RB(0,115,445,941)},
+     {id:'gearshelf',type:'supply',name:'보호장비 선반',desc:'헬멧과 보호구가 쌓여 있습니다',give:{trade:1},poly:RB(0,115,445,941)},
      {id:'lockers',type:'supply',name:'금속 보관함',desc:'열려 있는 보관함 안에 물품이 남아 있습니다',give:{trade:1},poly:RB(465,320,1000,685)},
-     {id:'shields',type:'record',name:'방패·경관봉 보관대',desc:'방패와 경관봉이 걸려 있습니다',msg:test0('방패와 경관봉이 보관대에 그대로 걸려 있다.'),poly:RB(1255,255,1530,740)},
+     {id:'shields',type:'record',name:'방패·경관봉 보관대',desc:'방패와 경관봉이 걸려 있습니다',msg:'방패와 경관봉이 보관대에 그대로 걸려 있다.',poly:RB(1255,255,1530,740)},
      {id:'door_back',type:'door',to:'reception',name:'민원실 쪽 문',desc:'민원실로 이동합니다',poly:RB(1060,288,1235,672)}]},
    holding:{name:'유치장',plan:[184,140],links:['reception'],bg:'bg_police_holding',lt:'po_hold',tone:['#232326','#121214'],objs:[
-     {id:'cell',type:'record',name:'열린 유치실',desc:'문이 열린 유치실입니다',msg:test0('유치실 문이 열려 있다. 안쪽에는 벤치만 남아 있다.'),poly:RB(0,15,520,880)},
-     {id:'watch',type:'supply',name:'감시 데스크',desc:'데스크 위에 물품이 남아 있습니다',give:{trade:1},poly:RB(1205,425,1672,880)},
+     {id:'hold_fight',type:'battle',auto:true,name:'유치실의 기척',desc:'창살 너머에서 무언가 움직입니다',battle:'hold',poly:RB(640,430,960,760)},
+     {id:'cell',type:'record',name:'열린 유치실',desc:'문이 열린 유치실입니다',msg:'유치실 문이 열려 있다. 안쪽에는 벤치만 남아 있다.',poly:RB(0,15,520,880)},
+     {id:'watch',type:'supply',name:'경비 책상',desc:'책상 위에 물품이 남아 있습니다',give:{trade:1},poly:RB(1205,425,1672,880)},
      {id:'door_back',type:'door',to:'reception',name:'민원실 쪽 통로',desc:'민원실로 돌아갑니다',poly:RB(1085,320,1170,690)},
-     {id:'keys',type:'record',name:'열쇠 보관판',desc:'벽에 열쇠가 걸려 있습니다',msg:test0('열쇠 보관판에 열쇠들이 걸려 있다. (시험용: 열쇠 배치 미확정)'),poly:RB(1388,350,1470,480)}]}
+     {id:'keys',type:'record',name:'열쇠 보관판',desc:'벽에 열쇠가 걸려 있습니다',msg:'보관판의 고리 몇 개가 비어 있다.',poly:RB(1388,350,1470,480)}]}
+  }},
+ cross:{ name:'교차로', cost:1, story:false, info:'도시 중앙의 교차로입니다.', known:'교환 물자', danger:'확인되지 않음',
+  start:'road', exits:['road'],
+  rooms:{
+   road:{name:'교차로',plan:[110,84],links:[],bg:'bg_crossroads',tone:['#242427','#111113'],objs:[
+     {id:'exit',type:'exit',name:'도로 (거점으로)',desc:'거점으로 복귀합니다',poly:RB(640,760,1130,915)},
+     {id:'shutter',type:'battle',opt:true,name:'반쯤 열린 셔터',desc:'셔터 안쪽에서 무언가 천천히 숨을 쉽니다',battle:'cross_opt',poly:RB(235,345,475,600)},
+     {id:'signalbox',type:'record',name:'신호등 제어함',desc:'덮개가 열린 제어함입니다',msg:'제어함 안의 전선이 끊겨 있다. 신호는 더 이상 바뀌지 않는다.',poly:RB(68,462,215,650)},
+     {id:'trunk',type:'supply',name:'차량 트렁크',desc:'열린 트렁크에 짐이 실려 있습니다',give:{trade:1},poly:RB(1380,466,1630,705)},
+     {id:'luggage',type:'record',name:'방치된 짐',desc:'길 건너에 여행 가방이 열려 있습니다',msg:'가방에서 쏟아진 옷가지가 비에 젖어 있다.',poly:RB(1150,465,1295,540)}]}
   }}
 };
 
-/* ===== 지하주차장 (PHASE 01 생존자 거점 / 02 물물교환 / 03 침묵) — 시험 데이터. 정식 사건·보상·전환 조건은 미확정 ===== */
-const PK_PHASE={ p1:{ko:'PHASE 01 — 생존자 거점',info:'정상 검문 구역. 중앙 2차 통제문은 닫혀 있고 내부 생활 구역에는 들어갈 수 없다. (시험용 — 정식 스토리 확정 전)'},
-  p2:{ko:'PHASE 02 — 물물교환 장소',info:'정상 검문 구역. 경비실 물자 전달구에서 거점과 같은 교환 물자 거래를 할 수 있다. (시험용)'},
-  p3:{ko:'PHASE 03 — 침묵',info:'침묵한 검문 구역. 경비실 거래는 불가하고 중앙 2차 통제문이 열려 생활 구역에 들어갈 수 있다. (시험용)'} };
+/* ===== 일반 생존자 지하주차장 — 내부 단계 p1(거래 불가) · p2(전달구 교환) · p3(침묵). 화면에는 단계 이름을 표시하지 않는다.
+ * 단계 전환(SC14~15)과 보스 사건(SC18)은 후속 단계에서 연결한다: 지금은 보스 전투를 발생시키지 않는다. */
+const PK_PHASE={ p1:{info:'일반 생존자들이 모여 있는 지하주차장의 검문 구역입니다. 중앙 통제문은 닫혀 있고 안으로는 들여보내 주지 않습니다.'},
+  p2:{info:'경비실 물자 전달구를 통해 물자를 교환할 수 있습니다. 중앙 통제문은 닫혀 있습니다.'},
+  p3:{info:'검문 구역이 조용합니다. 중앙 통제문이 열려 있습니다.'} };
 const PK_CACHE={};
 function parkingDef(ph){
   if(PK_CACHE[ph]) return PK_CACHE[ph];
-  const sil=ph==='p3', P=PK_PHASE[ph];
-  const test=txt=>txt+' (시험용 — 정식 사건 미확정)';
+  const sil=ph==='p3';
   const gate=[
     {id:'exit',type:'exit',name:'차량 진입로 (외부로)',desc:'거점으로 복귀합니다',poly:RB(0,380,215,660)},
-    {id:'speaker',type:'event',story:true,commit:true,name:'확성기',desc:'기둥에 달린 확성기입니다 (시험용: 조사하면 핵심 스토리 진행으로 기록)',msg:'기둥에 달린 확성기를 조사했다. 핵심 스토리 진행이 기록되었다. (시험용 — 정식 사건 미확정)',poly:RB(350,150,460,260)},
-    {id:'table',type:'record',name:'검문 테이블',desc:'랜턴과 무전기가 놓인 테이블입니다',msg:test('테이블 위에 랜턴과 무전기가 놓여 있다.'),poly:RB(365,560,705,745)}];
+    {id:'speaker',type:'record',name:'확성기',desc:'기둥에 달린 확성기입니다',msg:sil?'확성기에서는 아무 소리도 나지 않는다.':'기둥에 달린 확성기다. 낮은 잡음이 이어진다.',poly:RB(200,245,325,330)},
+    {id:'table',type:'record',name:'검문 테이블',desc:'검문에 쓰던 테이블입니다',msg:sil?'테이블 위에 물건이 있던 자국만 남아 있다.':'테이블 위에 랜턴과 무전기가 놓여 있다.',poly:RB(365,560,705,745)}];
   if(sil){
     gate.push({id:'gate_open',type:'door',to:'shelter',name:'열린 중앙 통제문',desc:'생활 구역으로 이동합니다',poly:RB(470,295,1040,610)});
-    gate.push({id:'booth',type:'info',blocked:'경비실 거래 불가 — 물자 전달구가 닫혀 있다',name:'경비실',desc:'거래할 수 없습니다',poly:RB(1100,285,1480,565)});
+    gate.push({id:'booth',type:'info',blocked:'안에서는 아무 대답이 없다',name:'경비실',desc:'전달구가 닫혀 있습니다',poly:RB(1100,285,1480,565)});
   } else {
-    gate.push({id:'gate_in',type:'door',to:'shelter',name:'중앙 2차 통제문',desc:'닫혀 있는 통제문입니다',poly:RB(455,290,1060,610)});
-    if(ph==='p2') gate.push({id:'gdark',type:'battle',name:'어두운 틈의 기척',desc:'시험용 전투 지점 (거래·전투 일관성 시험)',battle:'test_b1',poly:RB(715,640,1000,745)});
-    if(ph==='p2') gate.push({id:'booth',type:'trade',name:'경비실 물자 전달구',desc:'교환 물자로 식량·의료품을 교환합니다 (거점과 같은 거래)',poly:RB(1125,285,1480,565)});
-    else gate.push({id:'booth',type:'info',blocked:'경비실 물자 전달구 — 아직 거래할 수 없다 (시험 PHASE 01)',name:'경비실 물자 전달구',desc:'경비실의 물자 전달구입니다',poly:RB(1125,285,1480,565)});
+    gate.push({id:'gate_in',type:'door',to:'shelter',name:'중앙 통제문',desc:'닫혀 있는 통제문입니다',poly:RB(455,290,1060,610)});
+    if(ph==='p2') gate.push({id:'booth',type:'trade',name:'경비실 물자 전달구',desc:'교환 물자로 식량·의료품을 교환합니다',poly:RB(1125,285,1480,565)});
+    else gate.push({id:'booth',type:'info',blocked:'전달구는 열리지 않는다',name:'경비실 물자 전달구',desc:'경비실의 물자 전달구입니다',poly:RB(1125,285,1480,565)});
   }
   const shelter=[
-    {id:'beds',type:'record',name:'공동 취침 공간',desc:'천으로 칸을 나눈 간이침대들입니다',msg:test('간이침대마다 천이 드리워져 있다.'),poly:RB(0,300,330,745)},
-    {id:'meal',type:'record',name:'식탁과 식기',desc:'식기가 남아 있는 식탁입니다',msg:test('식탁 위에 식기와 냄비가 그대로 놓여 있다.'),poly:RB(610,490,1070,745)},
-    {id:'shelves',type:'record',name:'보급품 선반',desc:'물품이 쌓인 선반과 상자입니다',msg:test('선반에 물품이 쌓여 있다.'),poly:RBP([[1390,250],[1672,250],[1672,745],[1455,745],[1455,565],[1390,565]])},
-    {id:'toys',type:'record',name:'세발자전거와 축구공',desc:'아이용 물건이 놓여 있습니다',msg:test('아이용 세발자전거와 축구공이 놓여 있다.'),poly:RB(1270,565,1455,720)},
-    {id:'crate',type:'supply',name:'버려진 보급 상자',desc:'시험용 보급 상자 (확정 지점 이후 획득 롤백 시험)',give:{medical:1,trade:1},poly:RB(1075,545,1265,650)},
-    {id:'aisle',type:'battle',name:'어두운 차량 통로',desc:'통로 깊은 곳이 어둡습니다',battle:'test_agg',boss:true,poly:RB(1090,330,1280,520)}];
-  const def={ name:'일반 생존자 지하주차장', cost:0, story:true, info:P.info, known:'핵심 스토리 장소 (시험)', danger:'알려진 위험 정보 없음', phase:ph, start:'gate', exits:['gate'],
+    {id:'door_gate',type:'door',to:'gate',name:'검문 구역 쪽 통로',desc:'검문 구역으로 돌아갑니다',poly:RB(350,430,560,560)},
+    {id:'beds',type:'record',name:'공동 취침 공간',desc:'천으로 칸을 나눈 간이침대들입니다',msg:'간이침대마다 천이 드리워져 있다. 사람은 없다.',poly:RB(0,300,330,745)},
+    {id:'meal',type:'record',name:'식탁과 식기',desc:'식기가 남아 있는 식탁입니다',msg:'식탁 위에 식기와 냄비가 그대로 놓여 있다.',poly:RB(610,490,1070,745)},
+    {id:'shelves',type:'record',name:'보급품 선반',desc:'물품이 쌓인 선반과 상자입니다',msg:'선반에 상자가 쌓여 있다. 손대지 않은 채 남아 있다.',poly:RBP([[1390,250],[1672,250],[1672,745],[1455,745],[1455,565],[1390,565]])},
+    {id:'toys',type:'record',name:'세발자전거와 축구공',desc:'아이용 물건이 놓여 있습니다',msg:'아이용 세발자전거와 축구공이 놓여 있다.',poly:RB(1270,565,1455,720)},
+    {id:'aisle',type:'record',name:'어두운 차량 통로',desc:'통로 깊은 곳이 어둡습니다',msg:'통로 안쪽은 빛이 닿지 않는다.',poly:RB(1090,330,1280,520)}];
+  return PK_CACHE[ph]={ name:'일반 생존자 지하주차장', cost:0, story:true, info:PK_PHASE[ph].info, known:'일반 생존자 거점', danger:'확인되지 않음', phase:ph, start:'gate', exits:['gate'],
     rooms:{
       gate:{name:'검문 구역',plan:[60,84],links:['shelter'],bg:sil?'bg_parking_checkpoint_silent':'bg_parking_checkpoint_normal',lt:'park',tone:['#262629','#141416'],objs:gate},
       shelter:{name:'생활 구역',plan:[184,84],links:['gate'],bg:'bg_parking_shelter_silent',lt:'park',tone:['#242224','#121113'],
-        lock:sil?undefined:{flag:'__closed_gate',text:'중앙 2차 통제문이 닫혀 있다. 지금은 들어갈 수 없다.'},objs:shelter}
+        lock:sil?undefined:{flag:'__closed_gate',text:'중앙 통제문이 닫혀 있다. 지금은 들어갈 수 없다.'},objs:shelter}
     }};
-  return PK_CACHE[ph]=def;
 }
-const defOf=(S,pid)=>{ if(!S.test) return REAL_PLACES[pid]; if(pid==='parking') return parkingDef((S.exp&&S.exp.parkPhase)||'p1'); return TEST_PLACES[pid]; };
+
+/* 장소 정의는 하나(정식). 개방 여부는 진행 기록(S.flags)이 정한다: sc09 = 편의점·약국·경찰서, b03 = 교차로, phase = 지하주차장 */
+const defOf=(S,pid)=>pid==='parking'?parkingDef((S.flags&&S.flags.phase)||'p1'):PLACES[pid];
+const isOpen=(S,pid)=>{ const f=S.flags||{}; if(pid==='parking') return true; if(pid==='cross') return !!f.b03; return !!(PLACES[pid]&&f.sc09); };
+/* 접근 조건(need: [방, 오브젝트])이 채워지지 않은 대상은 화면에도 판정에도 없다 */
+const needMet=(S,cur,o)=>{ if(!o.need) return true; const pl=S.exp.places[cur.place]; return !!(cur.done[o.need[1]]||(pl&&pl.done[o.need[1]])); };
 const isObjClear=o=>o.type==='supply'||o.type==='event'||o.type==='recruit'||o.type==='record';
-function placeDone(S,pid){ const P=defOf(S,pid); const pl=S.exp.places[pid]; if(!P||!pl) return false; return Object.values(P.rooms).every(r=>r.objs.filter(isObjClear).every(o=>pl.done[o.id])); }
+function placeDone(S,pid){ const P=defOf(S,pid); const pl=S.exp.places[pid]; if(!P||!pl) return false; return Object.values(P.rooms).every(r=>r.objs.filter(o=>isObjClear(o)||o.type==='battle').every(o=>pl.done[o.id])); }
 function pstate(S,pid){
   const M=MAPBY[pid]; if(pid==='base') return {state:'base',startable:false,why:'현재 거점입니다.'};
   const P=defOf(S,pid);
-  if(!P) return {state:M.dflt,startable:false,why:M.why};
+  if(!P||!isOpen(S,pid)) return {state:M.dflt,startable:false,why:M.why};
   const st=placeDone(S,pid)?'completed':(P.story?'story':'available');
   return {state:st,startable:true,cost:P.cost,why:''};
 }
@@ -7601,22 +7627,27 @@ ACT.expMove=function(S,{to}){
   if(!R) return why('알 수 없는 공간입니다'); if(to===cur.room) return why('이미 이 공간에 있습니다');
   if(!here.links.includes(to)) return why('현재 공간과 연결되어 있지 않습니다');
   if(roomLocked(cur,R,to)) return why(R.lock.text);
-  cur.room=to; if(!cur.visited.includes(to)) cur.visited.push(to); return {ok:true,moved:true,room:to,msg:R.name+'(으)로 이동했다.'};
+  cur.room=to; if(!cur.visited.includes(to)) cur.visited.push(to);
+  const out={ok:true,moved:true,room:to,msg:R.name+'(으)로 이동했다.'};
+  const auto=R.objs.find(o=>o.type==='battle'&&o.auto&&!cur.done[o.id]);     // 필수 전투: 진입과 같은 저장 안에서 시작한다(중간 저장·재접속으로 건너뛸 수 없다)
+  if(auto){ const b=startBattle(S,cur,auto); if(b.ok===false) return b; out.battleStart=true; out.battle=b.battle; out.msg=b.msg; }
+  return out;
 };
+function startBattle(S,cur,o){
+  const BD=BATTLES[o.battle]; if(!BD) return why('전투 정의가 없습니다');
+  if(cur.battle) return why('이미 전투가 진행 중입니다');
+  const us=S.slots.b.filter(Boolean); if(!us.length) return why('출전할 귀환자가 없습니다');
+  const bid='B'+cur.seq+'_'+(cur.battles.length+1)+'_'+((S.rev|0)+1);
+  const seed=(((S.rev|0)+1)*2654435761+cur.seq*40503+cur.battles.length*977)>>>0||1;
+  cur.battle={id:bid,obj:o.id,room:cur.room,key:o.battle,name:BD.name,preset:BD.preset,bg:BD.bg,boss:!!BD.boss,seed,units:us.map(id=>({id,hp:S.u[id].hp,sh:S.u[id].sh,ch:Math.min(S.u[id].ch,50)}))};
+  return {ok:true,battleStart:true,battle:JSON.parse(JSON.stringify(cur.battle)),msg:'무언가가 움직인다.'};
+}
 ACT.expUse=function(S,{obj}){
   const cur=S.exp.cur; if(!cur) return why('진행 중인 원정이 없습니다'); const P=defOf(S,cur.place), here=P.rooms[cur.room], o=here.objs.find(x=>x.id===obj);
   if(!o) return why('이 공간에 없는 대상입니다');
   if(o.type==='exit') return why('복귀는 복귀 확인창에서 진행합니다');
-  if(o.type==='battle'){
-    const BD=BATTLES[o.battle]; if(!BD) return why('전투 정의가 없습니다');
-    if(cur.done[o.id]) return {ok:true,already:true,msg:'이미 정리된 곳이다.'};
-    if(cur.battle) return why('이미 전투가 진행 중입니다');
-    const us=S.slots.b.filter(Boolean); if(!us.length) return why('출전할 귀환자가 없습니다');
-    const bid='B'+cur.seq+'_'+(cur.battles.length+1)+'_'+((S.rev|0)+1);
-    const seed=(((S.rev|0)+1)*2654435761+cur.seq*40503+cur.battles.length*977)>>>0||1;
-    cur.battle={id:bid,obj:o.id,room:cur.room,key:o.battle,name:BD.name,preset:BD.preset,bg:BD.bg,boss:!!BD.boss,seed,units:us.map(id=>({id,hp:S.u[id].hp,sh:S.u[id].sh,ch:Math.min(S.u[id].ch,50)}))};
-    return {ok:true,battleStart:true,battle:JSON.parse(JSON.stringify(cur.battle)),msg:BD.name+'과(와) 마주쳤다.'};
-  }
+  if(!needMet(S,cur,o)) return why('이 공간에 없는 대상입니다');
+  if(o.type==='battle'){ if(cur.done[o.id]) return {ok:true,already:true,msg:'이미 정리된 곳이다.'}; return startBattle(S,cur,o); }
   if(o.type==='info') return why(o.blocked||'지금은 사용할 수 없다');
   if(o.type==='trade') return {ok:true,trade:true,msg:'경비실 물자 전달구로 다가갔다.'};
   if(o.type==='door'&&o.choices) return {ok:true,choice:true,choices:o.choices};
@@ -7628,19 +7659,14 @@ ACT.expUse=function(S,{obj}){
     }
     return ACT.expMove(S,{to:o.to});
   }
-  if(cur.done[o.id]) return {ok:true,already:true,msg:'이미 조사했다.'};
+  if(cur.done[o.id]) return {ok:true,already:true,msg:o.type==='record'&&!o.gives?o.msg:'이미 조사했다.'};
   if(o.type==='supply'){
+    if(o.lock&&!cur.flags[o.lock.flag]) return why(o.lock.text);
     const parts=[]; for(const k in o.give){ S.res[k]+=o.give[k]; cur.gained[k]=(cur.gained[k]||0)+o.give[k]; cur.seg.gained[k]=(cur.seg.gained[k]||0)+o.give[k]; parts.push(RES_KO[k]+' +'+o.give[k]); }
-    cur.done[o.id]=true; return {ok:true,msg:o.name+' — '+parts.join(', ')+' 확보'};
+    cur.done[o.id]=true; return {ok:true,msg:(o.lock?'잠금을 풀었다. ':'')+o.name+' — '+parts.join(', ')+' 확보'};
   }
-  if(o.type==='record'){ if(o.gives) cur.flags[o.gives]=true; cur.done[o.id]=true; return {ok:true,msg:o.msg||'기록을 확인했다.'}; }
-  if(o.type==='event'){ cur.done[o.id]=true; cur.events.push(o.id); if(o.story) cur.story=true; if(o.commit) commitBase(S,cur,'core:'+o.id); return {ok:true,msg:o.msg||'사건이 있었다.',committed:!!o.commit}; }
-  if(o.type==='recruit'){
-    const id=o.recruit; cur.done[o.id]=true;
-    const blocked=S.dead.includes(id)||S.released.includes(id)||!!(S.rec.cand[id]&&S.rec.cand[id].gone)||C.owned(S).includes(id);
-    if(blocked||S.rec.offers.some(x=>x.id===id)||cur.offers.includes(id)) return {ok:true,msg:'신호를 확인했지만 더 얻을 것이 없다.'};
-    cur.offers.push(id); return {ok:true,msg:o.msg||'영입 기회를 발견했다.'};
-  }
+  if(o.type==='record'){ if(o.gives) cur.flags[o.gives]=true; if(o.clue&&!(S.flags&&S.flags[o.clue])) cur.events.push(o.id);   /* 핵심 단서 첫 확보 = 일회성 성과. 확보 표시는 복귀 정산에서 확정 */
+    cur.done[o.id]=true; return {ok:true,msg:o.msg||'기록을 확인했다.'}; }
   return why('조사할 수 없는 대상입니다');
 };
 ACT.expBattleResult=function(S,{id,res}){
@@ -7661,6 +7687,7 @@ ACT.expBattleResult=function(S,{id,res}){
   const sm={ok:true,id,name:b.name,result:win?'win':'lose',units,deaths,boss:b.boss,wipe:false,over:false,committed:false,reward:null,promoted:null};
   if(win){
     cur.done[b.obj]=true; cur.won=true;
+    if(!b.boss&&bd.reward){ sm.reward={}; for(const k in bd.reward){ S.res[k]+=bd.reward[k]; cur.gained[k]=(cur.gained[k]||0)+bd.reward[k]; cur.seg.gained[k]=(cur.seg.gained[k]||0)+bd.reward[k]; sm.reward[k]=bd.reward[k]; } }
     if(b.boss&&bd.bossId&&!S.exp.bossKills[bd.bossId]){      // 챕터 보스 첫 처치 — 보상 지급과 확정(롤백 기준선 갱신)은 한 번에
       S.exp.bossKills[bd.bossId]=cur.id; const rw=bd.reward||{}; sm.reward={};
       for(const k in rw){ S.res[k]+=rw[k]; cur.gained[k]=(cur.gained[k]||0)+rw[k]; sm.reward[k]=rw[k]; }
@@ -7698,8 +7725,8 @@ ACT.devScen=function(S,{k}){            // 7-C3 시험 상황 준비 — 시험 
   return {ok:true};
 };
 ACT.devParkPhase=function(S,{p}){            /* 개발용 단계 전환 — 시험 저장에서만, 원정 중에는 불가. 주차장 진행 기록만 초기화(정식 데이터 불변) */
-  if(!S.test) return why('시험 데이터에서만 사용할 수 있습니다'); if(S.exp.cur) return why('원정 중에는 단계를 바꿀 수 없습니다'); if(!PK_PHASE[p]) return why('알 수 없는 단계');
-  S.exp.parkPhase=p; delete S.exp.places.parking; return {ok:true,p};
+  if(!S.test) return why('검증 환경에서만 사용할 수 있습니다'); if(S.exp.cur) return why('원정 중에는 단계를 바꿀 수 없습니다'); if(!PK_PHASE[p]) return why('알 수 없는 단계');
+  S.flags.phase=p; delete S.exp.places.parking; return {ok:true,p};
 };
 ACT.expReturn=function(S){
   const cur=S.exp.cur; if(!cur) return why('진행 중인 원정이 없습니다'); const P=defOf(S,cur.place);
@@ -7710,8 +7737,8 @@ ACT.expReturn=function(S){
   Object.assign(pl.done,cur.done); Object.assign(pl.unlocked,cur.unlocked); pl.seen=Object.assign(pl.seen||{},cur.seen||{}); pl.returns=(pl.returns|0)+1;
   const offersAdded=[]; for(const id of cur.offers){ const r=ACT.grant(S,{id}); if(r.ok!==false) offersAdded.push(id); }
   const before={}; C.owned(S).forEach(id=>before[id]=S.u[id].hp);
-  let healed=null; const rid=cur.seq;
-  if(reasons.length){ const r=ACT.returnToBase(S,{rid,reason:reasons[0]}); healed=r.ok!==false?r.healed:0; } else S.exp.lastReturn=Math.max(S.exp.lastReturn|0,rid);
+  const healed=null; const rid=cur.seq; S.exp.lastReturn=Math.max(S.exp.lastReturn|0,rid);     // 자동 회복·유효 원정 정산은 P4
+  for(const r of Object.values(P.rooms)) for(const o of r.objs) if(o.clue&&cur.done[o.id]) S.flags[o.clue]=true;
   const hp=C.owned(S).map(id=>({id,before:before[id],after:S.u[id].hp,max:C.maxHp(id)})); const healAmt=hp.reduce((a,x)=>a+Math.max(0,x.after-x.before),0);
   const summary={place:cur.place,placeName:P.name,gained:{...cur.gained},used:{...cur.used},cost:cur.cost,reasons,healed,hp,offers:offersAdded,events:cur.events.length,seq:cur.seq,startRes:cur.snap.res,endRes:{...S.res},deaths:cur.deaths.slice(),healAmt,battles:cur.battles.slice(),id:cur.id};
   if(!S.exp.settled.includes(cur.id)) S.exp.settled.push(cur.id); if(S.exp.settled.length>40) S.exp.settled.shift();
@@ -7723,7 +7750,7 @@ let screen='base', planOpen=true, hoverObj=null, last=null;
 X.screen=()=>screen;
 function setScreen(s){ screen=s; const st=$('#b7stage'); if(!st) return; st.classList.toggle('s-map',s==='map'); st.classList.toggle('s-ex',s==='ex'); hideTipAll(); C.renderAll(); }
 const hideTipAll=()=>C.hideTip();
-X.locName=()=>{ const S=G(); if(!S) return null; if(screen==='map') return '도시 지도'; if(screen==='ex'&&S.exp.cur){ const P=defOf(S,S.exp.cur.place); return P.name+' · '+P.rooms[S.exp.cur.room].name; } return null; };
+X.locName=()=>{ const S=G(); if(!S) return null; if(screen==='map') return '도시 지도'; if(screen==='ex'&&S.exp.cur){ const P=defOf(S,S.exp.cur.place); const rn=P.rooms[S.exp.cur.room].name; return rn===P.name?rn:P.name+' · '+rn; } return null; };
 
 X.afterStart=()=>{
   const st=$('#b7stage'); if(!$('#b7map')){ const m=el('div'); m.id='b7map'; st.appendChild(m); const x=el('div'); x.id='b7ex'; st.appendChild(x); const g=el('div'); g.id='b7msg'; st.appendChild(g); }
@@ -7759,20 +7786,20 @@ function showBattlePop(sm){
       const rb=sm.rollback, lost=Object.keys(rb.lostGain).filter(k=>rb.lostGain[k]>0).map(k=>RES_KO[k]+' '+rb.lostGain[k]).join(', ');
       note=sm.over?`<div class="xr-sec">결과</div><div class="b7sub">보유한 귀환자가 모두 사망해 이 저장은 종료되었습니다.</div>`
         :`<div class="xr-sec">원정 실패 처리</div><div class="b7sub">${sm.promoted?C.nm(sm.promoted)+'이(가) 예비에서 전투 슬롯으로 승격되었습니다.<br>':''}확정되지 않은 진행(조사·획득 물자${lost?': '+lost:''}·전투 완료)은 취소되었고, 이전에 확정된 진행은 유지되었습니다.<br>출발 비용과 소비한 기존 물자는 돌려받지 못하며, 무료 회복은 없습니다.</div>`;
-    } else note=sm.committed?`<div class="xr-sec">확정</div><div class="b7sub">챕터 보스 첫 처치${rw?' — 보상: <b>'+rw+'</b>':''}. 지금까지의 진행이 확정되었습니다.</div>`:'';
+    } else note=sm.committed?`<div class="xr-sec">확정</div><div class="b7sub">챕터 보스 첫 처치${rw?' — 보상: <b>'+rw+'</b>':''}. 지금까지의 진행이 확정되었습니다.</div>`:rw?`<div class="xr-sec">확보 물자</div><div class="b7sub"><b>${rw}</b></div>`:'';
     body.innerHTML=`<div class="xr"><div class="xr-hd"><div class="pl">${sm.name}</div><div class="st">${sm.wipe?'패배':'승리'}${sm.deaths.length?' · 영구 사망 '+sm.deaths.length+'명':''}</div></div><div class="xr-sec">귀환자 상태 <span class="b7sub">(전투 후 자동 회복 없음)</span></div><div class="xr-hps">${rows}</div>${note}<div class="b7act" style="margin-top:10px"><button class="b7btn pri" data-act="close" data-pid="xbat">확인</button></div></div>`;
   });
 }
 C.H.devscen=(d)=>{ const r=C.act('devScen',{k:d.k}); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; } C.sfx('ui_select'); C.renderAll(); };
 X.devExtra=(S)=>`<h4>7-C3 시험 상황 (원정 밖)</h4><div class="g"><button class="b7btn" data-act="devscen" data-k="hp1b">전투조 HP 1</button><button class="b7btn" data-act="devscen" data-k="hp1all">전원 HP 1</button><button class="b7btn" data-act="devscen" data-k="sh99">1번 파쇄 99%</button><button class="b7btn" data-act="devscen" data-k="full">전원 회복·초기화</button><button class="b7btn" data-act="devscen" data-k="food">식량 +3</button><button class="b7btn" data-act="devscen" data-k="bossreset">보스·장소 진행 초기화</button></div>`;
-X.esc=()=>{ if(screen==='map') setScreen('base'); };
+X.esc=()=>{ if(invStop()){ msg('조사를 멈췄다.'); return; } if(screen==='map') setScreen('base'); };
 X.openMap=()=>{ setScreen('map'); };
 X.render=()=>{ if(!G()) return; if(screen==='map') renderMap(); else if(screen==='ex') renderEx(); };
 
 /* ================================================================== 도시 지도 화면 */
 function renderMap(){
   const S=G(), m=$('#b7map'); if(!m) return;
-  m.innerHTML=`<img class="bg" src="${AS}bg_city_map_ch01.png" alt=""><div class="vig"></div><button class="b7btn" id="b7mapback" data-act="mapback">← 거점으로</button>${S.test?'<div class="b7mapnote">시험 데이터 — 편의점·주차장 외 장소는 내용이 연결되지 않았습니다</div>':''}`;
+  m.innerHTML=`<img class="bg" src="${AS}bg_city_map_ch01.png" alt=""><div class="vig"></div><button class="b7btn" id="b7mapback" data-act="mapback">← 거점으로</button>`;
   MAP.forEach(M=>{
     const ps=pstate(S,M.id), d=el('div','b7mk st-'+ps.state); d.dataset.pid=M.id; d.style.left=(M.pos[0]*SC)+'px'; d.style.top=(M.pos[1]*SC)+'px';
     d.innerHTML=`<img src="${AS}${ICON[ps.state]}.png" alt=""><span class="lb">${M.name}</span>`;
@@ -7781,7 +7808,7 @@ function renderMap(){
     m.appendChild(d);
   });
 }
-function costText(S,pid){ const P=defOf(S,pid); if(!P) return '—'; return P.cost>0?`식량 ${P.cost}개`:'식량 소비 없음 (핵심 스토리 원정)'; }
+function costText(S,pid){ const P=defOf(S,pid); if(!P) return '—'; return P.cost>0?`식량 ${P.cost}개`:'식량 소비 없음'; }
 function mkTip(M,ps,e){ const S=G(); const d=[STATE_KO[ps.state]]; if(ps.startable) d.push(costText(S,M.id)); C.tipHtml(M.name,d.join(' · '),(!ps.startable&&ps.state!=='base')?ps.why:'',e); }
 function placeClick(pid){
   const S=G(); if(pid==='base'){ C.toast('현재 위치입니다. 임시 거점'); return; }
@@ -7791,28 +7818,26 @@ let UI_PLACE=null;
 function renderPlace(body){
   const S=G(), pid=UI_PLACE, M=MAPBY[pid], ps=pstate(S,pid), P=defOf(S,pid);
   let why='';
-  if(!ps.startable) why=ps.why; else if(S.exp.cur) why='이미 진행 중인 원정이 있습니다'; else if(S.res.food<(P.cost|0)) why='식량이 없습니다 — 일반 원정은 식량 '+P.cost+'개가 필요합니다 (핵심 스토리 원정은 식량 없이 출발할 수 있습니다)';
-  const rows=[['탐사 상태',`<b>${STATE_KO[ps.state]}</b>`],['원정 비용',ps.startable?costText(S,pid):'—'],['장소 정보',(P&&P.info)||M.info]];
-  if(P){ rows.push(['알려진 물자',P.known||'알려진 정보 없음']); rows.push(['알려진 위험',P.danger||'알려진 정보 없음']); }
-  if(M.story||(P&&P.story)) rows.push(['장소 구분','핵심 스토리 장소']);
+  if(!ps.startable) why=ps.why; else if(S.exp.cur) why='이미 진행 중인 원정이 있습니다'; else if(S.res.food<(P.cost|0)) why='식량이 없습니다 — 일반 원정은 식량 '+P.cost+'개가 필요합니다';
+  const rows=[['탐사 상태',`<b>${STATE_KO[ps.state]}</b>`],['원정 비용',ps.startable?costText(S,pid):'—'],['장소 정보',(P&&ps.startable&&P.info)||M.info]];
+  if(P&&ps.startable){ rows.push(['알려진 물자',P.known||'알려진 정보 없음']); rows.push(['알려진 위험',P.danger||'알려진 정보 없음']); }
+  if(M.story) rows.push(['장소 구분','핵심 스토리 장소']);
   if(!ps.startable&&ps.why) rows.push(['접근 제한 사유',`<span style="color:#d1a28a">${ps.why}</span>`]);
   body.innerHTML=`<div class="b7pane" style="height:calc(100% - 60px);overflow:auto;margin-top:8px">${rows.map(([k,v])=>`<div class="b7kv" style="align-items:flex-start"><span class="k" style="width:150px">${k}</span><div style="flex:1">${v}</div></div>`).join('')}
-   ${S.test&&P?'<div style="color:#d4a85a;font-size:12.5px;margin-top:6px">※ 시험용 장소 데이터입니다 (정식 CH01 내용 아님)</div>':''}
-   ${S.test&&pid==='parking'?`<div class="b7kv" style="align-items:center;margin-top:8px"><span class="k" style="width:150px">개발용 단계 전환</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap">${['p1','p2','p3'].map(k=>`<button class="b7btn ${P.phase===k?'pri':''}" data-act="parkphase" data-p="${k}" style="min-width:0;padding:4px 10px">${PK_PHASE[k].ko.split(' — ')[0]}</button>`).join('')}<button class="b7btn" data-act="parkbattle" style="min-width:0;padding:4px 10px">집합체 전투 화면 시험</button></div></div><div class="b7sub" style="margin-top:2px">${PK_PHASE[P.phase].ko} · 단계를 바꾸면 이 장소의 시험 진행 기록만 초기화됩니다.</div>`:''}
+   ${S.test&&pid==='parking'?`<div class="b7kv" style="align-items:center;margin-top:8px"><span class="k" style="width:150px">검증용 단계 전환</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap">${['p1','p2','p3'].map(k=>`<button class="b7btn ${P.phase===k?'pri':''}" data-act="parkphase" data-p="${k}" style="min-width:0;padding:4px 10px">${k.toUpperCase()}</button>`).join('')}</div></div>`:''}
    <div class="b7sub" style="margin-top:8px">정확한 물자 수량과 적의 종류·수량은 공개되지 않습니다.</div></div>
    <div class="b7act" style="margin-top:8px"><button class="b7btn pri ${why?'off':''}" data-act="placego" data-why="${why.replace(/"/g,'&quot;')}">원정 출발</button><button class="b7btn" data-act="close" data-pid="place">닫기</button></div><div class="b7why">${why}</div>`;
 }
 C.H.placego=(d)=>{
   if(d.why){ C.toast(d.why); C.sfx('ui_denied'); return; }
   const S=G(), pid=UI_PLACE, P=defOf(S,pid), names=S.slots.b.filter(Boolean).map(C.nm);
-  C.ask({title:'원정 출발',body:`목적지: <b>${P.name}</b><br>출발 비용: ${P.cost>0?'식량 <b>'+P.cost+'</b>개':'식량 소비 없음 (핵심 스토리 원정)'}<br>현재 전투 인원: <b>${names.length}</b>명 (${names.join(', ')})<br>출발 후 남은 식량: <b>${S.res.food-P.cost}</b><br><span class="b7sub">예비 귀환자는 거점에 남습니다.</span>`,ok:'출발',onOk:()=>{
+  C.ask({title:'원정 출발',body:`목적지: <b>${P.name}</b><br>출발 비용: ${P.cost>0?'식량 <b>'+P.cost+'</b>개':'식량 소비 없음'}<br>현재 전투 인원: <b>${names.length}</b>명 (${names.join(', ')})<br>출발 후 남은 식량: <b>${S.res.food-P.cost}</b><br><span class="b7sub">예비 귀환자는 거점에 남습니다.</span>`,ok:'출발',onOk:()=>{
     const r=C.act('expStart',{pid}); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; }
     C.closePop('place',true); msgClear(); setScreen('ex'); msg(P.name+'에 도착했다.'); C.sfx('door_open'); C.fade(1,700);
   }});
 };
 C.H.mapback=()=>setScreen('base');
 C.H.parkphase=(d)=>{ const r=C.act('devParkPhase',{p:d.p}); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; } C.sfx('ui_select'); C.renderAll(); };
-C.H.parkbattle=()=>{ C.closePop('place',true); window.__parkBattle&&window.__parkBattle('parking01'); };
 
 /* ================================================================== 내부 탐사 화면 */
 function msg(t){ const g=$('#b7msg'); if(!g) return; const d=el('div','',t); g.appendChild(d); while(g.children.length>4) g.firstChild.remove(); setTimeout(()=>{ d.classList.add('out'); setTimeout(()=>d.remove(),600); },6000); }
@@ -7869,12 +7894,13 @@ function renderEx(){
   if(R.bg) h+=`<image id="exbg" href="assets/explore/${R.bg}.png" x="-10" y="-8" width="1300" height="736" preserveAspectRatio="none"/>`;
   else h+=`<rect width="1280" height="720" fill="url(#exg)"/><polygon points="0,500 1280,500 1280,720 0,720" fill="rgba(0,0,0,.28)"/><line x1="0" y1="500" x2="1280" y2="500" stroke="#3b3733" stroke-width="2"/>
    <text x="640" y="104" text-anchor="middle" fill="#8f877b" font-size="15">임시 배경 — 공식 내부 일러스트 없음 (시험용)</text>`;
-  R.objs.forEach(o=>{ const pts=o.poly.map(p=>p.join(',')).join(' '), c=cen(o.poly), bb=bbox(o.poly), isDoor=o.type==='door'||o.type==='exit';
+  const vis=R.objs.filter(o=>needMet(S,cur,o)&&!(o.type==='battle'&&cur.done[o.id]));   /* 해결한 위험 대상은 사라진다 */
+  vis.forEach(o=>{ const pts=o.poly.map(p=>p.join(',')).join(' '), c=cen(o.poly), bb=bbox(o.poly), isDoor=o.type==='door'||o.type==='exit';
     if(!R.bg) h+=`<polygon points="${pts}" fill="${isDoor?'rgba(26,24,22,.85)':'rgba(70,64,58,.55)'}" stroke="#4a443d" stroke-width="2"/><text x="${c[0]}" y="${bb[3]-10}" text-anchor="middle" fill="#7d766c" font-size="13">${o.name}</text>`; });
   h+=`<g id="exhl"></g><g id="exhit"></g></svg>`;
   ex.innerHTML=h; const svg=$('#b7exsvg'), gl=$('#exhl'), gh=$('#exhit');
   const objs=[];
-  R.objs.forEach(o=>{
+  vis.forEach(o=>{
     const pts=o.poly.map(p=>p.join(',')).join(' '), av=objAvail(S,cur,P,R,o), c=cen(o.poly), bb=bbox(o.poly);
     const hl=document.createElementNS(NS,'polygon'); hl.setAttribute('points',pts); hl.setAttribute('class','b7hl'); gl.appendChild(hl);
     const hit=document.createElementNS(NS,'polygon'); hit.setAttribute('points',pts); hit.setAttribute('class','b7hs '+(av.ok?'ok':'no')); gh.appendChild(hit);
@@ -7897,7 +7923,7 @@ function renderEx(){
   let ph=`<div class="hd" data-act="plantoggle"><span>내부 평면도</span><span>${planOpen?'▾':'▸'}</span></div><div class="bd"><svg width="250" height="170">`;
   const rooms=P.rooms; Object.keys(rooms).forEach(k=>rooms[k].links.forEach(l=>{ if(k<l||!rooms[l].links.includes(k)){ const a=rooms[k].plan,b=rooms[l].plan; ph+=`<line x1="${a[0]+12}" y1="${a[1]+12}" x2="${b[0]+12}" y2="${b[1]+12}" stroke="#5a5248" stroke-width="3"/>`; } }));
   ph+=`</svg>`;
-  Object.keys(rooms).forEach(k=>{ const r=rooms[k], st=roomState(S,cur,P,k); ph+=`<div class="pn ${st.cls}" data-act="planroom" data-r="${k}" style="left:${r.plan[0]}px;top:${r.plan[1]}px"><img src="${AS}${st.icon}.png" alt="">${P.exits.includes(k)?`<img class="ex" src="${AS}icon_explore_exit.png" alt="">`:''}<span class="nm">${r.name}</span>${(()=>{ if(!cur.visited.includes(k)) return ''; const n=r.objs.filter(o=>isObjClear(o)&&!cur.done[o.id]).length; return n?`<span class="rm">${n}</span>`:''; })()}</div>`; });
+  Object.keys(rooms).forEach(k=>{ const r=rooms[k], st=roomState(S,cur,P,k); ph+=`<div class="pn ${st.cls}" data-act="planroom" data-r="${k}" style="left:${r.plan[0]}px;top:${r.plan[1]}px"><img src="${AS}${st.icon}.png" alt="">${P.exits.includes(k)?`<img class="ex" src="${AS}icon_explore_exit.png" alt="">`:''}<span class="nm">${r.name}</span>${(()=>{ if(!cur.visited.includes(k)) return ''; const n=r.objs.filter(o=>isObjClear(o)&&needMet(S,cur,o)&&!cur.done[o.id]).length; return n?`<span class="rm">${n}</span>`:''; })()}</div>`; });
   ph+=`</div>`;
   pl.innerHTML=ph; ex.appendChild(pl);
   pl.querySelectorAll('.pn').forEach(n=>{ const k=n.dataset.r; n.addEventListener('pointerenter',e=>{ const st=roomState(S,cur,P,k); C.tipHtml(P.rooms[k].name,st.label+(P.exits.includes(k)?' · 복귀 가능한 출구':''),st.reason,e); }); n.addEventListener('pointermove',e=>C.placeTip(e)); n.addEventListener('pointerleave',()=>C.hideTip()); });
@@ -7914,37 +7940,69 @@ function roomState(S,cur,P,k){
   if(!cur_&&!here.links.includes(k)) reason=reason||'현재 공간과 연결되어 있지 않아 이동할 수 없습니다';
   return {icon,label,cls,reason};
 }
+/* ===== 조사 진행 바 — 문서·환경 2초, 물자 3초, 잠금 해제 2.5초. 완료 대상 재확인·이동·복귀·전투는 즉시.
+ * 완료 시점에만 결과를 저장한다(ESC 취소·종료 시 아무것도 남지 않음). 덮개가 화면 입력을 막아 동시에 하나만 진행된다. */
+const INV={env:{ms:2000,sfx:'item_equip'},doc:{ms:2000,sfx:'page_flip'},supply:{ms:3000,sfx:'item_equip'},lock:{ms:2500,sfx:'metal_clang'}};
+let inv=null;
+X.investigating=()=>!!inv;
+function invKind(cur,P,o){
+  if(o.type==='door'&&o.to){ const T=P.rooms[o.to]; return roomLocked(cur,T,o.to)&&T.lock.flag&&cur.flags[T.lock.flag]?'lock':null; }
+  if(o.type==='supply') return o.lock?'lock':'supply';
+  if(o.type==='record') return o.doc?'doc':'env';
+  return null;
+}
+function invStop(){ if(!inv) return false; clearInterval(inv.t); inv.el.remove(); inv=null; return true; }
+function invStart(rec,kind,done){
+  if(inv) return; const K=INV[kind], st=$('#b7stage'), c=cen(rec.o.poly);
+  const d=el('div'); d.id='b7inv'; d.innerHTML=`<div class="box" style="left:${Math.max(110,Math.min(1170,c[0]))}px;top:${Math.max(110,Math.min(560,c[1]+22))}px"><span>${kind==='lock'?'잠금 해제 중':'조사 중'}</span><i><b></b></i><small>ESC 취소</small></div>`; st.appendChild(d);
+  rec.hl.classList.add('on'); C.sfx(K.sfx);
+  const fill=d.querySelector('b'); let past=0, last=performance.now();
+  inv={el:d,t:setInterval(()=>{ const now=performance.now(), dt=now-last; last=now;
+    if(window.RT&&RT.paused&&RT.paused()) return;
+    past+=dt; fill.style.width=Math.min(100,past/K.ms*100)+'%';
+    if(past>=K.ms){ invStop(); done(); } },40)};
+}
+function afterMove(r){
+  if(r.battleStart){ C.sfx('door_open'); C.sfx('door_slam'); msg(r.msg); C.fade(.3,260); setTimeout(()=>{ if(window.__RB) window.__RB.start(r.battle); },420); return; }
+  C.sfx('door_open'); C.fade(.85,380); msg(r.msg);
+}
 function objClick(rec){
-  if(C.anyPop()) return; const S=G(), cur=S.exp.cur, o=rec.o; C.hideTip();
+  if(C.anyPop()||inv) return; const S=G(), cur=S.exp.cur, o=rec.o; C.hideTip(); dread(false);
   if(o.type==='exit'){ askReturn(); return; }
   if(!rec.av.ok){ C.sfx('ui_denied'); msg(rec.av.why); return; }
-  if(rec.av.done&&isObjClear(o)){ msg('이미 조사했다.'); return; }   /* 조사 완료 대상은 소리 없이 안내만 */
-  const r=C.act('expUse',{obj:o.id});
+  if(rec.av.done&&isObjClear(o)){ msg(o.type==='record'&&!o.gives?o.msg:'이미 조사했다.'); return; }   /* 완료한 환경·문서는 즉시 다시 읽기 */
+  if(o.type==='supply'&&o.lock&&!cur.flags[o.lock.flag]){ C.sfx('ui_denied'); msg(o.lock.text); return; }
+  const kind=invKind(cur,defOf(S,cur.place),o);
+  if(kind){ invStart(rec,kind,()=>useObj(rec,true)); return; }
+  useObj(rec,false);
+}
+function useObj(rec,searched){
+  const o=rec.o, r=C.act('expUse',{obj:o.id});
   if(!r.ok){ C.sfx('ui_denied'); msg(r.why); return; }
   if(o.type==='trade'){ tradeOpen(); msg(r.msg); return; }
   if(r.already){ msg(r.msg); return; }
+  if(r.moved){ afterMove(r); return; }
   if(r.battleStart){ C.sfx('door_slam'); msg(r.msg); C.fade(.3,260); setTimeout(()=>{ if(window.__RB) window.__RB.start(r.battle); },320); return; }
   if(r.choice){ C.sfx('ui_select'); const d=C.ask({title:o.name,body:`<div class="b7sub" style="margin-bottom:8px">이동할 곳을 선택하세요. (추가 식량 소비 없음)</div><div style="display:flex;gap:8px;justify-content:center">${r.choices.map(c=>`<button class="b7btn pri" data-act="exchoice" data-to="${c.to}">${c.name}</button>`).join('')}</div>`,ok:'닫기',onOk:()=>{}}); const ok=d&&d.querySelector('[data-act=dok]'); if(ok) ok.style.display='none'; return; }
-  C.sfx(o.type==='door'?'ui_select':'item_equip'); msg(r.msg);
-  if(o.type==='door'){ C.sfx('door_open'); C.fade(.85,380); }
-  if(o.type==='supply'&&o.give){ const el0=rec.hit; Object.keys(o.give).forEach((k,i)=>setTimeout(()=>C.fly(el0,k),i*140)); }
+  if(!searched) C.sfx('ui_select'); msg(r.msg);
+  if(o.type==='supply'&&o.give){ const hit=($('#b7ex')._objs||[]).find(x=>x.o.id===o.id); const el0=(hit||rec).hit; Object.keys(o.give).forEach((k,i)=>setTimeout(()=>C.fly(el0,k),i*140)); }
 }
 let trading=false;
 function tradeOpen(){            /* 경비실 거래 — 임시 거점과 같은 거래 상태·재고(G.barter, G.res)를 그대로 사용. 별도 비용 없음 */
   if(trading) return; trading=true; C.sfx('door_knock');
   setTimeout(()=>{ trading=false; if(C.anyPop()||screen!=='ex') return; C.sfx('door_slam'); B7.openBarter(); },850);
 }
-C.H.exchoice=(d)=>{ const dl=[...document.querySelectorAll('#b7pops .b7dlg')].pop(); if(dl&&dl._cancel) dl._cancel(); const r=C.act('expMove',{to:d.to}); if(!r.ok){ C.sfx('ui_denied'); msg(r.why); } else { C.sfx('door_open'); C.fade(.85,380); msg(r.msg); } };
+C.H.exchoice=(d)=>{ const dl=[...document.querySelectorAll('#b7pops .b7dlg')].pop(); if(dl&&dl._cancel) dl._cancel(); const r=C.act('expMove',{to:d.to}); if(!r.ok){ C.sfx('ui_denied'); msg(r.why); } else afterMove(r); };
 C.H.exaid=()=>{ if(C.anyPop()) return; C.sfx('zipper'); B7.openAid(null,null); };
 C.H.plantoggle=()=>{ planOpen=!planOpen; C.renderAll(); };
-C.H.planroom=(d)=>{ const S=G(), cur=S.exp.cur; if(!cur||C.anyPop()) return; if(d.r===cur.room){ return; } const r=C.act('expMove',{to:d.r}); if(!r.ok){ C.sfx('ui_denied'); msg(r.why); } else { C.sfx('door_open'); C.fade(.85,380); msg(r.msg); } };
+C.H.planroom=(d)=>{ const S=G(), cur=S.exp.cur; if(!cur||C.anyPop()||inv) return; if(d.r===cur.room){ return; } const r=C.act('expMove',{to:d.r}); if(!r.ok){ C.sfx('ui_denied'); msg(r.why); } else afterMove(r); };
 function askReturn(){
   const S=G(), cur=S.exp.cur, P=defOf(S,cur.place); const g=Object.entries(cur.gained).filter(([k,v])=>v>0).map(([k,v])=>RES_KO[k]+' +'+v).join(', ')||'없음';
   const u=[cur.used.medical?'의료품 '+cur.used.medical:'',cur.used.supp?'파쇄 억제제 '+cur.used.supp:''].filter(Boolean).join(', ')||'없음';
-  const valid=Object.values(cur.gained).some(v=>v>0)||cur.events.length||cur.offers.length||cur.story;
-  const left=[]; Object.keys(P.rooms).forEach(k=>{ P.rooms[k].objs.forEach(o=>{ if(isObjClear(o)&&!cur.done[o.id]) left.push(o.id); }); });
-  const leftHtml=left.length?`<br><span class="warn">아직 탐색을 전부 마치지 못했습니다.${(P.cost|0)>0?' 지금 돌아가면 다시 올 때 식량을 써야 합니다.':''}</span><br>`:'';
-  C.ask({title:left.length?'아직 끝나지 않은 탐사':'거점으로 복귀',body:`<b>${P.name}</b> 탐사를 마치고 거점으로 돌아갑니다. (복귀 비용 없음)${leftHtml}<br>획득 물자: <b>${g}</b><br>사용한 물자: ${u}<br>발견한 영입 기회: ${cur.offers.length}건<br>${valid?'<span class="b7sub">획득·진행 상태가 확정되고 거점 무료 회복이 적용됩니다.</span>':'<span class="warn">획득이나 진행 없이 돌아가면 거점 무료 회복을 받을 수 없습니다.</span>'}`,ok:left.length?'그래도 복귀':'복귀',onOk:()=>{
+  const left=[]; let threat=false; Object.keys(P.rooms).forEach(k=>{ P.rooms[k].objs.forEach(o=>{ if(cur.done[o.id]||!needMet(S,cur,o)) return; if(isObjClear(o)) left.push(o.id); else if(o.type==='battle'&&o.opt) threat=true; }); });
+  const leftHtml=(left.length?`<br><span class="warn">아직 탐색을 전부 마치지 못했습니다.${(P.cost|0)>0?' 지금 돌아가면 다시 올 때 식량을 써야 합니다.':''}</span><br>`:'')
+    +(threat?`<br><span class="warn">등 뒤에 남겨 둔 것이 아직 숨 쉬고 있습니다.</span><br>`:'');
+  C.ask({title:left.length||threat?'아직 끝나지 않은 탐사':'거점으로 복귀',body:`<b>${P.name}</b> 탐사를 마치고 거점으로 돌아갑니다. (복귀 비용 없음)${leftHtml}<br>획득 물자: <b>${g}</b><br>사용한 물자: ${u}`,ok:left.length||threat?'그래도 복귀':'복귀',onOk:()=>{
     const r=C.act('expReturn'); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; }
     last=r.summary; setScreen('base'); showResult(r.summary); C.sfx('door_close'); C.fade(1,600);
   }});
@@ -7964,8 +8022,8 @@ function showResult(sm){
       <div class="xr-sec">확보 물자${tot?'':' <span class="b7sub">— 이번 원정에서 얻은 물자가 없습니다</span>'}</div>
       <div class="xr-cards">${cards}</div>
       <div class="xr-meta"><span>출발 비용 <b>${sm.cost>0?'식량 '+sm.cost:'없음'}</b></span><span>사용 물자 <b>${used}</b></span></div>
-      ${sm.deaths&&sm.deaths.length?`<div class="xr-meta"><span style="color:#c46a5a">이번 원정 영구 사망 <b>${sm.deaths.map(d=>C.nm(d.id)).join(', ')}</b></span></div>`:''}<div class="xr-sec">영입 신호</div><div class="xr-offs">${offs}${sm.offers.length?'<span class="b7sub" style="margin-left:8px">거점 무전기에서 확인하세요</span>':''}</div>
-      <div class="xr-sec">귀환자 상태 <span class="xr-rc ${sm.reasons.length?'':'off'}">${sm.reasons.length?'무료 회복 적용 · 최대 HP 20% ('+sm.reasons.map(r=>RS[r]).join(', ')+')':'무료 회복 없음 — 조건 미충족'}</span></div>
+      ${sm.deaths&&sm.deaths.length?`<div class="xr-meta"><span style="color:#c46a5a">이번 원정 영구 사망 <b>${sm.deaths.map(d=>C.nm(d.id)).join(', ')}</b></span></div>`:''}${sm.offers.length?`<div class="xr-sec">영입 신호</div><div class="xr-offs">${offs}<span class="b7sub" style="margin-left:8px">거점 무전기에서 확인하세요</span></div>`:''}
+      <div class="xr-sec">귀환자 상태</div>
       <div class="xr-hps">${hp}</div>
       <div class="b7act" style="margin-top:10px"><button class="b7btn pri" data-act="close" data-pid="xres">확인</button></div></div>`;
   });
@@ -8004,11 +8062,12 @@ try{ const BGS=window.__BG.BGSETS;
   BGS.alley01=ch01Set('alley01','골목길 (CH01 신규)','','alley_bg.png','alley_ground.png','alley_fg.png');
   BGS.mech01=ch01Set('mech01','편의점 지하 기계실 (CH01 신규)','','mechanical_room_bg.png','mechanical_room_ground.png','mechanical_room_fg.png');
   BGS.cell01=ch01Set('cell01','경찰서 유치장 (CH01 신규)','','holding_cell_bg.webp','holding_cell_ground.webp','holding_cell_fg.webp');
+  BGS.cross01=ch01Set('cross01','교차로 (CH01 선택 전투)','','crossroads_bg.png','crossroads_ground.png','crossroads_fg.png');
   BGS.hall01=ch01Set('hall01','경찰서 민원실 (CH01 신규)','','reception_hall_bg.webp','reception_hall_ground.png','reception_hall_fg.png');
 }catch(e){ console.warn('CH01 신규 전투 맵 등록 실패',e); }
 /* C6 VIS-22 — 전경(FG) 가시성: 기존 FG는 이미지 하단(y≥680/941)에 놓여 전투 HUD에 가려지고 블러가 커서 오브젝트가 식별되지 않았다.
  * 레이어 합성 구조(L.scale·dy·par·blur)만 맵별로 조정한다(원본 FG 에셋·골목길 FG 불변). 지면 레이어·귀환자 발 위치·후경은 건드리지 않는다. */
-const FGFIX={ street01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, mech01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, cell01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, hall01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, parking01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55} };
+const FGFIX={ street01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, mech01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, cell01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, hall01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, parking01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55}, cross01:{scale:1,dy:-22,par:1.07,blur:1.2,trial:1,alpha:.55} };
 try{ const BGS=window.__BG.BGSETS; window.__FGFIX=FGFIX; for(const id of Object.keys(FGFIX)) if(BGS[id]) Object.assign(BGS[id].layers.fg,FGFIX[id]); BGS.parking01g&&Object.assign(BGS.parking01g.layers.fg,FGFIX.parking01); BGS.parking02n&&Object.assign(BGS.parking02n.layers.fg,FGFIX.parking01); BGS.parking01n&&Object.assign(BGS.parking01n.layers.fg,FGFIX.parking01); BGS.parking01v1&&Object.assign(BGS.parking01v1.layers.fg,FGFIX.parking01); }catch(e){ console.warn('FG 보정 적용 실패',e); }
 function ensureBgSel(){
   const BGSETS=window.__BG&&window.__BG.BGSETS, BG=window.__BG&&window.__BG.BG; if(!BGSETS) return;
@@ -8025,7 +8084,7 @@ window.__parkBattle=async function(id){
 (function(){ const q=new URLSearchParams(location.search), id=q.get('bg'); if(!id) return; let n=0; const t=setInterval(()=>{ n++; if(n>150){ clearInterval(t); return; } try{ const W=window.__BG; if(W&&W.BGSETS[id]&&W.LAYERS.ready){ clearInterval(t); ensureBgSel(); W.loadLayers(id).then(()=>{ const sel=document.getElementById('enBgSet'); if(sel) sel.value=id; }); } }catch(e){} },200); })();
 
 /* 시험/검증용 */
-B.explore={MAP,MAPBY,TEST_PLACES,REAL_PLACES,defOf,pstate,placeDone,placeClick:(pid)=>placeClick(pid),roomState,get last(){return last;},get screen(){return screen;},setScreen,showResult};
+B.explore={MAP,MAPBY,PLACES,isOpen,defOf,pstate,placeDone,placeClick:(pid)=>placeClick(pid),roomState,get last(){return last;},get screen(){return screen;},setScreen,showResult};
 })();
 
 </script>
@@ -8776,7 +8835,7 @@ ACT.proBattleResult=function(S,{id,res}){
   else st.ph='SC06b';
   return {ok:true,pro:true,id,result:res.result,units,living,over,timeout:false};
 };
-ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('거점 인계 단계가 아닙니다'); st.ph='END'; st.at=null; st.doneAt=S.rev|0;
+ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('거점 인계 단계가 아닙니다'); st.ph='END'; st.at=null; st.doneAt=S.rev|0; B.grantStart(S);
   const D=st.D; if(D&&!S.u[D]&&!S.dead.includes(D)){ const i=S.slots.b.indexOf(null); if(i>=0||!S.slots.r){ if(i>=0) S.slots.b[i]=D; else S.slots.r=D; S.u[D]={hp:C.maxHp(D),sh:0,ch:0}; if(!S.joinOrder.includes(D)) S.joinOrder.push(D); const o=S.rec.offers.findIndex(x=>x.id===D); if(o>=0) S.rec.offers.splice(o,1); } }
   return {ok:true}; };
 
@@ -8926,7 +8985,7 @@ function showWin(s,instant){
 S8.log=[];
 if(window.RT){
   RT.onStep(()=>{ if(!S8.active||!root||S8.inBattle) return; if(bcNext){ bcNext(); return; } if(typing){ skipType=true; return; } if(waiting) onClick({target:document.body}); });
-  RT.onMode(()=>{ if(window.BT&&BT.on&&!document.body.classList.contains('b7on')) return 'busy'; if(S8.active&&root&&!S8.inBattle) return 'story'; return document.querySelector('.b7pop')?'busy':''; });
+  RT.onMode(()=>{ if(window.BT&&BT.on&&!document.body.classList.contains('b7on')) return 'busy'; if(S8.active&&root&&!S8.inBattle) return 'story'; return document.querySelector('.b7pop,#b7pops>*,#b7inv')||(window.B7&&B7.ext.screen&&B7.ext.screen()==='map')?'busy':''; });   /* 확인창·팝업·조사·지도: ESC 는 그 화면을 닫는 데만 쓴다 */
 }
 /* 귀환자 첫 대사가 생존자에게는 알아들을 수 없는 소리로 들린다: 소리 3개 동시 재생, 빗소리는 잠깐 낮춤 */
 let gbl=[], gblT=0;
