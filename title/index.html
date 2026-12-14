@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../common/rt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RETURNEE 0% — 타이틀 화면</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
@@ -542,7 +543,7 @@
         var lim = ctx.createDynamicsCompressor();              // 겹칠 때 찢어지지 않도록 부드러운 리미터
         lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .12;
         out = ctx.createGain(); out.gain.value = SFX_CFG.master; out.connect(lim); lim.connect(ctx.destination);
-        bgmBus = ctx.createGain(); bgmBus.gain.value = 0.0001; bgmBus.connect(out);
+        bgmBus = ctx.createGain(); bgmBus.gain.value = 0.0001; var bgmOut = ctx.createGain(); bgmOut.gain.value = SFX_CFG.master; bgmOut.__cat = 'bgm'; bgmBus.connect(bgmOut); bgmOut.connect(ctx.destination);
         ['click','heart','glassA','glassB','clock','bgm'].forEach(function(k){
           fetch(SFX_CFG[k].file).then(function(r){ return r.arrayBuffer(); })
             .then(function(b){ return new Promise(function(res, rej){ ctx.decodeAudioData(b, res, rej); }); })

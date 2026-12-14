@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="../common/rt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RETURNEE 0% — 8-B SC05~08 스토리 화면 이식 빌드</title>
 <style>
@@ -1722,7 +1723,7 @@ const SFX = {
         전환은 1.5초 크로스페이드(전환 중 새 상태가 오면 현재 음량에서 바로 다시 목표로 페이드 — 마지막 판정 우선), 곡 끝 5초 전부터 처음으로 크로스페이드 반복, 전투 종료·사운드 끔은 1.5초 페이드아웃 후 폐기 ---- */
   BGM:{ fames:{f:'bgm_Fames_공복견',vol:2.0}, vacuitas:{f:'bgm_Vacuitas_무안자',vol:2.75}, inversio:{f:'bgm_Inversio_역행자',x:'ogg',vol:1.05}, shred:{f:'bgm_shredding',off:20}, boss:{f:'bgm_aggregate'} }, bgmKind:null, pre:false,   /* C6.3: 크리처별 전투 BGM(공복견<무안자·다구자<역행자<집합체). vol = 곡별 음량 보정(통합 라우드니스 약 -14.5 LUFS 로 맞춤: Fames -23.0→+8.5dB, Vacuitas -23.3→+8.8dB, Inversio -14.9→+0.4dB / 집합체·파쇄 변형은 기존값 유지). x = 확장자(기본 mp3). pre = 집합체 눈 개방 전(BGM 없음 + 심장박동·조명 깜빡임 환경음) */ bgmVol:.42, mstate:'stable', mscore:0, T:{}, mlog:{stable:0,unstable:0,danger:0,boss:0}, _lt:0,
   tgt(){ const k=this.bgmKind; if(k&&k!=='boss'&&this.mstate==='danger') return 'shred'; return k; },
-  bgmInit(){ const ac=this.ac; if(this.bgmMaster) return; this.bgmMaster=ac.createGain(); this.bgmMaster.gain.value=this.bgmVol; this.bgmGain=ac.createGain(); this.bgmGain.connect(this.bgmMaster).connect(ac.destination); },
+  bgmInit(){ const ac=this.ac; if(this.bgmMaster) return; this.bgmMaster=ac.createGain(); this.bgmMaster.gain.value=this.bgmVol; this.bgmGain=ac.createGain(); this.bgmMaster.__cat='bgm'; this.bgmGain.connect(this.bgmMaster).connect(ac.destination); },
   tfade(t,to,sec){ const ac=this.ac,n=ac.currentTime; t.g.gain.cancelScheduledValues(n); t.g.gain.setValueAtTime(t.g.gain.value,n); t.g.gain.linearRampToValueAtTime(to,n+sec); },
   mk(kind){ const ac=this.ac,d=this.BGM[kind],a=new Audio('assets/sound/'+encodeURI(d.f)+'.'+(d.x||'mp3')); a.preload='auto'; const g=ac.createGain(); g.gain.value=0; try{ ac.createMediaElementSource(a).connect(g); }catch(e){} g.connect(this.bgmGain);
     const t={kind,a,g,on:false,loop:null,ready:false,vol:d.vol||1}; if(d.off) a.addEventListener('loadedmetadata',()=>{ try{ a.currentTime=d.off; }catch(e){} },{once:true}); return t; },
@@ -1732,7 +1733,7 @@ const SFX = {
   AMB:{ hb:{f:'sfx_cinematic_heartbeat',g:.62,ls:.32,le:6.30}, lamp:{f:'sfx_lamp_flickering',g:.85,xf:1.2,ls:.34}, fadeIn:1.2 }, AS:{}, AL:[],
   alog(k,tag){ const L=this.AL; L.push({t:+performance.now().toFixed(1),k,tag:tag||''}); if(L.length>200) L.shift(); },
   ambLevel(id){ return this.AMB[id].g*((window.QA&&QA.sfxMul)||1); },
-  ambBus(){ if(this._ab) return this._ab; const ac=this.ac, c=ac.createDynamicsCompressor(); c.threshold.value=-8; c.knee.value=4; c.ratio.value=20; c.attack.value=.002; c.release.value=.12; const o=ac.createGain(); o.gain.value=.79; c.connect(o).connect(ac.destination); return (this._ab=c); },
+  ambBus(){ if(this._ab) return this._ab; const ac=this.ac, c=ac.createDynamicsCompressor(); c.threshold.value=-8; c.knee.value=4; c.ratio.value=20; c.attack.value=.002; c.release.value=.12; const o=ac.createGain(); o.gain.value=.79; o.__cat='amb'; c.connect(o).connect(ac.destination); return (this._ab=c); },
   ambLoad(id){ const F=this.AMB[id]; if(F.buf||F.ld||!this.ac) return; F.ld=true; fetch('assets/sound/'+F.f+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>this.ac.decodeAudioData(b,ok,no))).then(buf=>{ F.buf=buf; this.ambSync(); }).catch(()=>{ F.ld=false; }); },
   ambStart(id){ const ac=this.ac, F=this.AMB[id]; if(!F.buf||this.AS[id]) return; const g=ac.createGain(); g.gain.value=0; g.connect(this.ambBus()); const st={g,src:[],timer:0,dead:false}; this.AS[id]=st;
     const seg=(at)=>{ const s=ac.createBufferSource(), sg=ac.createGain(); s.buffer=F.buf; s.connect(sg).connect(g); st.src.push(s); s.onended=()=>{ const i=st.src.indexOf(s); if(i>=0) st.src.splice(i,1); try{ sg.disconnect(); }catch(e){} };
@@ -1764,7 +1765,7 @@ const SFX = {
     this.layer();
     const n=performance.now(); if(window.BT&&BT.on&&opt.sfx&&this.bgmKind&&this._lt){ const key=this.bgmKind==='boss'?'boss':this.mstate; this.mlog[key]+=Math.min(1000,n-this._lt); } this._lt=n; }catch(e){} },
   /* 공용 파쇄 왜곡 레이어: 에셋(amb_fracture_distortion.mp3) 없으면 무음. 불안정 .5 / 위험 1 (보스전도 동일 규칙 — 위험이면 음량 증가) */
-  layer(){ const ac=this.ac; if(!this.LY){ this.LY={g:ac.createGain(),buf:null,src:null,tried:false}; this.LY.g.gain.value=0; this.LY.g.connect(ac.destination);
+  layer(){ const ac=this.ac; if(!this.LY){ this.LY={g:ac.createGain(),buf:null,src:null,tried:false}; this.LY.g.gain.value=0; this.LY.g.__cat='amb'; this.LY.g.connect(ac.destination);
       fetch('assets/sound/amb_fracture_distortion.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{ this.LY.buf=buf; }).catch(()=>{}); }
     const L=this.LY, on=window.BT&&BT.on&&opt.sfx&&!document.body.classList.contains('b7on')&&this.bgmKind&&this.mstate!=='stable', lv=on?(this.mstate==='danger'?(this.bgmKind==='boss'?.9:.7):.4):0;
     if(L.buf&&on&&!L.src){ L.src=ac.createBufferSource(); L.src.buffer=L.buf; L.src.loop=true; L.src.connect(L.g); L.src.start(); }
@@ -2790,7 +2791,7 @@ function dustAt(a){
   if(!opt.fx) return;
   for(let i=0;i<7;i++) fx.push({k:'dust',x:a.baseX-a.def.faceDir*rand(-20,30),y:GROUND-rand(0,8),vx:-a.def.faceDir*rand(30,140),vy:rand(-40,-5),r:rand(10,24),t:0,life:rand(320,520)});
 }
-function kickShake(amp){ if(!opt.shake) return; S.shake.amp=Math.max(S.shake.amp,amp); if(!(CIN.on||CIN.e>0)) S.punch=Math.max(S.punch,amp/600); }      // 6-O4: 시네마틱 중에는 기존 펀치 확대를 곱하지 않음
+function kickShake(amp){ if(!opt.shake||(window.RT&&!RT.shake())) return; S.shake.amp=Math.max(S.shake.amp,amp); if(!(CIN.on||CIN.e>0)) S.punch=Math.max(S.punch,amp/600); }      // 6-O4: 시네마틱 중에는 기존 펀치 확대를 곱하지 않음
 
 /* 공격 한 번이 만드는 공통 결과: 이펙트·숫자·흔들림·히트스톱·사운드·화면 왜곡 */
 function applyHitFx(AT,attDef,victim,contact,hsMul,ov){
@@ -2805,7 +2806,7 @@ function applyHitFx(AT,attDef,victim,contact,hsMul,ov){
   const n=cinNumPt(victim);
   if(!(ov&&ov.text==='')) spawnNumber(n.x,n.y,ov&&ov.text!==undefined?ov.text:victim.def.numPrefix+randInt(AT.dmg[0],AT.dmg[1]),ov&&ov.color||victim.def.numColor);
   kickShake(AT.shake);
-  if(ENV.cam&&opt.shake&&AT.shake>=18&&!(CIN.on||CIN.e>0)){ const w=victim.world('idle',victim.def.hitPoint,0); S.pan={x:clamp((w.x-W/2)*.035,-22,22)*(AT.shake/24), y:-4}; }   // 강한 공격: 제한적인 화면 이동
+  if(ENV.cam&&opt.shake&&(!window.RT||RT.shake())&&AT.shake>=18&&!(CIN.on||CIN.e>0)){ const w=victim.world('idle',victim.def.hitPoint,0); S.pan={x:clamp((w.x-W/2)*.035,-22,22)*(AT.shake/24), y:-4}; }   // 강한 공격: 제한적인 화면 이동
   if(opt.stop) S.hitstop=Math.max(S.hitstop,AT.hitstop*(hsMul||1));
   SFX.play(AT.sfx); if(victim.def.kind==='returnee'){ SFX.play('returnee_damage'); SFX.play('hurt'); }   /* 귀환자 피격음 */
   if(AT.warp && opt.warp) S.warp={amp:14,t:0,life:240,cur:0};
@@ -7360,9 +7361,10 @@ function ringTick(){
   }catch(e){}
 }
 let lamp=null;
+const lampScene=()=>{ const s=document.querySelector('#b7stage'); return !s||!s.classList.contains('s8on')||s.dataset.s8bg==='sc08'; };
 function lampTick(){
   try{
-    const want=!!G&&document.body.classList.contains('b7on')&&!document.hidden&&(!X.screen||X.screen()==='base')&&!document.body.classList.contains('b7dev');
+    const want=!!G&&document.body.classList.contains('b7on')&&!document.hidden&&(!X.screen||X.screen()==='base')&&!document.body.classList.contains('b7dev')&&lampScene();
     if(!lamp){ lamp=new Audio('assets/sound/sfx_lamp_flickering.mp3'); lamp.loop=true; lamp.volume=.16; }
     if(want&&lamp.paused) lamp.play().catch(()=>{}); else if(!want&&!lamp.paused) lamp.pause();
   }catch(e){}
@@ -8734,7 +8736,7 @@ const {el,$}=C; const NAME=K.NAME_KO;
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
 const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png' };
 const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png' };
-const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55] };
+const SFXF={ scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55], gbl_white:['sfx_garble_white',1], gbl_pink:['sfx_garble_pink',1], gbl_morse:['sfx_garble_morse',1] };
 const S8=window.__S8={ active:false, muteBase:false, flags:{} };
 let root=null, steps=[], idx=0, winIdx=0, ph=null, waiting=false, tok=0, bcTimer=0, bgmRamp=0;
 const G=()=>C.G, story=()=>{ const g=G(); return g&&g.story||null; };
@@ -8798,8 +8800,8 @@ const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) for
 #b8 .st,#b8 .st *{font-family:"RT8Heir","Noto Sans KR",system-ui,sans-serif}
 #b8 .st .cl{position:absolute;inset:0}
 #b8 .st .ac{position:absolute;display:block;transition:left .5s ease,top .5s ease,width .5s ease,height .5s ease,filter .25s ease,opacity .5s ease,transform .6s ease;will-change:filter}
-#b8 .st .ac img{display:block;width:100%;height:100%;max-width:none}
-#b8 .st .ac.eyeflash img{filter:drop-shadow(0 0 22px rgba(190,50,40,.8))}
+#b8 .st .ac img{display:block;width:100%;height:100%;max-width:none;filter:var(--grade,none)}
+#b8 .st .ac.eyeflash img{filter:var(--grade,brightness(1)) drop-shadow(0 0 22px rgba(190,50,40,.8))}
 #b8 .st .ui{position:absolute;inset:0;z-index:20;pointer-events:none}
 #b8 .st .pdlg{position:absolute;left:170px;right:170px;bottom:52px;min-height:204px;padding:31px 60px 23px 52px;box-sizing:border-box;
   background:rgba(12,10,12,.88);border:2px solid #2c2528;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 10px 40px rgba(0,0,0,.55);
@@ -8840,6 +8842,20 @@ const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) for
 #b8sel .cf{display:flex;gap:14px;align-items:center;font-size:14px}
 #b8sel select{background:#1a1613;color:#e0d4b8;border:1px solid #6a5a48;padding:4px 8px;font:inherit}
 #b8sel .nt{font-size:12px;color:#9a8e76;max-width:760px;text-align:center;line-height:1.6}`;
+/* 장면별 캐릭터 색감: 원본 그림은 그대로 두고 화면에서만 배경 빛 색을 입힌다. 밝은 인물일수록 더 낮춘다 */
+const GRADE_BG={ sc05:{t:[.90,.88,.98],e:1,s:.92}, sc06:{t:[.90,.87,.95],e:.98,s:.92}, sc07:{t:[.93,.89,.95],e:1,s:.93}, sc08ext:{t:[.88,.88,.96],e:.97,s:.91}, sc08:{t:[.91,.88,.93],e:.97,s:.92} };
+const GRADE_EXP={ police:1.04, diver:1.03, para:.97, dancer:.98, archer:.94, student:.90, photographer:.86, researcher:.80 };
+(function(){
+  let defs='', rules='';
+  for(const b in GRADE_BG) for(const k in GRADE_EXP){
+    const g=GRADE_BG[b], x=GRADE_EXP[k]*g.e, s=g.s, L=[.299,.587,.114];
+    const m=[0,1,2].map(r=>[0,1,2].map(c=>((r===c?s:0)+(1-s)*L[c])*g.t[r]*x).map(v=>v.toFixed(4)).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0';
+    defs+=`<filter id="g-${b}-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m}"/></filter>`;
+    rules+=`#b8 .cl[data-bg="${b}"] .ac[data-k="${k}"] img{--grade:url(#g-${b}-${k})}`;
+  }
+  const d=document.createElement('div'); d.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">${defs}</svg>`; document.body.appendChild(d.firstChild);
+  const st=document.createElement('style'); st.textContent=rules; document.head.appendChild(st);
+})();
 (function(){ const s=document.createElement('style'); s.id='story8-css'; s.textContent=css+'\n#s8win{position:fixed;inset:0;z-index:70;cursor:default;font-family:var(--rt-title,serif);font-weight:700}\n#s8win .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,.5) 20%,rgba(4,3,4,.94) 100%);opacity:0;transition:opacity .9s}\n#s8win .tt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;padding:34px 0 28px;background:linear-gradient(180deg,transparent,rgba(5,4,5,.86) 28%,rgba(5,4,5,.86) 72%,transparent);opacity:0;transition:opacity 1s .35s,letter-spacing 1.8s .35s;letter-spacing:.12em}\n#s8win.on .vg,#s8win.on .tt{opacity:1}\n#s8win.on .tt{letter-spacing:0}\n#s8win .ln{display:flex;align-items:center;justify-content:center;gap:22px}\n#s8win b{font-size:clamp(30px,5.6vw,54px);line-height:1.2;letter-spacing:.06em;color:#cbc9c7;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.95)}\n#s8win i{position:relative;width:min(190px,17vw);height:1px;background:linear-gradient(90deg,transparent,#8d8884 30%,#8d8884 46%,rgba(141,136,132,.35) 49%,#8d8884 52%,#8d8884)}\n#s8win i:last-child{transform:scaleX(-1)}\n#s8win i::after{content:\"\";position:absolute;right:-3px;top:-2.5px;width:6px;height:6px;background:#8d8884;transform:rotate(45deg)}\n#s8win small{font:500 15px/1 var(--rt-serif,serif);letter-spacing:.22em;text-indent:.22em;color:var(--rt-sub,#8d8884)}\n.s8bc{position:absolute;left:50%;bottom:79px;width:787px;transform:translateX(-50%);box-sizing:border-box;padding:13px 23px 13px 47px;background:rgba(6,10,11,.74);border-left:2px solid #5f7378;opacity:0;visibility:hidden;font-family:system-ui,\"Malgun Gothic\",\"Apple SD Gothic Neo\",sans-serif;font-size:19.3px;line-height:1.5;letter-spacing:.3px;color:#b9c5c6;text-shadow:0 0 6px rgba(140,170,175,.25);transition:opacity .6s ease,visibility 0s linear .6s;z-index:25;pointer-events:none}\n.s8bc.show{opacity:1;visibility:visible;transition:opacity .6s ease,visibility 0s;animation:s8rflick 2.6s steps(1,end) infinite}\n.s8bc.cut{animation:s8cut .45s steps(1,end) forwards}\n.s8bc::after{content:\"\";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 4px)}\n.s8bc .sg{position:absolute;left:17px;top:50%;width:19px;height:17px;transform:translateY(-50%);display:flex;align-items:flex-end;gap:3px}\n.s8bc .sg i{display:block;width:3px;background:#7f969b;animation:s8sig 1.3s ease-in-out infinite}\n.s8bc .sg i:nth-child(1){height:5px;animation-delay:-.2s}.s8bc .sg i:nth-child(2){height:11px;animation-delay:-.6s}.s8bc .sg i:nth-child(3){height:16px;animation-delay:-1s}\n@keyframes s8sig{0%,100%{opacity:.9}50%{opacity:.35}}\n@keyframes s8rflick{0%{opacity:1}41%{opacity:.82}42%{opacity:1}77%{opacity:.9}78%{opacity:1}}\n@keyframes s8cut{0%{opacity:1}18%{opacity:.25}32%{opacity:.9}52%{opacity:.15}70%{opacity:.6}100%{opacity:0}}\n/* 이야기 장면 동안 거점·탐사 UI(파쇄도 카드·말풍선 등)는 그리지 않는다 */\n#b7stage.s8on>#b7top,#b7stage.s8on>#b7bot,#b7stage.s8on>#b7map,#b7stage.s8on>#b7ex,#b7stage.s8on>#b7tip,#b7stage.s8on>#b7toast,#b7stage.s8on>#b7msg{visibility:hidden!important}\n#b7stage.s8on>#b7bot *,#b7stage.s8on>#b7top *{visibility:hidden!important}'; document.head.appendChild(s); })();
 
 function mount(){
@@ -8850,7 +8866,7 @@ function mount(){
 }
 function unmount(){ crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
-function setBg(name,instant){ if(name!=='sc07') crowd(0,600); ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
+function setBg(name,instant){ if(name!=='sc07') crowd(0,600); ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); $('#b7stage').dataset.s8bg=name; const cl=q('.cl'); if(cl) cl.dataset.bg=name; const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
 /* ---- 표시 상태(스탠딩 구성): 스텝 열의 순수 함수. 이어하기 때는 처음부터 같은 규칙으로 재계산한다(저장 데이터 변경 없음) ---- */
 let view=null;
@@ -8892,21 +8908,36 @@ let typing=false, skipType=false, typeTok=0;
 function renderText(text,n){ const tx=q('.ptx'); if(!tx) return; tx.textContent=''; const a=document.createElement('span'); a.textContent=text.slice(0,n); const b=document.createElement('span'); b.className='hid'; b.textContent=text.slice(n); tx.append(a,b); }
 async function typeText(text,instant){
   const t=++typeTok, nx=q('.pnx'); if(nx) nx.classList.remove('on');
-  if(instant||S8.fast){ typing=false; renderText(text,1e6); if(nx) nx.classList.add('on'); return; }
+  if(instant||S8.fast){ typing=false; renderText(text,1e6); if(nx) nx.classList.add('on'); if(window.RT&&!S8.fast) RT.autoAfter(text,()=>t===typeTok&&!!root&&waiting,()=>onClick({target:document.body})); return; }
   typing=true; skipType=false;
-  for(let i=0;i<=text.length;i++){ if(t!==typeTok||!root) return; renderText(text,i); if(i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if(i===text.length||skipType) break; await sleep(TYPE_MS); }
+  for(let i=0;i<=text.length;i++){ if(t!==typeTok||!root) return; renderText(text,i); if(i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if(i===text.length||skipType) break; await sleep(window.RT?RT.typeMs(TYPE_MS):TYPE_MS); if(window.RT&&(RT.instant()||RT.skipping())) break; }
   if(t!==typeTok||!root) return; renderText(text,1e6); typing=false; const nx2=q('.pnx'); if(nx2) nx2.classList.add('on');
+  if(window.RT) RT.autoAfter(text,()=>t===typeTok&&!!root&&waiting,()=>onClick({target:document.body}));
 }
 function showWin(s,instant){
   const d=q('.pdlg'), np=q('.pnp'); applyStep(view,s); render(!!instant);
   d.classList.add('on'); d.classList.toggle('narr',s.k==='nar');
   let who='',text='';
   if(s.k==='ret'){ who=DISP[s.id]; text=K.lineOf(LINES,s); } else if(s.k==='dlg'){ who=s.who; text=s.text; } else { who=''; text=s.text; }
-  np.textContent=who; typeText(text,instant);
+  np.textContent=who; if(window.RT) RT.log(who,text); typeText(text,instant); if(!instant) garbled(s);
   S8.last={k:s.k,who,text,slot:s.slot||null,id:s.id||null,scene:s.scene||null,branch:s.branch||null,ph};
   S8.log.push(S8.last);
 }
 S8.log=[];
+if(window.RT){
+  RT.onStep(()=>{ if(!S8.active||!root||S8.inBattle) return; if(bcNext){ bcNext(); return; } if(typing){ skipType=true; return; } if(waiting) onClick({target:document.body}); });
+  RT.onMode(()=>{ if(window.BT&&BT.on&&!document.body.classList.contains('b7on')) return 'busy'; if(S8.active&&root&&!S8.inBattle) return 'story'; return document.querySelector('.b7pop')?'busy':''; });
+}
+/* 귀환자 첫 대사가 생존자에게는 알아들을 수 없는 소리로 들린다: 소리 3개 동시 재생, 빗소리는 잠깐 낮춤 */
+let gbl=[], gblT=0;
+function garbledStop(){ clearTimeout(gblT); if(!gbl.length) return; gbl.forEach(a=>fadeTo(a,0,180,()=>a.pause())); gbl=[]; if(ph) ambSet(AMB[$('#b7stage').dataset.s8bg]||0); }
+function garbled(s){
+  const hit=s.k==='ret'&&s.scene==='SC05'&&(s.slot==='B01'||s.slot==='A02');
+  if(gbl.length){ clearTimeout(gblT); gbl.forEach(a=>a.pause()); gbl=[]; if(!hit) ambSet(AMB[$('#b7stage').dataset.s8bg]||0); }
+  if(!hit||S8.fast||(window.RT&&RT.skipping())) return;
+  ambSet(.06); gbl=['white','pink','morse'].map(k=>playSfx('gbl_'+k)).filter(Boolean); S8.garbled=(S8.garbled||0)+1;
+  gblT=setTimeout(()=>{ gbl=[]; ambSet(AMB[$('#b7stage').dataset.s8bg]||0); },2600);
+}
 S8.state=()=>({slots:view?view.slots.slice():[],sp:view&&view.sp,cg:view&&view.cg,typing,ph});
 function banner(text,ms){ const b=q('.banner'); if(!b) return; b.textContent=text; b.classList.add('on'); setTimeout(()=>b&&b.classList.remove('on'),ms||2400); }
 function capOff(){ clearTimeout(bcTimer); if(bcNext) bcNext(); const c=q('.s8bc'); if(c) c.classList.remove('show','cut'); }
@@ -8950,7 +8981,7 @@ function typeTick(){
   }catch(e){}
 }
 /* 무안자 클로즈업: 그림이 다 나타난 순간에 살짝 다가오며 소리 */
-function punch(){ const c=q('.cg:not(.cgold)'); if(c&&c.animate) c.animate([{transform:'scale(1)'},{transform:'scale(1.07)',offset:.12},{transform:'scale(1.035)'}],{duration:900,easing:'ease-out'}); }
+function punch(){ if(window.RT&&!RT.shake()) return; const c=q('.cg:not(.cgold)'); if(c&&c.animate) c.animate([{transform:'scale(1)'},{transform:'scale(1.07)',offset:.12},{transform:'scale(1.035)'}],{duration:900,easing:'ease-out'}); }
 function playSfx(k){ if(k==='fall'){ const a=playSfx('thud'); let done=false; const next=()=>{ if(!done){ done=true; playSfx('heavy_fall'); } }; if(a) a.addEventListener('ended',next); setTimeout(next,2100); return; } const d=SFXF[k]; if(!d) return; try{ const a=new Audio('assets/sound/'+d[0]+'.mp3'); a.volume=d[1]; a.play().catch(()=>{}); return a; }catch(e){} }
 function baseBgm(instant){
   S8.muteBase=false; B.bgmPlay(); const a=B.bgm; if(!a) return; clearInterval(bgmRamp);
@@ -9014,7 +9045,7 @@ async function advance(my,resumed){
   }
 }
 async function onClick(e){
-  if(veiling) return;
+  if(veiling||(window.RT&&RT.paused())) return;
   if(bcNext){ bcNext(); return; }
   if(typing){ skipType=true; return; }                                  // 타이핑 중 클릭/연타: 즉시 표시만(다음 대사로 넘어가지 않음)
   if(!waiting) return; if(!C.saveOK){ saveWarn(true); return; }     // 저장 실패 상태에서는 진행 불가
@@ -9031,6 +9062,7 @@ async function goNext(to){
 }
 function holdLast(){ idx=winIdx; waiting=true; saveWarn(true); }   /* 저장 실패(또는 상태 변경 거부)로 단계 전환이 막힘: 마지막 대화창에 머물고, 다음 클릭에서 같은 전환을 다시 시도 */
 async function startBattle(){
+  if(window.RT) RT.stopSkip(); garbledStop();
   const r=C.act('proBattleStart'); if(r.ok===false) return holdLast(); dlgOff(); capOff();
   const fl=q('.fl'); fl.classList.add('on'); await sleep(S8.fast?10:600); runBattle(r.battle);
 }

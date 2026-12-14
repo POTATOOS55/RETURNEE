@@ -2,6 +2,7 @@
 <html lang="ko">
 <head><script>/* embed 조기 표시: 14MB 파싱이 끝나기 전에도 테스트 시작 창/패널이 보이지 않게 함 */try{if(window.parent!==window && location.search.indexOf("standalone")<0) document.documentElement.classList.add("embed");}catch(e){}</script>
 <meta charset="utf-8">
+<script src="../../common/rt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>RETURNEE 0% — SC 04-A 경찰관 프롤로그 (임시 테스트)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -617,7 +618,7 @@ const STAGE_W = 1920, STAGE_H = 1080;
 /* 모바일·저사양: 메모리·그래픽 부담이 큰 효과만 가볍게 대체 (장면·대사·사운드·타이밍은 동일) */
 const LITE = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Mac/.test(navigator.platform)) || matchMedia('(pointer:coarse)').matches || innerWidth<900 || /[?&]lite/.test(location.search);
 if (LITE) document.body.classList.add('lite');
-let CALM = (()=>{ try{ if (localStorage.getItem('ret0_calm')==='1') return true; if (localStorage.getItem('ret0_calm')==='0') return false; }catch(_){} return matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]calm/.test(location.search); })();
+let CALM = (()=>{ try{ if (window.RT && !RT.shake()) return true; if (localStorage.getItem('ret0_calm')==='1') return true; if (localStorage.getItem('ret0_calm')==='0') return false; }catch(_){} return matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]calm/.test(location.search); })();
 document.body.classList.toggle('calm', CALM);
 const GRADE = { bright:-60, sat:20, contrast:5, temp:0, red:45, purple:35, vig:100 };
 /* 간판 "서울강북경찰서" 글자 영역 (원본 1672×941 좌표) */
@@ -718,10 +719,11 @@ const MIX_DEFAULT = { windIn:30, windOut:35, glitch:45, steps:70, door:130, radi
 const MIX = { ...MIX_DEFAULT };
 const TIM_DEFAULT = { glitchMs:0, doorToBlackMs:1600, stepsMs:0, impactMs:0, slideToBlackMs:900, bSfxMs:1000, pipeMs:1700 };
 const TIM = { ...TIM_DEFAULT };
+let CATS = {}; function outOf(mixKey){ const c = window.RT ? RT.catOf(mixKey) : 'sfx'; if (c==='sfx') return MASTER; if (!CATS[c]){ const n=ACX.createGain(); n.__cat=c; n.connect(ACX.destination); CATS[c]=n; } return CATS[c]; }
 let ACX = null, MASTER = null; const BUF = {}; const VOICES = new Set();
 function audioCtx(){
   if (ACX) return ACX;
-  try{ ACX = new (window.AudioContext||window.webkitAudioContext)(); MASTER = ACX.createGain(); MASTER.gain.value = 1; MASTER.connect(ACX.destination); }catch(e){ ACX = null; }
+  try{ ACX = new (window.AudioContext||window.webkitAudioContext)(); MASTER = ACX.createGain(); MASTER.gain.value = 1; MASTER.connect(ACX.destination); CATS = {}; }catch(e){ ACX = null; }
   return ACX;
 }
 const audioResume = ()=>{ audioCtx(); if (ACX && ACX.state !== 'running') ACX.resume(); };
@@ -737,7 +739,7 @@ function mkVoice(mixKey, chain){
     const lp=ACX.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3600;
     const hp=ACX.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=250;
     g.connect(lp); lp.connect(hp); hp.connect(MASTER);
-  } else g.connect(MASTER);
+  } else g.connect(outOf(mixKey));
   const v = { mixKey, g, mult:1, duck:1, srcs:[], timer:null, dead:false };
   v.apply = (sec=0.05)=>{ if (v.dead) return; const t=ACX.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(MIX[mixKey]/100*v.mult*v.duck, t+Math.max(0.01,sec)); };
   v.stop = (fade=1)=>{
@@ -925,10 +927,14 @@ function typeTick(){
 }
 async function typeText(text){
   typing=true; skipType=false; nextMark.classList.remove('on');
-  for (let i=0;i<=text.length;i++){ renderText(text,i); if (i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if (i===text.length||skipType) break; await sleep(TYPE_MS); }
+  for (let i=0;i<=text.length;i++){ renderText(text,i); if (i%2===1&&text[i-1]&&text[i-1].trim()) typeTick(); if (i===text.length||skipType) break; await sleep(window.RT?RT.typeMs(TYPE_MS):TYPE_MS); if (window.RT&&(RT.instant()||RT.skipping())) break; }
   renderText(text,1e6); typing=false; nextMark.classList.add('on');
+  if (window.RT){ const nm=dlg.classList.contains('narr')?'':$('#nameplate').textContent; RT.log(nm,text); const my=++autoTok; RT.autoAfter(text, ()=>my===autoTok&&!typing, ()=>{ if (advRes) advance(); }); }
 }
+let autoTok=0;
+if (window.RT){ RT.onStep(()=>{ if (typing) skipType=true; else if (advRes) advance(); }); RT.onMode(()=> dlg.classList.contains('show')?'story':''); }
 function advance(){
+  if (window.RT && RT.paused()) return;
   if (typing){ skipType=true; return; }
   if (advRes){ const r=advRes; advRes=null; advRej=null; window.__waiting=false; r(); }
 }

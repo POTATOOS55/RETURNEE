@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="common/rt.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>RETURNEE 0%</title>
 <meta name="claude:search" content="RETURNEE 0% is a Korean story and turn-based battle game. The player picks a returnee, watches a prologue and plays the opening chapter up to the shelter. Dark illustrated visual novel style.">
@@ -148,7 +149,7 @@
     }
     var P = readJson(PENDING_KEY); return (P && P.v === 2 && P.id && P.party && P.party.length) ? 'pending' : 'none';
   }
-  function clearRun(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.bak'); localStorage.removeItem(PENDING_KEY); }catch(e){} }
+  function clearRun(){ try{ localStorage.removeItem('returnee.backlog'); localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '.bak'); localStorage.removeItem(PENDING_KEY); }catch(e){} }
   function resumePrologue(){
     var P = readJson(PENDING_KEY); if (!P || IDS.indexOf(P.id) < 0){ startTitle(); return; }
     FLOW.state = 'handoff'; FLOW.selected = P.id; FLOW.party = P.party.slice(); log('→ 이어하기: 프롤로그 ' + P.id);
@@ -279,6 +280,7 @@
     else if (e.key === 'Escape' && rs.view !== 'menu') rsDo('cancel');
   });
 
+  window.RETURNEE_TITLE = function(){ startTitle(); };
   function toSelect(){
     if (FLOW.state === 'select') return;                       // 중복 이벤트 방지
     FLOW.state = 'select'; log('→ select');
@@ -393,5 +395,6 @@
   FLOW.state = 'gate'; hudUpdate();
 })();
 </script>
+<script src="common/rt-ui.js"></script>
 </body>
 </html>
