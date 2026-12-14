@@ -10081,6 +10081,8 @@ const show=(pool,sp)=>{ const must=pool.filter(x=>sp.includes(x)), rest=pool.fil
 const contactPlayed=S=>!!(S.p5.sc10&&S.p5.sc10.res);
 const sc12Done=S=>!!(S.p5.sc12&&S.p5.sc12.stage==='done');
 const battleWon=(S,obj)=>Object.values(S.exp.places||{}).some(pl=>pl.done&&pl.done[obj]);
+/* SC14 는 SC12 직후에 붙지 않는다: SC12 다음번 정상 복귀(전멸 제외, 지하주차장 방문 포함)부터 */
+const returnedSince12=S=>{ const l=S.exp.last; return !!(S.p5.sc12&&l&&!l.wipe&&l.seq>(S.p5.sc12.seq|0)); };
 /* SC14 조건: 필수 전투 01~04 · 핵심 단서 2개 · PHASE02. SC13 방문·거래·영입·선택 전투·자원량은 보지 않는다 */
 function sc14Ready(S){
   const prologueWon=!(S.story.result&&S.story.result.win===false);
@@ -10117,7 +10119,7 @@ ACT.p5Sc12Init=function(S){
   const ok=!!(id&&S.rec.offers.some(o=>o.id===id)), p=owned(S);
   S.p5.sc12={id:ok?id:null,stage:'contact',res:null,sp:p[0],br:br(p),again:contactPlayed(S)}; S.p5.at=null; return {ok:true};
 };
-ACT.p5Sc12Done=function(S){ S.p5.sc12.stage='done'; S.flags.phase='p2'; S.p5.at=null; return {ok:true}; };
+ACT.p5Sc12Done=function(S){ S.p5.sc12.stage='done'; S.p5.sc12.seq=S.exp.seq|0; S.flags.phase='p2'; S.p5.at=null; return {ok:true}; };
 ACT.p5Sc13Done=function(S){ S.p5.sc13=true; S.p5.at=null; return {ok:true}; };
 ACT.p5Sc14Done=function(S){ S.p5.sc14=true; S.p5.at=null; return {ok:true}; };
 ACT.p5ClueDone=function(S){ if(S.exp.cur) delete S.exp.cur.clueScene; S.p5.at=null; return {ok:true}; };
@@ -10176,7 +10178,7 @@ function pending(S){
   }
   if(screen!=='base'||(p.sc12&&p.sc12.stage==='result'&&S8.active)) return null;
   if(p.sc11==='done'&&!sc12Done(S)&&S.p4.valid>=2&&S.p4.chances>=2) return 'sc12';
-  if(sc12Done(S)&&!p.sc14&&sc14Ready(S)) return 'sc14';
+  if(sc12Done(S)&&!p.sc14&&returnedSince12(S)&&sc14Ready(S)) return 'sc14';
   return null;
 }
 function idle(){
