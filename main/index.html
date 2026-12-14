@@ -7380,7 +7380,7 @@ function lampTick(){
     if(want&&lamp.paused) lamp.play().catch(()=>{}); else if(!want&&!lamp.paused) lamp.pause();
   }catch(e){}
 }
-function initRing(){ setInterval(lampTick,500); try{ if(window.SFX&&SFX.F){ const F=SFX.F; if(!F.radio_ring) F.radio_ring={f:'sfx_radio_ring',g:.9}; F.door_open={f:'sfx_opening_door',g:.3}; F.page_flip={f:'sfx_page_flip',g:2.4,r:1.55}; F.item_equip={f:'sfx_item_equip',g:1.4}; F.door_close={f:'sfx_close_door',g:.9}; F.door_slam={f:'sfx_door_slam',g:.85}; F.door_knock={f:'sfx_knock_door',g:.9}; F.zipper={f:'sfx_zipper',g:1.2}; } }catch(e){} setInterval(ringTick,500); }
+function initRing(){ setInterval(lampTick,500); try{ if(window.SFX&&SFX.F){ const F=SFX.F; if(!F.radio_ring) F.radio_ring={f:'sfx_radio_ring',g:.9}; F.door_open={f:'sfx_opening_door',g:.3}; F.page_flip={f:'sfx_page_flip',g:2.4,r:1.55}; F.item_equip={f:'sfx_item_equip',g:1.4}; F.door_close={f:'sfx_close_door',g:.9}; F.door_slam={f:'sfx_door_slam',g:.85}; F.door_knock={f:'sfx_knock_door',g:.9}; F.zipper={f:'sfx_zipper',g:1.2}; F.metal_clang={f:'sfx_metal_clang',g:1.0}; } }catch(e){} setInterval(ringTick,500); }
 
 function init(){
   initDrag(); initRing();
