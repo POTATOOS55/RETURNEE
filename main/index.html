@@ -1618,7 +1618,7 @@ function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=M
 function hash(n){ n=Math.sin(n*127.1)*43758.5453; return n-Math.floor(n); }
 function vnoise(x){ const i=Math.floor(x), f=x-i, u=f*f*(3-2*f); return (hash(i)*(1-u)+hash(i+1)*u)*2-1; } // -1..1
 
-const cv=$('cv'), ctx=cv.getContext('2d');
+const cv=$('cv'); let ctx=cv.getContext('2d');   /* let: 버튼 발화용 스프라이트를 따로 그릴 때 잠시 교체 */
 /* DEF-03: 렌더링 배율 공통 구조. 논리 좌표는 1280×720 그대로이고 캔버스 백버퍼 크기만 조절한다.
  * auto = 표시 크기×DPR (가로 1280~2560) · std = 되돌리기(기존 v1.0.1 방식). RK = 표준 대비 배율(픽셀 단위 효과 보정, std 에서는 1) */
 const DPR0=Math.min(window.devicePixelRatio||1,2);
@@ -4609,7 +4609,7 @@ BT.choose=function(sid,tid){
   if(reasonFor(u,sid)) return false;
   const S_=SKILLS[sid]; if(S_.tgt&&!targetsFor(u,sid).includes(tid)) return false;
   const res=BT.pending; BT.pending=null; BT.busy=true;
-  { const i=u.skills.indexOf(sid), r=btnRectsNew()[i]; if(r) BT.fx.burn.push({r:{x:r.x-10,y:r.y-6,w:r.w+20,h:r.h+44},t:BT.clock,seed:(BT.round||1)*101+i*13}); }
+  { const i=u.skills.indexOf(sid), r=btnRectsNew()[i]; if(r) BT.fx.burn.push({r,i,k:sid,uid:u.uid,t:BT.clock,seed:(BT.round||1)*101+i*13}); }
   res({skill:sid,target:S_.tgt?tid:null}); return true;
 };
 BT.autoConfirm=null;
@@ -5446,25 +5446,30 @@ function fxFlame(x,y,w,h,al){ if(al<=0||w<=.3) return; const P=fxPuffs(), t=BT.c
   for(let j=0;j<7;j++){ const q=(t*(.0019+sd*.0008)+j/7+sd)%1, r=w*(1.7-1.25*q), px=x+Math.sin(t*.011+sd*9+q*5)*w*.75*q, py=y-q*h, k=q<.28?0:q<.62?1:2;
     ctx.globalAlpha=clamp(al*(1-q*q)*.8,0,1); ctx.drawImage(P[k],px-r,py-r*1.5,r*2,r*3); }
   ctx.globalAlpha=1; }
+/* 버튼 그림만 따로 떼어(투명 배경) 태운다 — 주변 UI 판에는 그을음이 생기지 않고, 탄 자리는 버튼이 사라져 바닥 판이 드러남 */
+function burnSprite(f){ const me=unitOf(f.uid); if(!me) return false; const B=BTN_CFG, K=2, bx=f.r.x+B.size/2-B.pitch/2, by=f.r.y-6, bw=B.pitch, bh=B.size+50, cw=Math.round(bw*K), ch=Math.round(bh*K);
+  const off=fxCanvas(cw,ch), main=ctx; try{ ctx=off.getContext('2d'); ctx.setTransform(K,0,0,K,-bx*K,-by*K); ctx.imageSmoothingQuality='high'; drawActionBtn(me,f.k,f.i,f.r,{why:'',off:false,hv:false,press:0,sel:false,ready:false,locked:false}); } finally{ ctx=main; }
+  const base=off.getContext('2d').getImageData(0,0,cw,ch), A=base.data, n=fxField(cw,ch,f.seed,[[.22,.78,0],[.82,.62,.13],[.3,.12,.34]]), F=n.F;
+  let mn=1e9, mx=-1e9; for(let k=0;k<F.length;k++) if(A[k*4+3]>60){ if(F[k]<mn) mn=F[k]; if(F[k]>mx) mx=F[k]; } if(!(mx>mn)) return false;
+  for(let k=0;k<F.length;k++) F[k]=(F[k]-mn)/(mx-mn);
+  const pts=[]; for(let i=0;i<260&&pts.length<34;i++){ const px=hash(f.seed+i*3.1), py=hash(f.seed+i*7.7), k=((py*ch)|0)*cw+((px*cw)|0); if(A[k*4+3]>150) pts.push([px,py,F[k]]); }
+  Object.assign(f,{n,base,cv:fxCanvas(cw,ch),im:off.getContext('2d').createImageData(cw,ch),pts,bx,by,bw,bh}); return true; }
+function fxBurnPixels(f,th,t){ const S_=f.base.data, D=f.im.data, {F,crack}=f.n;
+  for(let k=0,q=0;k<F.length;k++,q+=4){ const d=th-F[k], A=S_[q+3]; let r=S_[q], g=S_[q+1], b=S_[q+2], al=A;
+    if(d>=-.13&&d<0){ const m=(1+d/.13); r+=(46-r)*m; g+=(18-g)*m; b+=(6-b)*m; }
+    else if(d>=0){ const c=fxRamp(d); if(c){ r=c[0]; g=c[1]; b=c[2]; al=A>40?255:A; } else if(d<.24){ r=8; g=4; b=3; const gl=(crack[k]-.66)*5; if(gl>0){ const m=Math.min(1,gl)*(.7+.3*Math.sin(t*.012+k%97)); r+=180*m; g+=44*m; } al=A*(1-clamp((d-.17)/.07,0,1)); } else al=0; }
+    D[q]=r; D[q+1]=g; D[q+2]=b; D[q+3]=al; }
+  f.cv.getContext('2d').putImageData(f.im,0,0); }
 function drawBurns(){
   BT.fx.burn=BT.fx.burn.filter(f=>BT.clock-f.t<FXD.burn);
-  for(const f of BT.fx.burn){ const t=Math.max(0,BT.clock-f.t), {x,y,w,h}=f.r, K=1.5, cw=Math.round(w*K), ch=Math.round(h*K);
-    if(!f.n){ f.n=fxField(cw,ch,f.seed,[[.12,1.02,0],[.86,.95,.16],[-.04,.42,.3]]); f.cv=fxCanvas(cw,ch); f.im=f.cv.getContext('2d').createImageData(cw,ch);
-      f.mask=new Float32Array(cw*ch); for(let j=0;j<ch;j++) for(let i=0;i<cw;i++){ const k=j*cw+i, e=Math.min(i,cw-1-i,j,ch-1-j); f.mask[k]=clamp((e-9+(f.n.crumb[k]-.5)*52+(f.n.fine[k]-.5)*22+(f.n.crack[k]-.5)*12)/6,0,1); }
-      f.pts=[]; for(let i=0;i<34;i++){ const px=.08+.84*hash(f.seed+i*3.1), py=.12+.84*hash(f.seed+i*7.7); f.pts.push([px,py,f.n.F[((py*ch)|0)*cw+((px*cw)|0)]]); } }
-    const spread=clamp(t/1150,0,1), th=-.04+1.22*(spread*.75+spread*spread*.25), gone=clamp((t-1150)/(FXD.burn-1150),0,1), D=f.im.data, {F,crack,crumb}=f.n;
-    for(let k=0,q=0;k<F.length;k++,q+=4){ const d=th-F[k]; let r=0,g=0,b=0,a=0;
-      if(d<-.13){ a=0; } else if(d<0){ const s_=1+d/.13; r=38; g=15; b=5; a=s_*s_*.85; }
-      else { const c=fxRamp(d); if(c){ r=c[0]; g=c[1]; b=c[2]; a=1; } else { r=9; g=4; b=3; a=.97; const gl=(crack[k]-.66)*5; if(gl>0&&d<.5){ const m=Math.min(1,gl)*(1-(d-.13)/.37)*(.6+.4*Math.sin(t*.012+k%97)); r+=190*m; g+=48*m; b+=8*m; } } }
-      if(gone>0&&a>0){ const e=crumb[k]*.55+(1-F[k])*.45-gone*1.15; if(e<0) a=0; else if(e<.06){ r=255; g=110+e*900; b=30; } }
-      D[q]=r; D[q+1]=g; D[q+2]=b; D[q+3]=a*f.mask[k]*255; }
-    f.cv.getContext('2d').putImageData(f.im,0,0);
-    ctx.save(); ctx.drawImage(f.cv,x,y,w,h); ctx.globalCompositeOperation='lighter';
-    if(t<220){ const a=1-t/220, gx=x+w*.14, gy=y+h*.96, g=ctx.createRadialGradient(gx,gy,1,gx,gy,w*.7); g.addColorStop(0,`rgba(255,180,90,${a*.8})`); g.addColorStop(1,'rgba(255,60,10,0)'); ctx.fillStyle=g; ctx.fillRect(x-30,y-30,w+60,h+60); }
-    const calm=1-clamp(gone*1.4,0,1);
-    f.pts.forEach(([px,py,v],i)=>{ const d=th-v; if(d<0||d>.3) return; const al=Math.sin(Math.PI*d/.3)*calm, fx=x+px*w, fy=y+py*h;
-      fxFlame(fx,fy,2.4+3.2*hash(f.seed+i*5),13+27*hash(f.seed+i*9),al*.6);
-      const sq=(t*.0011+hash(f.seed+i*13))%1; if(i%2===0){ ctx.fillStyle=`rgba(255,${130+hash(i)*110|0},60,${al*(1-sq)})`; ctx.fillRect(fx+Math.sin(sq*7+i)*5,fy-sq*(30+46*hash(i*19)),1.6,1.6); } });
+  for(const f of BT.fx.burn){ if(!f.n&&!burnSprite(f)){ f.t=-1e9; continue; }
+    const t=Math.max(0,BT.clock-f.t), p=clamp(t/(FXD.burn-200),0,1), th=-.05+1.34*(p*.75+p*p*.25);
+    fxBurnPixels(f,th,t);
+    ctx.save(); ctx.drawImage(f.cv,f.bx,f.by,f.bw,f.bh);
+    ctx.beginPath(); ctx.rect(f.r.x-3,f.r.y-7,BTN_CFG.size+6,BTN_CFG.size+38); ctx.clip(); ctx.globalCompositeOperation='lighter';      // 불꽃·불똥은 버튼 테두리 안으로 제한
+    f.pts.forEach(([px,py,v],i)=>{ const d=th-v; if(d<0||d>.24) return; const al=Math.sin(Math.PI*d/.24), fx=f.bx+px*f.bw, fy=f.by+py*f.bh;
+      fxFlame(fx,fy,1.7+2*hash(f.seed+i*5),7+11*hash(f.seed+i*9),al*.62);
+      const sq=(t*.0012+hash(f.seed+i*13))%1; if(i%2===0){ ctx.fillStyle=`rgba(255,${130+hash(i)*110|0},60,${al*(1-sq)})`; ctx.fillRect(fx+Math.sin(sq*7+i)*3,fy-sq*(14+18*hash(i*19)),1.4,1.4); } });
     ctx.restore(); }
 }
 function drawTeleBurns(){
@@ -5788,6 +5793,7 @@ function hudCenter(me,locked){
   const rects=btnRectsNew(), mx=BT.mx, my=BT.my; let hoverK=null;
   const sk=me.skills;
   rects.forEach((r,i)=>{ const k=sk[i]; if(!k||!SKILLS[k]) return;
+    if(BT.fx.burn.some(f=>f.i===i&&BT.clock-f.t<FXD.burn)) return;      // 타는 중인 칸: 원래 버튼 대신 타는 조각만 그림(drawBurns)
     const why=reasonFor(me,k), off=!!why||locked, hit={x:r.x-6,y:r.y-3,w:BTN_CFG.pitch-8,h:BTN_CFG.size+6+44};
     const hv=mx>=hit.x&&mx<=hit.x+hit.w&&my>=hit.y&&my<=hit.y+hit.h; if(hv) hoverK=k;
     const press=UIS.press&&UIS.press.k===k&&BT.clock<UIS.press.until?2:0, sel=BT.menu.skill===k, ready=SKILLS[k].kind==='special'&&me.charge>=100&&!why&&!locked;
