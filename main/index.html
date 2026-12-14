@@ -6807,7 +6807,7 @@ const HEAL_PCT=.30, SUPP_PP=30, FREE_PCT=15;   // FREE_PCT: 유효 원정 정상
 /* P4: 유효 원정·영입·방치·랜덤 사건 진행 기록. sc11Ready/phase2Ready 는 P5 서사가 읽는 조건 */
 const newP4=()=>({valid:0,chances:0,contacted:[],contactLog:[],left:{},ev:{count:0,rescue:0,active:null},lost:[],sc11Ready:false,phase2Ready:false});
 /* P5-A: SC09~11 진행. at=장면 안 저장 위치, battle=필수 전투03, after=승리 후 결과 장면 */
-const newP5=()=>({sc10:null,sc11:'none',enc:false,at:null,battle:null,after:null});
+const newP5=()=>({sc12:null,sc13:false,sc14:false,sc10:null,sc11:'none',enc:false,at:null,battle:null,after:null});
 const KEY_R='returnee.7c1.save.real', KEY_T='returnee.p3.save.check', KEY_P='returnee.8a.save.dev';   /* 8-A: 개발 진입(SC05~08) 전용 저장 — 정식·시험 저장과 분리 */
 /* P3 확정 경제(기준표): 본편 시작 식량4·의료품1·교환0 (SC08 완료 시 한 번 지급), 거래 식량 가격3 재고2 · 의료품 가격4 재고1 (지하주차장 전달구) */
 const START_RES={food:4,medical:1,trade:0,supp:0};
@@ -7669,8 +7669,8 @@ function parkingDef(ph){
   const sil=ph==='p3';
   const gate=[
     {id:'exit',type:'exit',name:'차량 진입로 (외부로)',desc:'거점으로 복귀합니다',poly:RB(0,380,215,660)},
-    {id:'speaker',type:'record',name:'확성기',desc:'기둥에 달린 확성기입니다',msg:sil?'확성기에서는 아무 소리도 나지 않는다.':'기둥에 달린 확성기다. 낮은 잡음이 이어진다.',poly:RB(200,245,325,330)},
-    {id:'table',type:'record',name:'검문 테이블',desc:'검문에 쓰던 테이블입니다',msg:sil?'테이블 위에 물건이 있던 자국만 남아 있다.':'테이블 위에 랜턴과 무전기가 놓여 있다.',poly:RB(365,560,705,745)}];
+    {id:'speaker',type:'record',name:'확성기',desc:'기둥에 달린 확성기입니다',msg:sil?'확성기에서는 아무 소리도 나지 않는다.':ph==='p2'?'생존자를 찾는 방송이 계속 흘러나오고 있다.':'기둥에 달린 확성기다. 낮은 잡음이 이어진다.',poly:RB(200,245,325,330)},
+    {id:'table',type:'record',name:'검문 테이블',desc:'검문에 쓰던 테이블입니다',msg:sil?'테이블 위에 물건이 있던 자국만 남아 있다.':ph==='p2'?'검문에 사용되는 물건들이 놓여 있다.':'테이블 위에 랜턴과 무전기가 놓여 있다.',poly:RB(365,560,705,745)}];
   if(sil){
     gate.push({id:'gate_open',type:'door',to:'shelter',name:'열린 중앙 통제문',desc:'생활 구역으로 이동합니다',poly:RB(470,295,1040,610)});
     gate.push({id:'booth',type:'info',blocked:'안에서는 아무 대답이 없다',name:'경비실',desc:'전달구가 닫혀 있습니다',poly:RB(1100,285,1480,565)});
@@ -7690,7 +7690,7 @@ function parkingDef(ph){
     rooms:{
       gate:{name:'검문 구역',plan:[60,84],links:['shelter'],bg:sil?'bg_parking_checkpoint_silent':'bg_parking_checkpoint_normal',lt:'park',tone:['#262629','#141416'],objs:gate},
       shelter:{name:'생활 구역',plan:[184,84],links:['gate'],bg:'bg_parking_shelter_silent',lt:'park',tone:['#242224','#121113'],
-        lock:sil?undefined:{flag:'__closed_gate',text:'중앙 통제문이 닫혀 있다. 지금은 들어갈 수 없다.'},objs:shelter}
+        lock:sil?undefined:{flag:'__closed_gate',text:ph==='p2'?'굳게 잠겨 있다. 안쪽에서 사람들의 목소리가 들린다.':'중앙 통제문이 닫혀 있다. 지금은 들어갈 수 없다.'},objs:shelter}
     }};
 }
 
@@ -7803,7 +7803,7 @@ ACT.evChapterEnd=function(S){ return {ok:true,expired:S.p4.ev.active?expireEvent
 ACT.devEvent=function(S,{type}){ if(!S.test) return why('검증 환경에서만 사용할 수 있습니다'); if(S.exp.cur) return why('원정 중에는 사용할 수 없습니다'); if(S.p4.ev.active) return why('이미 활성 사건이 있습니다');
   if(type==='rescue'&&!newCands(S).length) return why('구조 대상 후보가 없습니다'); createEvent(S,type,type==='rescue'?B.PRNG.pick(S,newCands(S)):null); return {ok:true}; };
 X.p4={SITES,EVT,newCands,eventChance,kill:(S,id,cause)=>killReturnee(S,id,cause,null),promote:promoteReserve,gameOver};
-const THREAT_WHY='거점 인근의 위협을 먼저 제거해야 합니다';
+const THREAT_WHY='거점 인근의 위협을 먼저 제거해야 합니다.';
 ACT.expStart=function(S,{pid}){
   if(S.exp.cur) return why('이미 진행 중인 원정이 있습니다');
   const P=defOf(S,pid), ps=pstate(S,pid); if(!P||!ps.startable) return why(ps.why||'출발할 수 없는 장소입니다');
@@ -8054,7 +8054,7 @@ function renderPlace(body){
   body.innerHTML=`<div class="b7pane" style="height:calc(100% - 60px);overflow:auto;margin-top:8px">${rows.map(([k,v])=>`<div class="b7kv" style="align-items:flex-start"><span class="k" style="width:150px">${k}</span><div style="flex:1">${v}</div></div>`).join('')}
    ${S.test&&pid==='parking'?`<div class="b7kv" style="align-items:center;margin-top:8px"><span class="k" style="width:150px">검증용 단계 전환</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap">${['p1','p2','p3'].map(k=>`<button class="b7btn ${P.phase===k?'pri':''}" data-act="parkphase" data-p="${k}" style="min-width:0;padding:4px 10px">${k.toUpperCase()}</button>`).join('')}</div></div>`:''}
    <div class="b7sub" style="margin-top:8px">정확한 물자 수량과 적의 종류·수량은 공개되지 않습니다.</div></div>
-   <div class="b7act" style="margin-top:8px"><button class="b7btn pri ${why?'off':''}" data-act="placego" data-why="${why.replace(/"/g,'&quot;')}">원정 출발</button><button class="b7btn" data-act="close" data-pid="place">닫기</button></div><div class="b7why">${why}</div>`;
+   <div class="b7act" style="margin-top:8px"><button class="b7btn pri ${why?'off':''}" data-act="placego" data-why="${why.replace(/"/g,'&quot;')}">원정 출발</button>${X.p5Follow?X.p5Follow(pid):''}<button class="b7btn" data-act="close" data-pid="place">닫기</button></div><div class="b7why">${why}</div>`;
 }
 C.H.placego=(d)=>{
   if(d.why){ C.toast(d.why); C.sfx('ui_denied'); return; }
@@ -8201,6 +8201,7 @@ function objClick(rec){
   if(C.anyPop()||inv) return; const S=G(), cur=S.exp.cur, o=rec.o; C.hideTip(); dread(false);
   if(o.type==='exit'){ askReturn(); return; }
   if(!rec.av.ok){ C.sfx('ui_denied'); msg(rec.av.why); return; }
+  if(rec.av.done&&o.clue&&X.p5Doc){ X.p5Doc(o.clue); return; }
   if(rec.av.done&&isObjClear(o)){ msg(o.type==='record'&&!o.gives?o.msg:'이미 조사했다.'); return; }   /* 완료한 환경·문서는 즉시 다시 읽기 */
   if(o.type==='supply'&&o.lock&&!cur.flags[o.lock.flag]){ C.sfx('ui_denied'); msg(o.lock.text); return; }
   const kind=invKind(cur,defOf(S,cur.place),o);
@@ -8211,6 +8212,7 @@ function useObj(rec,searched){
   const o=rec.o, r=C.act('expUse',{obj:o.id});
   if(!r.ok){ C.sfx('ui_denied'); msg(r.why); return; }
   if(o.type==='trade'){ tradeOpen(); msg(r.msg); return; }
+  if(r.clueScene&&X.p5Clue){ X.p5Clue(); return; }
   if(r.already){ msg(r.msg); return; }
   if(r.moved){ afterMove(r); return; }
   if(r.battleStart){ C.sfx('door_slam'); msg(r.msg); C.fade(.3,260); setTimeout(()=>{ if(window.__RB) window.__RB.start(r.battle); },320); return; }
@@ -8247,6 +8249,7 @@ function showResult(sm){
     const hp=sm.hp.map(x=>{ const pb=Math.round(x.before/x.max*100), pa=Math.round(x.after/x.max*100), d=x.after-x.before;
       return `<div class="xr-hp"><div class="e" style="background-image:url(${C.eyes(x.id)})"></div><div class="nm">${C.nm(x.id)}</div><div class="bar"><i class="a" style="width:${pa}%"></i>${d>0?`<i class="g" style="left:${pb}%;width:${pa-pb}%"></i>`:''}</div><div class="v">${x.after} / ${x.max}</div><div class="d">${d>0?'+'+d:''}</div></div>`; }).join('');
     const S0=G(), c0=S0.story&&!S0.test&&!S0.p5.sc10&&S0.p4.contactLog.find(x=>x.n===1); if(c0&&c0.id) sm=Object.assign({},sm,{offers:sm.offers.filter(id=>id!==c0.id)});
+    const c1=S0.story&&!S0.test&&!(S0.p5.sc12&&S0.p5.sc12.stage==='done')&&S0.p4.contactLog.find(x=>x.n===2); if(c1&&c1.id) sm=Object.assign({},sm,{offers:sm.offers.filter(id=>id!==c1.id)});
     const offs=sm.offers.length?sm.offers.map(id=>`<span class="xr-of"><span class="e" style="background-image:url(${C.eyes(id)})"></span>${C.nm(id)}</span>`).join(''):'<span class="b7sub">없음</span>';
     body.innerHTML=`<div class="xr">
       <div class="xr-hd"><div class="pl">${sm.placeName}</div><div class="st">거점 귀환 완료 · ${sm.valid?'유효 원정 '+sm.validCount+'회 · HP 15% 회복':'성과 없음 — 회복 없음'}</div></div>
@@ -9025,7 +9028,7 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.S8
 const B=window.B7, C=B.core, X=B.ext, K=window.S8CORE, LINES=window.S8DATA.LINES;
 const {el,$}=C; const NAME=K.NAME_KO;
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
-const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png', street:'assets/battle_v2/commercial_street_bg_v2.webp' };
+const BG={ sc05:'assets/story/SC05_crossroads.webp', sc06:'assets/story/SC06_alley.webp', sc07:'assets/explore/bg_parking_checkpoint_normal.png', sc08:'assets/base7/bg_shelter_ch01.png', sc08ext:'assets/story/SC08_shelter_exterior.png', clueA:'assets/explore/bg_convenience_store_mechanical_room.png', clueB:'assets/explore/bg_police_office.png', street:'assets/battle_v2/commercial_street_bg_v2.webp' };
 const CG={ injured:'assets/story/SC06_injured_survivor.webp', face1:'assets/story/SC06_faceless_encounter_01.webp', face2:'assets/story/SC06_faceless_encounter_02.webp', necklace:'assets/story/SC06_fallen_necklace.webp', candy:'assets/story/SC07_candy.png', sc11a:'assets/story/SC11_retrograde_encounter_01.png', sc11b:'assets/story/SC11_retrograde_encounter_02.png' };
 const SFXF={ radio_ring:['sfx_radio_ring',.6], radio_noise:['sfx_old_radio_noise',.45], brick:['sfx_brick_dragged',.85], crunch:['sfx_crunch_crack',.85], growl:['sfx_creepy_growling',.85], scream_cut:['sfx_scream',.5], thud:['sfx_body_fall_thud',.9], heavy_fall:['sfx_heavy_body_fall',.95], radio:['sfx_fm_radio',.35], faceless_voice:['sfx_flesh_growing',.9], impact:['sfx_enemy_hit',.9], door_open:['sfx_opening_door',.8], lock:['sfx_close_door',.9], knock:['sfx_knock_door',.7], cutscene:['sfx_monster_cutscene_00',.7], fence:['sfx_fence_rattle',.8], flesh:['sfx_flesh_growing',.9], chain:['sfx_chain_drop',1], winner:['sfx_winner',.8], steps:['sfx_footsteps_near',.55], away:['sfx_footsteps_away',.55], gbl_white:['sfx_garble_white',1], gbl_pink:['sfx_garble_pink',1], gbl_morse:['sfx_garble_morse',1] };
 const S8=window.__S8={ active:false, muteBase:false, flags:{} };
@@ -9155,7 +9158,7 @@ function mount(){
     st.appendChild(r); r.addEventListener('click',onClick); }
   root=r; S8.active=true; st.classList.add('s8on'); return r;
 }
-function unmount(){ ext=null; S8.choosing=null; extSnd.splice(0).forEach(a=>{ try{ fadeTo(a,0,500,()=>a.pause()); }catch(e){} }); crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
+function unmount(){ ext=null; S8.choosing=null; radioAmb(0); extSnd.splice(0).forEach(a=>{ try{ fadeTo(a,0,500,()=>a.pause()); }catch(e){} }); crowd(0,400); ambSet(0); cutStop(600); $('#b7stage')&&$('#b7stage').classList.remove('s8on'); if(root){ root.remove(); root=null; } S8.active=false; clearTimeout(bcTimer); tok++; typeTok++; typing=false; view=newView(); }
 const q=s=>root&&root.querySelector(s);
 function setBg(name,instant){ if(name!=='sc07') crowd(0,600); ambSet(AMB[arguments[0]]||0); const bg=q('.bg'); if(!bg) return; root.className=root.className.replace(/\btone-\w+\b/g,'').trim(); root.classList.add('tone-'+name); $('#b7stage').dataset.s8bg=name; const cl=q('.cl'); if(cl) cl.dataset.bg=name; const url='url('+BG[name]+')'; if(instant){ bg.style.backgroundImage=url; return; } bg.style.opacity='0'; setTimeout(()=>{ bg.style.backgroundImage=url; bg.style.opacity='1'; },380); }
 
@@ -9240,6 +9243,8 @@ let ambA=null, ambT=0, cutA=null;
 function fadeTo(a,v,ms,done){ const v0=a.volume, t0=performance.now(); const h=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); a.volume=Math.max(0,Math.min(1,v0+(v-v0)*k)); if(k>=1){ clearInterval(h); if(done) done(); } },50); return h; }
 function ambSet(v){ try{ if(!ambA){ if(!v) return; ambA=new Audio('assets/sound/amb_heavy_rain.mp3'); ambA.loop=true; ambA.volume=0; } clearInterval(ambT); if(v&&ambA.paused) ambA.play().catch(()=>{}); ambT=fadeTo(ambA,v,1200,()=>{ if(!v) ambA.pause(); }); S8.amb=v; }catch(e){} }
 addEventListener('pointerdown',()=>{ if(ambA&&ambA.paused&&S8.amb) ambA.play().catch(()=>{}); },true);
+let rdA=null, rdT=0;
+function radioAmb(v){ try{ if(!rdA){ if(!v) return; rdA=new Audio('assets/sound/sfx_fm_radio.mp3'); rdA.loop=true; rdA.volume=0; } clearInterval(rdT); S8.radio=v; if(v&&rdA.paused) rdA.play().catch(()=>{}); rdT=fadeTo(rdA,v,900,()=>{ if(!v) rdA.pause(); }); }catch(e){} }
 let crA=null, crT=0;
 function crowd(v,ms){ try{ if(!crA){ if(!v) return; crA=new Audio('assets/sound/amb_crowd_murmur.mp3'); crA.loop=true; crA.volume=0; } clearInterval(crT); S8.crowd=v; if(v&&crA.paused) crA.play().catch(()=>{}); crT=fadeTo(crA,v,ms,()=>{ if(!v) crA.pause(); }); }catch(e){} }
 addEventListener('pointerdown',()=>{ if(crA&&crA.paused&&S8.crowd) crA.play().catch(()=>{}); },true);
@@ -9293,6 +9298,7 @@ async function doFx(s,instant){
   else if(op==='cap'){ if(!instant) await capBcast(); }
   else if(op==='punch'){ if(!instant) punch(); }
   else if(op==='crowd'){ crowd(v,v?900:60); }
+  else if(op==='radio'){ radioAmb(v); }
   else if(op==='hush'){ if(!instant) hush(); }
   else if(op==='mcut'){ if(!instant) cutStart(); }
   else if(op==='fadebg'){ if(instant) setBg(v,true); else await veil(600,300,700,()=>setBg(v,true)); }
@@ -9819,7 +9825,7 @@ setInterval(()=>{
 X.p5Shops=()=>{
   const S=G(); if(!live(S)||S.p5.sc11!=='active') return;
   const names=fighters(S).map(C.nm);
-  C.ask({title:'상업 거리',body:`거점 인근에서 발견한 위협이 있는 곳입니다.<br>출발 비용: 없음<br>전투 인원: <b>${names.length}</b>명 (${names.join(', ')})`,ok:'이동',onOk:()=>{
+  C.ask({title:'상업 거리',body:`거점 인근에서 발견한 위협이 아직 남아 있습니다.<br>출발 비용: 없음<br>전투 인원: <b>${names.length}</b>명 (${names.join(', ')})`,ok:'이동',onOk:()=>{
     if(G().p5.enc){ const r=act('p5Start'); if(!r) return; C.sfx('door_slam'); B.explore.setScreen('base'); S8.toBattle(r.battle); }   // 재도전: 발견·조우 연출 생략
     else { C.fade(1,700); B.explore.setScreen('base'); play('sc11b'); }
   }});
@@ -9832,8 +9838,8 @@ X.afterBattle=(sm)=>{
   if(!(sm&&sm.p5)) return oAfter(sm);
   B.fromBattle(); B.explore.setScreen('base');
   if(sm.over){ B.explore.showOver(); return; }
-  if(sm.timeout) C.toast('전투가 중단되었습니다. 위협은 남아 있습니다.');
-  else if(sm.wipe) C.toast((sm.promoted?C.nm(sm.promoted)+' — 예비에서 전투 슬롯으로 승격. ':'')+'위협은 아직 남아 있습니다.',4200);
+  if(sm.timeout) C.toast('위협은 아직 제거되지 않았습니다.');
+  else if(sm.wipe) C.toast((sm.promoted?C.nm(sm.promoted)+' — 예비에서 전투 슬롯으로 승격. ':'')+'위협은 아직 제거되지 않았습니다.',4200);
 };
 X.battleCheckpoint=(id,snap)=>{ const g=G(); if(g&&g.p5&&g.p5.battle&&g.p5.battle.id===id){ g.p5.battle.snap=snap; return C.persist(); } return oCp(id,snap); };
 X.afterStart=()=>{
@@ -9841,6 +9847,366 @@ X.afterStart=()=>{
   if(live(S)&&S.p5.battle){ const bt=JSON.parse(JSON.stringify(S.p5.battle)); setTimeout(()=>{ const g=G(); if(window.__RB&&g&&g.p5.battle&&g.p5.battle.id===bt.id) window.__RB.start(bt); },60); }
 };
 window.__P5={pending:()=>pending(G()),SCENES};
+})();
+</script>
+<script id="p5b-data">
+/* 자동 생성 — CH01 메인 서사 통합 개발 원고 v1.3.2 의 SC12~14·핵심 단서 표·문안을 기계 추출. 수동 편집 금지. */
+window.S5BDATA={
+"LINES": {
+"SC12|multi|R01|경찰관": "수신했습니다. 현재 상황을 말씀하십시오.",
+"SC12|solo|R01|경찰관": "수신했습니다. 현재 상황을 말씀하십시오.",
+"SC12|multi|R01|응급구조사": "네! 들려요! 무슨 일 있어요?",
+"SC12|solo|R01|응급구조사": "네! 들려요! 무슨 일 있어요?",
+"SC12|multi|R01|여학생": "……듣고 있어요.",
+"SC12|solo|R01|여학생": "……듣고 있어요.",
+"SC12|multi|R01|양궁 선수": "네…… 잘 들려요. 괜찮으세요?",
+"SC12|solo|R01|양궁 선수": "네…… 잘 들려요. 괜찮으세요?",
+"SC12|multi|R01|무용수": "네, 말씀하세요.",
+"SC12|solo|R01|무용수": "네, 말씀하세요.",
+"SC12|multi|R01|다이버": "들려. 무슨 일이야?",
+"SC12|solo|R01|다이버": "들려. 무슨 일이야?",
+"SC12|multi|R01|연구원": "수신했습니다. 계속 말씀하십시오.",
+"SC12|solo|R01|연구원": "수신했습니다. 계속 말씀하십시오.",
+"SC12|multi|R01|사진작가": "네. 말씀하세요. 듣고 있어요.",
+"SC12|solo|R01|사진작가": "네. 말씀하세요. 듣고 있어요.",
+"SC13|multi|R01|경찰관": "교환 조건을 확인하십시오. 불필요한 마찰은 피하겠습니다.",
+"SC13|solo|R01|경찰관": "교환 조건만 확인하자.",
+"SC13|multi|R01|응급구조사": "……말을 꼭 저렇게 해야 하나요?",
+"SC13|solo|R01|응급구조사": "……말 참 기분 나쁘게 하네.",
+"SC13|multi|R01|여학생": "……사람들 하는 짓은 여전하네.",
+"SC13|solo|R01|여학생": "……사람들 하는 짓은 여전하네.",
+"SC13|multi|R01|양궁 선수": "그냥…… 필요한 것만 받고 돌아가요…….",
+"SC13|solo|R01|양궁 선수": "……필요한 것만 받고 돌아가자.",
+"SC13|multi|R01|무용수": "……저런 눈으로 사람을 쳐다보는 건 익숙해요.",
+"SC13|solo|R01|무용수": "……저런 시선은 익숙해.",
+"SC13|multi|R01|다이버": "지들이 뭐라도 되는 줄 아나 보네.",
+"SC13|solo|R01|다이버": "지들이 뭐라도 되는 줄 아나 보네.",
+"SC13|multi|R01|연구원": "상대에게 선택권이 없다는 사실을 이용하는군요.",
+"SC13|solo|R01|연구원": "선택권이 없다는 사실을 이용하는군.",
+"SC13|multi|R01|사진작가": "……이런 것도 기록해 둬야겠죠.",
+"SC13|solo|R01|사진작가": "……이런 것도 기록해 두자.",
+"CLUEA|multi|R01|경찰관": "일반적인 설비 이상으로 보이지는 않습니다.",
+"CLUEA|solo|R01|경찰관": "일반적인 설비 이상은 아닌 것 같군.",
+"CLUEA|multi|R01|응급구조사": "잠깐만…… 저 안에 사람이 있었던 건 아니겠지?",
+"CLUEA|solo|R01|응급구조사": "잠깐만…… 저 안에 사람이 있었던 건 아니겠지?",
+"CLUEA|multi|R01|여학생": "……그냥 못 들은 척하고 싶었겠다.",
+"CLUEA|solo|R01|여학생": "……그냥 못 들은 척하고 싶었겠다.",
+"CLUEA|multi|R01|양궁 선수": "……지금은 아무 소리도 안 들리는 거죠?",
+"CLUEA|solo|R01|양궁 선수": "……지금은 아무 소리도 안 들려.",
+"CLUEA|multi|R01|무용수": "소리가 나는 곳이 계속 바뀌었다니…… 이상하네요.",
+"CLUEA|solo|R01|무용수": "소리가 나는 곳이 계속 바뀌었다니…….",
+"CLUEA|multi|R01|다이버": "물도 안 흐르는데 배관에서 소리가 난다고?",
+"CLUEA|solo|R01|다이버": "물도 안 흐르는데 배관에서 소리가 난다고?",
+"CLUEA|multi|R01|연구원": "설비를 정지시킨 이후에도 현상이 지속됐군요.",
+"CLUEA|solo|R01|연구원": "설비를 정지시킨 이후에도 현상이 지속됐군.",
+"CLUEA|multi|R01|사진작가": "……이건 따로 남겨 두는 게 좋겠어요.",
+"CLUEA|solo|R01|사진작가": "……이건 따로 남겨 두자.",
+"CLUEB|multi|R01|경찰관": "마지막 기록 이후의 사건 처리는 확인할 수 없습니다.",
+"CLUEB|solo|R01|경찰관": "마지막 기록 이후의 사건 처리는 확인할 수 없다.",
+"CLUEB|multi|R01|응급구조사": "……밖에 있는 사람들은 그냥 죽으라는 거잖아.",
+"CLUEB|solo|R01|응급구조사": "……밖에 있는 사람들은 그냥 죽으라는 거잖아.",
+"CLUEB|multi|R01|여학생": "……세상이 망해도 사람들은 똑같네.",
+"CLUEB|solo|R01|여학생": "……세상이 망해도 사람들은 똑같네.",
+"CLUEB|multi|R01|양궁 선수": "아무 잘못도 없는 사람을…… 왜 때린 거죠?",
+"CLUEB|solo|R01|양궁 선수": "아무 잘못도 없는 사람을…… 왜 때린 거야?",
+"CLUEB|multi|R01|무용수": "……자기들만 안전하면 그만이었던 모양이네요.",
+"CLUEB|solo|R01|무용수": "……자기들만 안전하면 그만이었던 모양이야.",
+"CLUEB|multi|R01|다이버": "자경단은 무슨. 강도질에 이름만 붙였네.",
+"CLUEB|solo|R01|다이버": "자경단은 무슨. 강도질에 이름만 붙였네.",
+"CLUEB|multi|R01|연구원": "증거가 없다는 사실은 중요하지 않았던 모양입니다.",
+"CLUEB|solo|R01|연구원": "증거가 없다는 사실은 중요하지 않았던 모양이군.",
+"CLUEB|multi|R01|사진작가": "……이런 기록도 남겨져 있었네요.",
+"CLUEB|solo|R01|사진작가": "……이런 기록도 남아 있었구나.",
+"KEY|multi|R02|경찰관": "두 기록에서 유사한 현상이 확인됩니다.",
+"KEY|solo|R02|경찰관": "두 기록에서 유사한 현상이 확인된다.",
+"KEY|multi|R02|응급구조사": "그러고 보니…… 다른 기록에도 목소리 이야기가 있었잖아.",
+"KEY|solo|R02|응급구조사": "그러고 보니…… 다른 기록에도 목소리 이야기가 있었잖아.",
+"KEY|multi|R02|여학생": "……어디서든 이상한 소리가 들렸다는 거네.",
+"KEY|solo|R02|여학생": "……어디서든 이상한 소리가 들렸다는 거네.",
+"KEY|multi|R02|양궁 선수": "두 기록에 나오는 목소리…… 같은 걸까요?",
+"KEY|solo|R02|양궁 선수": "두 기록에 나오는 목소리…… 같은 걸까?",
+"KEY|multi|R02|무용수": "서로 다른 장소에서 비슷한 일이 있었군요.",
+"KEY|solo|R02|무용수": "서로 다른 장소에서 비슷한 일이 있었네.",
+"KEY|multi|R02|다이버": "한두 군데에서 일어난 일이 아니었던 거네.",
+"KEY|solo|R02|다이버": "한두 군데에서 일어난 일이 아니었던 거네.",
+"KEY|multi|R02|연구원": "서로 독립적인 기록에서 동일한 특징이 나타납니다.",
+"KEY|solo|R02|연구원": "서로 독립적인 기록에서 동일한 특징이 나타나는군.",
+"KEY|multi|R02|사진작가": "잠깐만요. 전에 찾은 기록에도 비슷한 내용이 있었어요.",
+"KEY|solo|R02|사진작가": "잠깐…… 전에 찾은 기록에도 비슷한 내용이 있었어.",
+"SC14|multi|R01|경찰관": "외부의 지원 없이도 생활 기반을 유지할 수 있게 됐습니다.",
+"SC14|solo|R01|경찰관": "외부의 지원 없이도 생활 기반을 유지할 수 있게 됐다.",
+"SC14|multi|R01|응급구조사": "거봐! 그딴 인간들한테 빌붙지 않아도 살 수 있잖아!",
+"SC14|solo|R01|응급구조사": "거봐. 그딴 인간들 도움 없이도 잘만 살아 있잖아!",
+"SC14|multi|R01|여학생": "……그 인간들한테 받아 달라고 했던 게 쪽팔리네.",
+"SC14|solo|R01|여학생": "……그 인간들한테 받아 달라고 했던 게 쪽팔리네.",
+"SC14|multi|R01|양궁 선수": "……이제는 저 사람들한테 받아 달라고 애원하지 않아도 되겠죠?",
+"SC14|solo|R01|양궁 선수": "……이제는 저 사람들한테 애원하지 않아도 되겠지.",
+"SC14|multi|R01|무용수": "……이상하네요. 물건을 정리한 기억은 없는데, 어디에 있는지는 알겠어요.",
+"SC14|solo|R01|무용수": "……정리한 기억은 없는데. 어디에 있는지는 알겠네.",
+"SC14|multi|R01|다이버": "지들이 안 받아 주면 우리가 죽기라도 할 줄 알았나 봐.",
+"SC14|solo|R01|다이버": "지들이 안 받아 주면 우리가 죽기라도 할 줄 알았나 봐.",
+"SC14|multi|R01|연구원": "저들의 보호가 없어도 생존에는 지장이 없었습니다.",
+"SC14|solo|R01|연구원": "저들의 보호가 없어도 생존에는 지장이 없었군.",
+"SC14|multi|R01|사진작가": "……기록이 꽤 쌓였어요. 가끔은 처음부터 다시 읽어 봐야 하지만요.",
+"SC14|solo|R01|사진작가": "……기록이 꽤 쌓였네. 처음부터 다시 읽어 봐야겠어.",
+"SC14|multi|R02|경찰관": "저들의 협조는 기대하지 마십시오. 필요한 물자만 확보하겠습니다.",
+"SC14|solo|R02|경찰관": "저들의 협조는 필요 없다. 물자만 확보하면 된다.",
+"SC14|multi|R02|응급구조사": "아, 저 방송 좀 안 들렸으면 좋겠어! 사람 구한다면서 하는 짓은 그 모양이잖아!",
+"SC14|solo|R02|응급구조사": "아, 저 방송 좀 그만 틀었으면 좋겠어! 사람 구하기는 개뿔!",
+"SC14|multi|R02|여학생": "……저렇게 사람을 찾으면서 우리한텐 죽으라고 했지. 역겨워.",
+"SC14|solo|R02|여학생": "……저렇게 사람을 찾으면서 우리한텐 죽으라고 했지. 역겨워.",
+"SC14|multi|R02|양궁 선수": "……또 죽이겠다고 하면 어떡하죠? 이제는 저 사람들 얼굴도 보기 싫어요.",
+"SC14|solo|R02|양궁 선수": "……또 죽이겠다고 하겠지. 정말 보기 싫다…….",
+"SC14|multi|R02|무용수": "저희한테는 그렇게 모욕을 주면서 다른 사람들은 계속 받아들이고 싶나 봐요.",
+"SC14|solo|R02|무용수": "……그렇게 모욕을 주고도 저런 방송을 계속하다니.",
+"SC14|multi|R02|다이버": "x발, 저 새끼들 목소리 또 들리네. 필요한 것만 챙기고 나오자.",
+"SC14|solo|R02|다이버": "x발, 저 새끼들 목소리 또 들리네. 볼일만 보고 나와야지.",
+"SC14|multi|R02|연구원": "생존자를 모집한다는 명분부터 위선적입니다. 이용할 가치가 있는 동안만 거래하죠.",
+"SC14|solo|R02|연구원": "위선적인 방송이군. 이용할 가치가 있는 동안만 거래하면 돼.",
+"SC14|multi|R02|사진작가": "……저 사람들한테 들었던 말은 전부 적어 뒀어요. 나중에 잊어버리더라도 다시 믿지는 않으려고요.",
+"SC14|solo|R02|사진작가": "……그 인간들이 했던 말은 전부 적어 뒀어. 잊어버리더라도 다시 믿지는 않을 거야."
+},
+"T": {
+"경찰관": [
+"……수신 가능한 생존자가 있습니까.",
+"접촉했던 생존자들은 물자를 요구했습니다. 협력은 거부하더군요. 현재 단독으로 활동 중입니다.",
+"안전한 거주 장소를 확보하셨다면 합류를 요청하고 싶습니다."
+],
+"응급구조사": [
+"여보세요! 이 근처에 누구 있어요?",
+"다친 사람들을 도와주려고 했는데 의료품만 달라고 하더라고요! 저보고는 꺼지래요!",
+"혹시 같이 다녀도 돼요? 다친 사람이 있으면 제가 봐 줄게요!"
+],
+"여학생": [
+"……누구 없어요?",
+"……혼자 있는 게 편할 줄 알았는데. 이젠 그것도 지겨워요.",
+"……거기로 가도 돼요?"
+],
+"양궁 선수": [
+"저기…… 혹시 이거 들리세요?",
+"잠깐 머물 곳이라도 부탁했는데…… 가진 물건부터 내놓으라고 하더라고요.",
+"괜찮으시다면…… 같이 지내도 될까요?"
+],
+"무용수": [
+"……실례합니다. 이 주파수를 사용하고 계신가요?",
+"……제 물건도 아닌데 자꾸 가지고 다니게 되는 게 있어요. 제가 챙긴 건지도 모르겠고요. 혼자 지내는 건 아무래도 불편하네요.",
+"가능하다면 직접 만나서 이야기하고 싶어요. 합류해도 될까요?"
+],
+"다이버": [
+"이 근처에 지낼 만한 곳을 확보한 사람 있어?",
+"혼자 돌아다니는 것도 슬슬 한계야. 남의 물건에 눈독 들이는 놈들뿐이고.",
+"서로 손해 볼 일은 없을 것 같은데. 합류하는 건 어때?"
+],
+"연구원": [
+"……이 주파수를 수신하고 계신 분이 있습니까.",
+"다른 생존자들과의 의사소통에서 동일한 문제가 반복되고 있습니다. 그쪽과는 대화가 가능하군요.",
+"직접 만나서 확인하고 싶은 것이 있습니다. 합류를 허용해 주시겠습니까?"
+],
+"사진작가": [
+"……여보세요? 혹시 듣고 계신 분 있나요?",
+"지금까지 본 것들을 기록하고 있어요. 혼자 확인하기에는 너무 많은 일들이 있었거든요.",
+"다른 분들이 겪은 일도 듣고 싶어요. 그쪽으로 가도 될까요?"
+]
+},
+"GUARD": [
+"……x발, 또 왔네. 거기서 꼼짝하지 마.",
+"가져온 물건부터 올려놔. 쓸 만한 거면 먹을 것 정도는 줄 테니까.",
+"가격이 마음에 안 들면 꺼져. 너희 같은 것들한테 물건 내줄 데가 여기 말고 또 있어?",
+"아, 그리고 입 좀 열지 마. 필요한 건 손으로 가리켜. 그 x같은 소리 듣기 싫으니까."
+],
+"REC": {
+"clueA": {
+"title": "시설 관리 기록",
+"nar": "시설 관리 기록이다. 일부 페이지가 습기로 손상되어 있다.",
+"blocks": [
+"[점검 기록 01]\n지하 배관에서 진동 및 불규칙한 소음 발생.\n급수 밸브를 잠근 후에도 동일한 증상 지속. 배관 내부 이물질 의심.",
+"[점검 기록 02]\n급수 및 전원 차단 완료.\n기계실 내부 설비는 모두 정지 상태이나 배관 진동 지속.\n배관에 귀를 대면 사람 목소리와 비슷한 소리가 들림.",
+"[점검 기록 03]\n오늘은 다른 직원도 소리를 들었다.\n배관 문제는 아닌 것 같다.\n소리가 나는 쪽을 따라가면 위치가 계속 바뀐다.",
+"[마지막 기록]\n지하 출입문을 잠갔다.\n아무도 내려가지 못하게 했다.\n그런데 소리가 위층에서도 들리기 시작했다."
+]
+},
+"clueB": {
+"title": "사건 기록",
+"nar": "서로 다른 사건의 기록지가 한데 묶여 있다.",
+"blocks": [
+"[사건 기록 01]\n건물 내부에서 사람의 목소리가 들린다는 신고 다수 접수.\n현장 확인 결과 발성자를 발견하지 못함.\n신고인 간 진술 내용은 유사하나 발생 위치 및 시간은 일치하지 않음.",
+"[사건 기록 02]\n이상 현상의 원인으로 지목된 주민에 대한 집단 폭행 발생.\n가해자들은 해당 주민이 실종 사건과 관련되어 있다고 주장함.\n관련 증거 없음.",
+"[사건 기록 03]\n민간 자경단에 의한 임의 검문 및 물자 압수 신고 접수.\n자경단 측은 지역 안전 확보를 위한 조치라고 주장함.\n피해자 다수. 추가 출동 인력 확보 불가.",
+"[마지막 기록]\n대피소 출입을 거부당한 주민들에 대한 구조 요청 접수.\n상부 지시에 따라 기존 수용 인원 보호를 우선함.\n추가 구조 요청은 접수하지 않는다."
+]
+}
+},
+"NAR": {
+"12.again": "무전기에서 다시 목소리가 들려온다. 이전에 연락했던 사람과는 다른 목소리다.",
+"12.first": "무전기에서 목소리가 들려온다.",
+"12.sys": "일반 생존자 거점과 물물교환이 가능해졌습니다.",
+"13.09": "문 너머에서는 사람들의 웃음소리가 들려온다.",
+"13.sys": "경비실 전달구를 통해 물물교환을 할 수 있습니다.",
+"14.01": "이곳에서의 생활도 조금씩 익숙해지고 있다."
+},
+"P2": {
+"확성기": "생존자를 찾는 방송이 계속 흘러나오고 있다.",
+"검문 테이블": "검문에 사용되는 물건들이 놓여 있다.",
+"2차 통제문": "굳게 잠겨 있다. 안쪽에서 사람들의 목소리가 들린다.",
+"경비실 전달구": "기존 거래 UI. 식량 교환물자3, 초기 재고2 / 의료품 교환물자4, 초기 재고1.",
+"차량 진입로": "임시 거점 복귀."
+}
+};
+</script>
+<script id="p5b-js">
+/* RETURNEE 0% — P5-B: SC12 · PHASE02 개방 · SC13 · 핵심 단서 A/B · SC14 · 후속 사건 선택 (승인 원고 v1.3.2)
+ *  - 장면은 S8.run 으로 표시하고, 상태는 G.p5 = {sc12, sc13, sc14, at} 와 원정 중 G.exp.cur.clueScene 에 둔다.
+ *  - 단서 확보 확정은 기존 복귀 정산(S.flags.clueA/B)이 담당한다. 전멸 롤백 시 미확정 단서와 반응 기록은 원정과 함께 사라진다.
+ *  - PHASE03 전환(p5Followup)은 SC15(P6)가 X.p6SC15 를 등록하기 전에는 실행되지 않는다. */
+(function(){
+'use strict';
+const B=window.B7, C=B.core, X=B.ext, K=window.S8CORE, S8=window.__S8, D=window.S5BDATA, D5=window.S5DATA, ACT=C.ACT;
+Object.assign(window.S8DATA.LINES,D.LINES);
+const G=()=>C.G, why=m=>({ok:false,why:m});
+const live=S=>!!(S&&!S.test&&S.story&&S.story.ph==='END'&&!S.over&&S.p5);
+const order=(S,ids)=>S.joinOrder.filter(id=>ids.includes(id));
+const owned=S=>order(S,C.owned(S));
+const fighters=S=>order(S,S.slots.b.filter(Boolean));
+const br=pool=>pool.length===1?'solo':'multi';
+/* 우선순위 첫 후보, 없으면 현재 후보의 첫 인물. 제외 대상은 다른 후보가 있을 때만 제외 */
+const pr=(pref,pool,ex)=>{ const p=pool.filter(x=>x!==ex), q=p.length?p:pool; return pref.find(x=>q.includes(x))||q[0]; };
+const PRIO={ clueA:['researcher','diver','photographer'], clueB:['police','para','student'], key:['researcher','photographer','police'],
+  sc14a:['dancer','photographer','student','para'], sc14b:['diver','police','researcher','archer'] };
+const F=(op,v)=>({k:'fx',op,v});
+const N=(id0,text)=>({k:'nar',id0,text});
+const SYS=(id0,text)=>({k:'nar',sys:true,id0,text});
+const Q=(id0,who,text)=>({k:'dlg',id0,who,text});
+const R=(scene,b,slot,id)=>({k:'ret',scene,branch:b,slot,id});
+const show=(pool,sp)=>{ const must=pool.filter(x=>sp.includes(x)), rest=pool.filter(x=>!sp.includes(x)); const set=must.concat(rest).slice(0,4); return F('show',pool.filter(x=>set.includes(x)).map(id=>({id}))); };
+const contactPlayed=S=>!!(S.p5.sc10&&S.p5.sc10.res);
+const sc12Done=S=>!!(S.p5.sc12&&S.p5.sc12.stage==='done');
+const battleWon=(S,obj)=>Object.values(S.exp.places||{}).some(pl=>pl.done&&pl.done[obj]);
+/* SC14 조건: 필수 전투 01~04 · 핵심 단서 2개 · PHASE02. SC13 방문·거래·영입·선택 전투·자원량은 보지 않는다 */
+function sc14Ready(S){
+  const prologueWon=!(S.story.result&&S.story.result.win===false);
+  return !!(prologueWon&&battleWon(S,'mech_fight')&&S.p5.sc11==='done'&&battleWon(S,'hold_fight')&&S.flags.clueA&&S.flags.clueB&&S.flags.phase==='p2');
+}
+
+const SCENES={
+  sc12(S){ const c=S.p5.sc12, p=owned(S).filter(x=>x!==c.id);
+    if(!c.id) return [F('bg','sc08'), show(owned(S),[]), SYS('P5B-12.sys',D.NAR['12.sys']), F('next')];       // 적격 후보 없음: 연락·효과음·영입 UI 생략
+    const name=K.NAME_KO[c.id], T=D.T[name];
+    if(c.stage==='result') return [F('bg','sc08'), show(p,[]), Q('P5B-12.res','???',D5.RES[name][c.res]), SYS('P5B-12.sys',D.NAR['12.sys']), F('next')];
+    return [F('bg','sc08'), show(p,[c.sp]), F('sfx','radio_noise'), F('wait',600), N('P5B-12.02',D.NAR[c.again?'12.again':'12.first']),
+      Q('P5B-12.T01','???',T[0]), R('SC12',c.br,'R01',c.sp), Q('P5B-12.T02','???',T[1]), Q('P5B-12.T03','???',T[2]), F('choice')]; },
+  sc13(S){ const p=fighters(S), a=p[0], GA='경비원 A';
+    return [F('bg','sc07'), show(p,[a]), F('radio',.16), F('wait',1200),
+      Q('P5B-13.03',GA,D.GUARD[0]), F('sfx','door_open'), F('wait',500),
+      Q('P5B-13.05',GA,D.GUARD[1]), Q('P5B-13.06',GA,D.GUARD[2]), Q('P5B-13.07',GA,D.GUARD[3]),
+      F('crowd',.45), F('wait',900), N('P5B-13.09',D.NAR['13.09']), R('SC13',br(p),'R01',a), SYS('P5B-13.sys',D.NAR['13.sys']), F('next')]; },
+  clue(S){ const c=S.exp.cur.clueScene, rec=D.REC[c.key], p=fighters(S), scene=c.key==='clueA'?'CLUEA':'CLUEB';
+    const out=[F('bg',c.key), show(p,[c.sp1,c.sp2].filter(Boolean)), N('P5B-'+c.key+'.nar',rec.nar)];
+    rec.blocks.forEach((t,i)=>out.push(N('P5B-'+c.key+'.'+i,t)));
+    out.push(R(scene,c.br,'R01',c.sp1));
+    if(c.second) out.push(R('KEY',c.br,'R02',c.sp2));
+    out.push(F('next')); return out; },
+  sc14(S){ const p=owned(S), a=pr(PRIO.sc14a,p), b=pr(PRIO.sc14b,p,a), m=br(p);
+    return [F('bg','sc08'), show(p,[a,b]), N('P5B-14.01',D.NAR['14.01']), R('SC14',m,'R01',a), F('dlgoff'), F('radio',.1), F('wait',1600), R('SC14',m,'R02',b), F('next')]; }
+};
+const BGM={sc12:'base',sc13:'none',clue:'none',sc14:'base'};
+
+/* ================================================================== 상태 변경 */
+ACT.p5Sc12Init=function(S){
+  if(S.p5.sc12) return {ok:true};
+  const c=S.p4.contactLog.find(x=>x.n===2), id=c&&c.id;       // P4 가 이미 뽑아 둔 2번째 신규 연락 대상(재추첨 없음)
+  const ok=!!(id&&S.rec.offers.some(o=>o.id===id)), p=owned(S);
+  S.p5.sc12={id:ok?id:null,stage:'contact',res:null,sp:p[0],br:br(p),again:contactPlayed(S)}; S.p5.at=null; return {ok:true};
+};
+ACT.p5Sc12Done=function(S){ S.p5.sc12.stage='done'; S.flags.phase='p2'; S.p5.at=null; return {ok:true}; };
+ACT.p5Sc13Done=function(S){ S.p5.sc13=true; S.p5.at=null; return {ok:true}; };
+ACT.p5Sc14Done=function(S){ S.p5.sc14=true; S.p5.at=null; return {ok:true}; };
+ACT.p5ClueDone=function(S){ if(S.exp.cur) delete S.exp.cur.clueScene; S.p5.at=null; return {ok:true}; };
+[['recruit','accept'],['hold','hold'],['refuse','refuse']].forEach(([fn,res])=>{ const orig=ACT[fn];
+  ACT[fn]=function(S,a){ const r=orig.call(this,S,a); const c=S.p5&&S.p5.sc12; if(r&&r.ok!==false&&c&&c.stage==='contact'&&a&&a.id===c.id){ c.stage='result'; c.res=res; S.p5.at=null; } return r; }; });
+/* 핵심 단서 첫 확보: 조사 결과와 같은 저장 안에서 반응 장면을 예약한다(화자 = 실제 탐사 인원) */
+const oUse=ACT.expUse;
+ACT.expUse=function(S,a){
+  const cur=S.exp.cur, o=cur&&Object.values(B.explore.defOf(S,cur.place).rooms[cur.room].objs).find(x=>x.id===a.obj);
+  const key=o&&o.clue, first=!!(key&&live(S)&&!cur.done[o.id]&&!S.flags[key]);
+  const r=oUse.call(this,S,a);
+  if(first&&r.ok!==false&&cur.done[o.id]){
+    const p=fighters(S), sp1=pr(PRIO[key],p), second=!!S.flags[key==='clueA'?'clueB':'clueA'];
+    cur.clueScene={key,second,sp1,sp2:second?pr(PRIO.key,p,sp1):null,br:br(p)}; S.p5.at=null; r.clueScene=true;
+  }
+  return r;
+};
+/* 후속 사건 확정(PHASE03). SC15(P6) 진입과 한 묶음이므로 X.p6SC15 가 없으면 아무것도 바꾸지 않는다 */
+ACT.p5Followup=function(S){
+  if(!X.p6SC15) return why('후속 사건은 아직 준비되지 않았습니다');
+  if(!(S.p5.sc14&&S.flags.phase==='p2'&&!S.exp.cur)) return why('지금은 진행할 수 없습니다');
+  S.flags.phase='p3';                                            // 거래 종료 · 신규 구조 신호 없음(rescueOk)
+  ACT.evPhase3.call(this,S);                                     // 구조 신호만 만료(예약 인물 영구 사망·정체 비공개), 일반 위험 사건은 유지
+  return {ok:true};
+};
+
+/* ================================================================== 장면 진행 */
+let starting=false, watch=0, stable=0;
+const act=(name,a)=>{ const r=C.act(name,a); if(r.ok===false){ C.toast(r.why); return null; } return r; };
+function play(id){
+  const S=G(), at=S.p5.at&&S.p5.at.sc===id?S.p5.at.id:null;
+  S8.run({ id, at, bgm:BGM[id], steps:()=>SCENES[id](G()),
+    mark:(S,sid)=>{ S.p5.at={sc:id,id:sid}; return {ok:true}; },
+    onDone:()=>{
+      const c=id==='clue'?G().exp.cur.clueScene:null;
+      if(!act({sc12:'p5Sc12Done',sc13:'p5Sc13Done',clue:'p5ClueDone',sc14:'p5Sc14Done'}[id])) return false;
+      S8.close(); if(c) setTimeout(()=>C.toast(D.REC[c.key].title+'을 확보했다.'),1300); return true; },
+    onChoice:()=>choose(),
+    onBattle:()=>true
+  });
+}
+function openRec(){ const c=G().p5.sc12; if(!c||c.stage!=='contact') return; const l=document.getElementById('b7pops'); if(l) l.style.zIndex=61; B.openRecruit(c.id); }
+function choose(){
+  S8.choosing=openRec; openRec(); clearInterval(watch);
+  watch=setInterval(()=>{ const S=G(); if(!S8.active){ clearInterval(watch); S8.choosing=null; return; }
+    if(!S||!S.p5.sc12||S.p5.sc12.stage!=='result') return;
+    clearInterval(watch); S8.choosing=null; C.closePop('rec',true); const l=document.getElementById('b7pops'); if(l) l.style.zIndex=''; play('sc12'); },150);
+}
+function pending(S){
+  if(!live(S)||S.p5.battle||(window.__P5&&window.__P5.pending())) return null;
+  const p=S.p5, cur=S.exp.cur, screen=B.explore.screen;
+  if(cur){
+    if(screen!=='ex'||cur.battle) return null;
+    if(cur.clueScene) return 'clue';
+    return cur.place==='parking'&&S.flags.phase==='p2'&&!p.sc13?'sc13':null;
+  }
+  if(screen!=='base'||(p.sc12&&p.sc12.stage==='result'&&S8.active)) return null;
+  if(p.sc11==='done'&&!sc12Done(S)&&S.p4.valid>=2&&S.p4.chances>=2) return 'sc12';
+  if(sc12Done(S)&&!p.sc14&&sc14Ready(S)) return 'sc14';
+  return null;
+}
+function idle(){
+  if(!document.body.classList.contains('b7on')||document.getElementById('s8veil')||document.getElementById('rbEnd')||document.getElementById('b7over')) return false;
+  if(S8.active||starting||C.anyPop()||(X.investigating&&X.investigating())) return false; const en=document.getElementById('b7entry'); if(en&&en.offsetParent) return false;
+  return !(window.RT&&RT.paused&&RT.paused());
+}
+function start(id){
+  if(id==='sc12'&&!G().p5.sc12){ act('p5Sc12Init'); return; }
+  starting=true; try{ play(id); }finally{ starting=false; }
+}
+setInterval(()=>{
+  const S=G(); const id=S&&idle()?pending(S):null; if(!id){ stable=0; return; }
+  if(++stable<2) return; stable=0; start(id);
+},250);
+X.p5Clue=()=>{ if(!S8.active&&G().exp.cur&&G().exp.cur.clueScene) start('clue'); };
+/* 확보한 단서 다시 읽기: 원문만. 반응·확보 연출 반복 없음 */
+X.p5Doc=(key)=>{ const rec=D.REC[key]; C.sfx('page_flip');
+  C.openPop('p5doc',760,560,rec.title,body=>{ body.innerHTML=`<div class="b7pane" style="height:calc(100% - 66px);overflow:auto;margin-top:8px;line-height:1.75;white-space:pre-line">${[rec.nar].concat(rec.blocks).join('\n\n')}</div><div class="b7act" style="margin-top:10px"><button class="b7btn" data-act="close" data-pid="p5doc">닫기</button></div>`; }); };
+/* 지하주차장 방문 메뉴의 후속 사건 */
+const canFollow=S=>!!(live(S)&&S.p5.sc14&&S.flags.phase==='p2'&&!S.exp.cur);
+X.p5Follow=(pid)=>pid==='parking'&&canFollow(G())?'<button class="b7btn" data-act="p5follow">후속 사건 진행</button>':'';
+C.H.p5follow=()=>{
+  const S=G(); if(!canFollow(S)) return; const a=S.p4.ev.active;
+  C.ask({title:'후속 사건',body:'후속 사건을 진행합니다.<br>필요한 정비를 마치셨습니까?'+(a&&a.type==='rescue'?'<br><br><span class="warn">아직 응답하지 않은 구조 신호가 남아 있습니다. 지금 진행하면 해당 사건에 다시 접근할 수 없습니다.</span>':''),cancel:'돌아가기',ok:'진행하기',onOk:()=>{
+    if(!X.p6SC15){ C.toast('후속 사건은 다음 업데이트에서 이어집니다.',3200); return; }
+    if(act('p5Followup')){ C.closePop('place'); X.p6SC15(); }
+  }});
+};
+window.__P5B={pending:()=>pending(G()),SCENES,sc14Ready:()=>sc14Ready(G())};
 })();
 </script>
 <script id="merge-js">
