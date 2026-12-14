@@ -4143,7 +4143,9 @@ window.CombatData.hound={
       '[CH01 시험 03] 역행자 1 + 공복견 1':['reverser','hollow_hound'],
       '[CH01 시험 04] 공복견 2':['hollow_hound','hollow_hound'],
       '[CH01 시험 05] 다구자 1 + 공복견 2':['hollow_hound','hollow_hound','many'],
-      '[CH01 시험 06] 무안자 1 + 공복견 2':['hollow_hound','hollow_hound','faceless']
+      '[CH01 시험 06] 무안자 1 + 공복견 2':['hollow_hound','hollow_hound','faceless'],
+      '[CH01 랜덤] 공복견 1':['hollow_hound'],
+      '[CH01 랜덤] 다구자 1':['many']
     }
   }
 };
@@ -6467,6 +6469,21 @@ body.rbat #musDbg,body.rbat #sndTest,body.rbat #musTest{display:none!important}
 .xr-c img{width:38px;height:38px}.xr-c .n{font-size:26px;font-weight:700;color:#e8dcb8;min-width:42px}.xr-c .l{font-size:13px;color:#b9b1a4}
 .xr-meta{display:flex;gap:26px;font-size:13px;color:#9a9288;margin-top:6px}.xr-meta b{color:#d8d1c3;font-weight:500}
 .xr-offs{display:flex;align-items:center;gap:8px;min-height:30px}
+.xr-ev{display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px 12px;border:1px solid #7a4a3e;background:rgba(70,22,18,.45);color:#e8cfc4;font-size:13px}
+.xr-ev img{width:30px;height:30px}
+.xr-ev.rescue{animation:b7urgent 1.1s ease-in-out infinite}
+@keyframes b7urgent{50%{border-color:#ff6a54;box-shadow:0 0 14px rgba(255,80,60,.55)}}
+.b7mk.b7ev{z-index:4}
+.b7mk.b7ev::before{content:'';position:absolute;left:5px;top:5px;width:36px;height:36px;transform:rotate(45deg);background:rgba(18,10,10,.86)}
+.b7mk.b7ev img{left:-9px;top:-9px;width:64px;height:64px}
+.b7mk.b7ev img{animation:b7evpulse 1.6s ease-in-out infinite}
+.b7mk.b7ev .lb{border-color:#a8443f;color:#f0cfc4}
+.b7mk.ev-rescue img{animation-duration:.9s}
+.b7mk .flare{position:absolute;left:23px;top:2px;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:#ffd2c8;box-shadow:0 0 12px 6px rgba(255,70,50,.85);pointer-events:none;animation:b7flare 2.4s ease-out infinite}
+@keyframes b7evpulse{50%{filter:drop-shadow(0 0 9px rgba(255,80,60,.95));transform:scale(1.1)}}
+@keyframes b7flare{0%{transform:translateY(26px);opacity:0}12%{opacity:1}70%{transform:translateY(-54px);opacity:1}100%{transform:translateY(-62px);opacity:0}}
+#b7evdev{position:absolute;right:14px;top:58px;z-index:5;display:flex;gap:6px;align-items:center;font-size:12px;color:#d4a85a;background:rgba(14,12,14,.86);border:1px dashed #8a7258;padding:5px 10px}
+#b7evdev .b7btn{min-width:0;padding:3px 10px;font-size:12px}
 .xr-of{display:inline-flex;align-items:center;gap:7px;background:rgba(80,20,16,.35);border:1px solid #7a3a30;padding:2px 10px 2px 3px;font-size:14px;color:#ecd9d0}
 .xr-of .e{width:26px;height:26px;background-size:cover;background-position:50% 79%;border:1px solid #38342f}
 .xr-rc{margin-left:8px;font-size:12.5px;color:#9fc2a4}.xr-rc.off{color:#8a8277}
@@ -6695,7 +6712,9 @@ const ALIAS={emt:'para',paramedic:'para'};
 const STAT_KO={atk:'공격력',def:'방어력',spd:'속도',hit:'명중',eva:'회피',crit:'치명타'};
 const SH_COL=['#8a8780','#b09a62','#b4733f','#a8443f','#a8443f'];
 const MAXOWN=5, NBATTLE=4;
-const HEAL_PCT=.30, SUPP_PP=30, FREE_PCT=.20;
+const HEAL_PCT=.30, SUPP_PP=30, FREE_PCT=15;   // FREE_PCT: 유효 원정 정상 복귀 회복(%)
+/* P4: 유효 원정·영입·방치·랜덤 사건 진행 기록. sc11Ready/phase2Ready 는 P5 서사가 읽는 조건 */
+const newP4=()=>({valid:0,chances:0,contacted:[],contactLog:[],left:{},ev:{count:0,rescue:0,active:null},lost:[],sc11Ready:false,phase2Ready:false});
 const KEY_R='returnee.7c1.save.real', KEY_T='returnee.p3.save.check', KEY_P='returnee.8a.save.dev';   /* 8-A: 개발 진입(SC05~08) 전용 저장 — 정식·시험 저장과 분리 */
 /* P3 확정 경제(기준표): 본편 시작 식량4·의료품1·교환0 (SC08 완료 시 한 번 지급), 거래 식량 가격3 재고2 · 의료품 가격4 재고1 (지하주차장 전달구) */
 const START_RES={food:4,medical:1,trade:0,supp:0};
@@ -6739,7 +6758,7 @@ let G=null, saveOK=true, savedAt=0, busy=false;
 const DEV={failSave:false};
 
 function newState(party,test){
-  const base={res:test?START_RES:{food:0,medical:0,trade:0,supp:0},barter:MARKET}, S={v:SAVE_V,flags:newFlags(test),test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
+  const base={res:test?START_RES:{food:0,medical:0,trade:0,supp:0},barter:MARKET}, S={v:SAVE_V,flags:newFlags(test),p4:newP4(),test:!!test,rng:PRNG.fresh(),joinOrder:[],rev:0,chapter:1,loc:'임시 거점',
     res:{...base.res}, slots:{b:[null,null,null,null],r:null}, u:{}, dead:[], released:[],
     rec:{offers:[],cand:{}}, barter:JSON.parse(JSON.stringify(base.barter)),
     exp:{lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},deaths:[],over:null};          // exp: 원정 상태 · deaths: 영구 사망 기록 · over: 게임 오버
@@ -6782,6 +6801,7 @@ function readSave(key,test){
     if(!test&&S.story&&!S.story.D) return {st:'old'};   // D 없는 이전 회차는 이어하지 않는다
     if(!S.flags){ S.flags=newFlags(test); S.barter=JSON.parse(JSON.stringify(MARKET));      // v1.4 이전 회차: 진행 기록을 채우고, 이미 거점에 도착한 회차에는 시작 물자를 한 번 지급
       if(S.story&&S.story.ph==='END') grantStart(S); }
+    S.p4=Object.assign(newP4(),S.p4||{}); S.p4.ev=Object.assign({count:0,rescue:0,active:null},S.p4.ev||{});   // v1.5 이전 회차
     S.exp=Object.assign({lastReturn:0,seq:0,cur:null,places:{},snapshot:null,bossKills:{},trades:[],settled:[]},S.exp||{}); S.deaths=S.deaths||[]; if(S.over===undefined) S.over=null; validate(S); return {st:'ok',S}; }catch(e){ return {st:'broken'}; }
 }
 function loadSave(test){
@@ -6792,7 +6812,7 @@ function loadSave(test){
 function wipeSave(key){ try{ localStorage.removeItem(key); localStorage.removeItem(key+'.bak'); if(key===KEY_R) localStorage.removeItem('returnee.run.pending'); }catch(e){} }
 /* 전투 행동 경계 저장: 진행 중 전투(프롤로그·원정)의 기록에 스냅샷을 넣고 회차 저장 전체를 한 번에 쓴다. rev 는 올리지 않는다(이후 전투 시드 산출 불변) */
 X.battleCheckpoint=(id,snap)=>{
-  if(!G) return null; const h=G.story&&G.story.bt&&G.story.bt.id===id?G.story.bt:(G.exp&&G.exp.cur&&G.exp.cur.battle&&G.exp.cur.battle.id===id?G.exp.cur.battle:null);
+  if(!G) return null; const h=G.story&&G.story.bt&&G.story.bt.id===id?G.story.bt:(G.exp&&G.exp.cur&&G.exp.cur.battle&&G.exp.cur.battle.id===id?G.exp.cur.battle:(G.p4&&G.p4.ev.active&&G.p4.ev.active.battle&&G.p4.ev.active.battle.id===id?G.p4.ev.active.battle:null));
   if(!h) return null; h.snap=snap; return persist();
 };
 
@@ -6843,12 +6863,12 @@ const ACT={
   grant(S,{id}){          // 영입 기회 획득(원정 연결 지점: 7-C3) — 시험 패널/원정이 호출
     if(!IDS.includes(id)) return why('알 수 없는 귀환자'); if(owned(S).includes(id)||S.dead.includes(id)||S.released.includes(id)) return why('다시 나타날 수 없는 귀환자입니다');
     const c=S.rec.cand[id]; if(c&&c.gone) return why('영입이 영구히 불가능한 귀환자입니다'); if(S.rec.offers.some(o=>o.id===id)) return why('이미 영입 기회가 있습니다');
-    S.rec.offers.push({id,seen:false,held:false}); return {ok:true};
+    S.rec.offers.push({id,seen:false,held:false}); if(S.p4&&!S.p4.contacted.includes(id)) S.p4.contacted.push(id); return {ok:true};
   },
   hold(S,{id}){ const o=S.rec.offers.find(o=>o.id===id); if(!o) return why('영입 기회 없음'); o.held=true; o.seen=true; return {ok:true}; },
   refuse(S,{id}){
     const i=S.rec.offers.findIndex(o=>o.id===id); if(i<0) return why('영입 기회 없음'); S.rec.offers.splice(i,1);
-    const c=(S.rec.cand[id]=S.rec.cand[id]||{ref:0,gone:false}); c.ref++; if(c.ref>=2) c.gone=true; return {ok:true,gone:c.gone};
+    const c=(S.rec.cand[id]=S.rec.cand[id]||{ref:0,gone:false}); c.ref++; c.at=(S.p4&&S.p4.valid)|0; if(c.ref>=2) c.gone=true; return {ok:true,gone:c.gone};
   },
   recruit(S,{id,replace}){
     if(S.exp.cur) return why('원정 중에는 영입을 확정할 수 없습니다');
@@ -6873,7 +6893,7 @@ const ACT={
   returnToBase(S,{rid,reason}){      // 거점 복귀 시 무료 회복 20% — 유효 복귀만, 같은 복귀(rid)는 한 번만
     const VALID=['supplies','battleWon','recruitChance','oneTimeEvent','storyProgress']; if(!VALID.includes(reason)) return why('유효한 복귀 조건이 아닙니다');
     if(!rid||S.exp.lastReturn>=rid) return why('이미 처리된 복귀입니다'); S.exp.lastReturn=rid; let n=0;
-    for(const id of owned(S)){ const u=S.u[id]; if(u.hp>0&&u.hp<maxHp(id)){ const add=Math.min(Math.max(1,Math.ceil(maxHp(id)*FREE_PCT)),maxHp(id)-u.hp); u.hp+=add; n++; } }
+    for(const id of owned(S)){ const u=S.u[id]; if(u.hp>0&&u.hp<maxHp(id)){ const add=Math.min(Math.ceil(maxHp(id)*FREE_PCT/100),maxHp(id)-u.hp); u.hp+=add; n++; } }
     return {ok:true,healed:n};
   },
   // ---- 시험 전용(시험 저장에서만) ----
@@ -7034,7 +7054,7 @@ function closeTop(){ const p=pops[pops.length-1]; if(p) closePop(p.id); }
 function ask(o){
   let layer=$('#b7pops'); if(!layer){ layer=el('div'); layer.id='b7pops'; layer.style.zIndex='60'; ($('#b7stage')||document.body).appendChild(layer); }   /* 시작 화면(거점 UI 생성 전)에서도 확인창이 뜨도록 */
   layer.style.pointerEvents='auto'; const dim=el('div','b7dim2'); const dlg=el('div','b7dlg'); let done=false;
-  dlg.innerHTML=`<div class="in"><h3>${o.title}</h3><div class="bd">${o.body}</div><div class="bt"><button class="b7btn" data-act="dcancel">${o.cancel||'취소'}</button><button class="b7btn ${o.danger?'danger':'pri'}" data-act="dok">${o.ok||'확인'}</button></div></div>`;
+  dlg.innerHTML=`<div class="in"><h3>${o.title}</h3><div class="bd">${o.body}</div><div class="bt">${o.single?'':`<button class="b7btn" data-act="dcancel">${o.cancel||'취소'}</button>`}<button class="b7btn ${o.danger?'danger':'pri'}" data-act="dok">${o.ok||'확인'}</button></div></div>`;
   const close=()=>{ dim.remove(); dlg.remove(); if(!pops.length&&!$('#b7pops .b7dlg')) layer.style.pointerEvents='none'; };
   dlg._cancel=close; dim.onclick=close;
   dlg._ok=()=>{ if(done) return; done=true; close(); o.onOk&&o.onOk(); };   // 한 번만 실행(이중 소비 방지)
@@ -7139,7 +7159,7 @@ function renderRecruit(body){
     right=`<div class="b7sub" style="margin-bottom:6px">교체할 귀환자를 선택하세요. 선택한 귀환자는 <b style="color:#d6948b">영구 방출</b>되며 재영입할 수 없습니다.</div><div style="display:flex;flex-direction:column;gap:5px">${owned(G).map(o=>`<div class="b7slot" style="width:auto;height:50px" data-act="recrep" data-id="${o}"><div class="e" style="background-image:url(${eyes(o)})"></div><div class="t"><b>${nm(o)} <span class="b7sub">${slotOf(G,o)==='r'?'예비':'전투 '+(+slotOf(G,o)[1]+1)}</span></b><span>HP ${G.u[o].hp}/${maxHp(o)} · 파쇄 ${G.u[o].sh}%</span></div></div>`).join('')}</div><div class="b7act"><button class="b7btn" data-act="recrepcancel">돌아가기</button></div>`;
   } else {
     const cdn=(G.rec.cand[id]||{ref:0}).ref;
-    right=`<div class="rc-hd"><div class="nm">${nm(id)}</div><span class="chip">${ROLE[id]}</span>${of.held?'<span class="chip dim">보류 중</span>':''}</div>
+    right=`<div class="rc-hd"><div class="nm">${nm(id)}</div><span class="chip">${ROLE[id]}</span>${of.kind==='recall'?'<span class="chip dim">재연락</span>':''}${of.held?'<span class="chip dim">보류 중</span>':''}</div>
       ${statGrid([['HP',rd.hp],['공격력',rd.atk],['방어력',rd.def],['속도',rd.spd],['명중',rd.hit+'%'],['회피',rd.eva+'%'],['치명타',rd.crit+'%']])}
       <div class="b7sec">전투 능력 <span class="b7sub">— 마우스를 올리면 설명</span></div>${skillCards(id)}
       <div class="rc-note"><div><span class="b7sub">영입 시 상태</span> &nbsp;HP 최대 · 파쇄도 0% · 비용 없음</div><div class="pl ${full?'warn':''}">${placementText()}</div></div>
@@ -7220,7 +7240,7 @@ const H={
   },
   recruit(){
     const of=G.rec.offers[UI.rec.sel], id=of.id; if(owned(G).length>=MAXOWN){ UI.rec.replace=true; renderAll(); return; }
-    const r=act('recruit',{id}); if(!r.ok){ toast(r.why); } else { sfx('ui_select'); toast(nm(id)+'이(가) 합류했습니다 ('+slotLabel(r.slot)+')'); UI.rec.sel=0; if(!G.rec.offers.length) closePop('rec'); }
+    const r=act('recruit',{id}); if(!r.ok){ toast(r.why); } else { sfx('ui_select'); toast(nm(id)+' — 합류했습니다 ('+slotLabel(r.slot)+')'); UI.rec.sel=0; if(!G.rec.offers.length) closePop('rec'); }
   },
   recrepcancel(){ UI.rec.replace=false; renderAll(); },
   recrep(d){
@@ -7260,7 +7280,7 @@ function showEntry(){
    ${hasSave(false)?'<button class="b7btn" data-e="cont_r">이어하기 (실제 저장)</button>':''}
    ${hoParty?'<button class="b7btn" data-e="new_r">선택 화면 귀환자로 새 게임 시작</button>':''}
    ${hasSave(true)?'<button class="b7btn" data-e="cont_t">이어하기 (검증 환경)</button>':''}
-   <button class="b7btn" data-e="new_t">P3 검증 환경 시작 — 모든 장소 개방</button>
+   <button class="b7btn" data-e="new_t">검증 환경 시작 — 모든 장소 개방</button>
    ${hasSave('pro')?'<button class="b7btn" data-e="s8_cont">이어하기 (8-A 개발 저장)</button>':''}
    <button class="b7btn" data-e="s8_new">8-A 개발 진입 — SC05 공통 도입부부터</button>
    <button class="b7btn" data-e="battle">전투 프로토타입 (기존 6-P1)</button>
@@ -7430,7 +7450,7 @@ const ICON={base:'icon_map_base',available:'icon_map_available',unknown:'icon_ma
 const BATTLES={   /* 시험 전투 정의 — 엔진 구성(프리셋)·배경만 지정. 능력치/규칙은 전투 엔진 그대로 */
   mech:{name:'지하 기계실',preset:'무안자 + 다구자',bg:'mech01'},
   hold:{name:'경찰서 유치장',preset:'[CH01 시험 04] 공복견 2',bg:'cell01'},
-  po_opt:{name:'경찰서 민원실',preset:'[CH01 시험 05] 다구자 1 + 공복견 2',bg:'hall01',reward:{food:1,medical:1,trade:2}},
+  po_opt:{name:'경찰서 민원실',preset:'[CH01 시험 05] 다구자 1 + 공복견 2',bg:'hall01',reward:{medical:1,trade:2}},
   cross_opt:{name:'교차로',preset:'[CH01 시험 06] 무안자 1 + 공복견 2',bg:'cross01',reward:{medical:2,trade:2}},
   parking_agg:{name:'집합체',preset:'집합체',bg:'parking01',boss:true,bossId:'parking_agg',reward:{supp:1}}   /* 확정 규칙: 챕터 보스(CH01~04) 최초 처치 시 파쇄 억제제 1개 · 재처치·일반 탐사·거래로 획득 불가 (CH05 지급 없음) */
 };
@@ -7512,7 +7532,7 @@ const PLACES={
    reception:{name:'민원실',plan:[56,84],links:['office','equipment','holding'],bg:'bg_police_reception',rain:[15,61,230,498],lt:'po_rec',tone:['#262629','#141416'],objs:[
      {id:'exit',type:'exit',name:'유리 출입문 (밖으로)',desc:'거점으로 복귀합니다',poly:RB(60,195,305,680)},
      {id:'desk',type:'record',name:'안내 데스크',desc:'데스크 위에 서류와 무전기가 놓여 있습니다',msg:'안내 데스크 위에 서류와 무전기가 놓여 있다.',poly:RB(440,355,1135,700)},
-     {id:'nest',type:'battle',opt:true,need:['holding','hold_fight'],name:'천장의 흔적',desc:'천장에 붙은 것이 천천히 오르내립니다',battle:'po_opt',poly:RB(1300,15,1660,290)},
+     {id:'nest',type:'battle',opt:true,need:['holding','hold_fight'],name:'천장의 흔적',desc:'천장에 붙은 것이 천천히 오르내립니다',battle:'po_opt',poly:RB(1300,15,1660,290),after:{name:'천장의 자국',desc:'천장에 검은 자국이 남아 있습니다',msg:'천장에는 검게 눌어붙은 자국만 남아 있다.'}},
      {id:'door_office',type:'door',to:'office',name:'사무실 문',desc:'닫힌 문입니다. 사무실로 이동합니다',poly:RB(1478,325,1672,725)},
      {id:'passage',type:'door',choices:[{to:'equipment',name:'장비 보관실'},{to:'holding',name:'유치장'}],name:'내부 통로',desc:'장비 보관실 또는 유치장으로 이어지는 열린 통로입니다',poly:RB(1135,305,1345,650)}]},
    office:{name:'사무실',plan:[184,34],links:['reception'],bg:'bg_police_office',rain:[11,176,249,390],lt:'po_off',tone:['#252528','#131315'],objs:[
@@ -7538,7 +7558,7 @@ const PLACES={
   rooms:{
    road:{name:'교차로',plan:[110,84],links:[],bg:'bg_crossroads',tone:['#242427','#111113'],objs:[
      {id:'exit',type:'exit',name:'도로 (거점으로)',desc:'거점으로 복귀합니다',poly:RB(640,760,1130,915)},
-     {id:'shutter',type:'battle',opt:true,name:'반쯤 열린 셔터',desc:'셔터 안쪽에서 무언가 천천히 숨을 쉽니다',battle:'cross_opt',poly:RB(235,345,475,600)},
+     {id:'shutter',type:'battle',opt:true,name:'반쯤 열린 셔터',desc:'셔터 안쪽에서 무언가 천천히 숨을 쉽니다',battle:'cross_opt',poly:RB(235,345,475,600),after:{name:'셔터 안쪽',desc:'셔터 안쪽을 살펴볼 수 있습니다',msg:'셔터 안쪽은 비어 있다. 바닥에 긁힌 자국이 남아 있다.'}},
      {id:'signalbox',type:'record',name:'신호등 제어함',desc:'덮개가 열린 제어함입니다',msg:'제어함 안의 전선이 끊겨 있다. 신호는 더 이상 바뀌지 않는다.',poly:RB(68,462,215,650)},
      {id:'trunk',type:'supply',name:'차량 트렁크',desc:'열린 트렁크에 짐이 실려 있습니다',give:{trade:1},poly:RB(1380,466,1630,705)},
      {id:'luggage',type:'record',name:'방치된 짐',desc:'길 건너에 여행 가방이 열려 있습니다',msg:'가방에서 쏟아진 옷가지가 비에 젖어 있다.',poly:RB(1150,465,1295,540)}]}
@@ -7609,6 +7629,86 @@ function killReturnee(S,id,cause,cur){
   const o=S.rec.offers.findIndex(x=>x.id===id); if(o>=0) S.rec.offers.splice(o,1);
 }
 function rollbackRes(cur){ const o={}; for(const k of Object.keys(cur.base.res)){ const lost=Math.max(0,(cur.seg.used[k]||0)-(cur.seg.gained[k]||0)); o[k]=Math.max(0,cur.base.res[k]-lost); } return o; }
+/* ================================================================== P4: 유효 원정 · 영입 연락 · 방치 · 랜덤 사건 (기준표 SYS-02·03·09·11) */
+const SITES={ '01':{name:'임시 거점 앞 대로',bg:'street01',pos:[665,426],rescue:true}, '02':{name:'경찰서 인근 도로',bg:'street01',pos:[1226,364],rescue:true},
+  '03':{name:'임시 거점 왼쪽 골목',bg:'alley01',pos:[295,373]}, '04':{name:'두 거점 사이 골목',bg:'alley01',pos:[756,254]},
+  '05':{name:'지도 좌측 도로 교차 지점',bg:'cross01',pos:[148,511],rescue:true}, '06':{name:'지도 우하단 도로 교차 지점',bg:'cross01',pos:[1302,680],rescue:true} };
+const EVT={ danger:{name:'위험 신호',icon:'icon_map_danger',limit:2,reward:{trade:1},list:[['RE01',40,'[CH01 랜덤] 공복견 1'],['RE02',30,'무안자 1'],['RE03',30,'[CH01 랜덤] 다구자 1']]},
+  rescue:{name:'구조 신호',icon:'icon_map_rescue',limit:1,reward:{medical:1,trade:1},list:[['RE04',50,'[CH01 시험 04] 공복견 2'],['RE05',25,'무안자 1'],['RE06',25,'[CH01 랜덤] 다구자 1']]} };
+const EXPIRE_PP=5, EV_MAX=3, RESCUE_MAX=1;
+const newCands=S=>C.IDS.filter(id=>!C.slotOf(S,id)&&!S.dead.includes(id)&&!S.released.includes(id)&&!(S.rec.cand[id]&&(S.rec.cand[id].gone||S.rec.cand[id].ref>0))
+  &&!S.p4.contacted.includes(id)&&!S.rec.offers.some(o=>o.id===id)&&!(S.p4.ev.active&&S.p4.ev.active.target===id));
+function settleContacts(S){
+  const out=[];
+  for(const id in S.rec.cand){ const c=S.rec.cand[id];      // 첫 거절 뒤 유효 복귀 2회 → 같은 인물 재연락
+    if(c.ref===1&&!c.gone&&S.p4.valid-(c.at|0)>=2&&!S.rec.offers.some(o=>o.id===id)&&!C.slotOf(S,id)&&!S.dead.includes(id)&&!S.released.includes(id)){ S.rec.offers.push({id,seen:false,held:false,kind:'recall'}); out.push(id); } }
+  if(S.p4.chances<2&&S.p4.chances<S.p4.valid){      // 첫 번째·두 번째 유효 복귀의 신규 기회. 후보가 없으면 소모만
+    S.p4.chances++; const id=B.PRNG.pick(S,newCands(S)); S.p4.contactLog.push({n:S.p4.chances,id:id||null});
+    if(id){ S.p4.contacted.push(id); S.rec.offers.push({id,seen:false,held:false,kind:'new'}); out.push(id); } }
+  return out;
+}
+const eventChance=S=>Math.min(70,25+15*Object.keys(S.p4.left).length);
+function createEvent(S,type,target){
+  const e=S.p4.ev, T=EVT[type]; let x=B.PRNG.next(S)*100, pick=T.list[T.list.length-1];
+  for(const c of T.list){ if(x<c[1]){ pick=c; break; } x-=c[1]; }
+  const site=B.PRNG.pick(S,Object.keys(SITES).filter(k=>type==='danger'||SITES[k].rescue));
+  e.count++; if(type==='rescue') e.rescue++;
+  e.active={seq:e.count,type,code:pick[0],preset:pick[2],site,left:T.limit,target:target||null,battle:null};
+  return e.active;
+}
+const rescueOk=S=>S.p4.ev.rescue<RESCUE_MAX&&S.flags.phase!=='p3'&&newCands(S).length>0;
+function rollEvent(S){
+  const e=S.p4.ev; if(e.active||e.count>=EV_MAX) return null;
+  if(B.PRNG.next(S)*100>=eventChance(S)) return null;
+  let type=B.PRNG.next(S)<.2?'rescue':'danger'; if(type==='rescue'&&!rescueOk(S)) type='danger';
+  return createEvent(S,type,type==='rescue'?B.PRNG.pick(S,newCands(S)):null);
+}
+function promoteReserve(S){ if(!S.slots.b.some(Boolean)&&S.slots.r){ const id=S.slots.r; S.slots.b[0]=id; S.slots.r=null; return id; } return null; }
+function gameOver(S,info){ if(C.owned(S).length) return false; S.over=Object.assign({reason:'모든 귀환자 사망'},info); S.slots={b:[null,null,null,null],r:null}; return true; }
+function expireEvent(S){      // 활성 사건 만료: 일반 = 보유 생존자 전원 파쇄 +5%p · 구조 = 예약 인물 영구 사망(정체 비공개)
+  const a=S.p4.ev.active; if(!a) return null; S.p4.ev.active=null;
+  if(a.type==='rescue'){ if(a.target&&!S.dead.includes(a.target)){ S.dead.push(a.target); S.p4.lost.push(a.target); } return {type:'rescue',dead:[],over:false,promoted:null}; }
+  const dead=[]; for(const id of C.owned(S).slice()){ const u=S.u[id]; u.sh=Math.min(100,u.sh+EXPIRE_PP); if(u.sh>=100){ killReturnee(S,id,'shatter',null); dead.push(id); } }
+  const promoted=promoteReserve(S), over=gameOver(S,{exp:null,place:null,seq:S.exp.seq});
+  return {type:'danger',dead,over,promoted};
+}
+function expireText(x){ return x.type==='rescue'?'<b>구조 신호가 끊겼다.</b><br>누군가 혼자 구조에 나섰다가 돌아오지 못했다.'
+  :'<b>방치한 위험이 번졌다.</b><br>귀환자들의 파쇄도가 '+EXPIRE_PP+'% 올랐다.'+(x.dead.length?'<br><span class="warn">영구 사망: '+x.dead.map(C.nm).join(', ')+'</span>':'')+(x.promoted?'<br>'+C.nm(x.promoted)+'이(가) 예비에서 전투 슬롯으로 승격했다.':''); }
+const unitsOf=S=>S.slots.b.filter(Boolean).map(id=>({id,hp:S.u[id].hp,sh:S.u[id].sh,ch:Math.min(S.u[id].ch,50)}));
+function applyBattleUnits(S,b,res,cur){
+  const units=[], deaths=[];
+  for(const st of b.units){
+    const r=res.units.find(x=>x.id===st.id); if(!r||!S.u[st.id]) continue; const u=S.u[st.id], before={hp:u.hp,sh:u.sh,ch:u.ch};
+    const dead=r.dead||r.shattered||r.hp<=0||r.sh>=100;
+    if(dead){ const cause=(r.shattered||r.sh>=100)?'shatter':'hp'; killReturnee(S,st.id,cause,cur); deaths.push({id:st.id,cause}); units.push({id:st.id,before,dead:true,cause,max:C.maxHp(st.id)}); }
+    else { u.hp=C.clamp(Math.round(r.hp),1,C.maxHp(st.id)); u.sh=C.clamp(r.sh,0,99.999); u.ch=C.clamp(Math.floor(r.ch),0,50); units.push({id:st.id,before,after:{hp:u.hp,sh:u.sh,ch:u.ch},dead:false,max:C.maxHp(st.id)}); }
+  }
+  return {units,deaths};
+}
+/* 랜덤 사건 직접 접근: 식량·제한 차감, 회복, 유효 횟수, 신규 발생 판정 없음 */
+ACT.evStart=function(S){
+  const a=S.p4.ev.active; if(!a) return why('남아 있는 신호가 없습니다'); if(S.exp.cur) return why('원정 중에는 갈 수 없습니다');
+  if(a.battle) return {ok:true,battle:JSON.parse(JSON.stringify(a.battle))};
+  if(!S.slots.b.some(Boolean)) return why('출전할 귀환자가 없습니다');
+  a.battle={id:'EV'+a.seq+'_'+((S.rev|0)+1),name:SITES[a.site].name,preset:a.preset,bg:SITES[a.site].bg,boss:false,seed:((((S.rev|0)+1)*2654435761+a.seq*40503)>>>0)||1,units:unitsOf(S)};
+  return {ok:true,battle:JSON.parse(JSON.stringify(a.battle))};
+};
+ACT.evResult=function(S,{id,res}){
+  const a=S.p4.ev.active; if(!a||!a.battle||a.battle.id!==id) return why('이미 처리된 전투 결과입니다');
+  const b=a.battle, isDead=r=>r.dead||r.shattered||r.hp<=0||r.sh>=100;
+  if(res.timeout&&res.units.some(r=>!isDead(r))){ a.battle=null; return {ok:true,ev:a.type,id,name:b.name,result:'timeout',timeout:true,units:[],deaths:[],wipe:false,over:false,reward:null,promoted:null}; }
+  const {units,deaths}=applyBattleUnits(S,b,res,null); a.battle=null;
+  const sm={ok:true,ev:a.type,id,name:b.name,result:res.result==='win'?'win':'lose',units,deaths,boss:false,wipe:false,over:false,committed:false,reward:null,promoted:null};
+  if(res.result==='win'){ sm.reward={}; const rw=EVT[a.type].reward; for(const k in rw){ S.res[k]+=rw[k]; sm.reward[k]=rw[k]; } S.p4.ev.active=null; return sm; }   // 구조 성공: 예약 해제(대상은 다시 적격)
+  sm.wipe=true; sm.promoted=promoteReserve(S); sm.over=gameOver(S,{exp:null,place:null,seq:S.exp.seq});   // 패배: 사건은 미해결로 남고 보상 없음
+  return sm;
+};
+/* PHASE03 전환(P5)·챕터 종료(P6)에서 부르는 만료 처리 */
+ACT.evPhase3=function(S){ const a=S.p4.ev.active; if(!a||a.type!=='rescue') return {ok:true,expired:null}; return {ok:true,expired:expireEvent(S)}; };
+ACT.evChapterEnd=function(S){ return {ok:true,expired:S.p4.ev.active?expireEvent(S):null}; };
+ACT.devEvent=function(S,{type}){ if(!S.test) return why('검증 환경에서만 사용할 수 있습니다'); if(S.exp.cur) return why('원정 중에는 사용할 수 없습니다'); if(S.p4.ev.active) return why('이미 활성 사건이 있습니다');
+  if(type==='rescue'&&!newCands(S).length) return why('구조 대상 후보가 없습니다'); createEvent(S,type,type==='rescue'?B.PRNG.pick(S,newCands(S)):null); return {ok:true}; };
+X.p4={SITES,EVT,newCands,eventChance};
 ACT.expStart=function(S,{pid}){
   if(S.exp.cur) return why('이미 진행 중인 원정이 있습니다');
   const P=defOf(S,pid), ps=pstate(S,pid); if(!P||!ps.startable) return why(ps.why||'출발할 수 없는 장소입니다');
@@ -7616,11 +7716,14 @@ ACT.expStart=function(S,{pid}){
   const pl=S.exp.places[pid]||{done:{},unlocked:{}}, seq=(S.exp.seq|0)+1;
   const snap={res:{...S.res},u:JSON.parse(JSON.stringify(S.u)),slots:JSON.parse(JSON.stringify(S.slots)),offers:JSON.parse(JSON.stringify(S.rec.offers)),places:JSON.parse(JSON.stringify(S.exp.places))};
   S.res.food-=cost; S.exp.seq=seq;
+  let expired=null;      // 유료 일반 원정 출발만 활성 사건의 남은 출발 기회를 줄인다. 마지막이면 장소 진입 전에 만료
+  if(cost>0&&S.p4.ev.active){ const a=S.p4.ev.active; a.left--; if(a.left<=0) expired=expireEvent(S); if(expired&&expired.over) return {ok:true,cost,pid,over:true,expired}; }
   S.exp.cur={id:'E'+seq,seq,place:pid,room:P.start,visited:[P.start],done:{...pl.done},unlocked:{...pl.unlocked},flags:{},
     gained:{food:0,medical:0,trade:0,supp:0},used:{medical:0,supp:0},events:[],offers:[],cost,story:false,won:false,party:S.slots.b.filter(Boolean),snap,committed:'start',
     seg:{gained:ZR(),used:ZR()},battle:null,battles:[],deaths:[],commits:[{kind:'start'}]};
+  if(expired) S.exp.cur.evExpired=true;
   S.exp.cur.base=baseOf(S,S.exp.cur);          // 확정 기준선 = 출발 비용 지불 후 상태 (비용 지불과 기준선 생성은 같은 저장 안에서 한 번에)
-  return {ok:true,cost,pid};
+  return {ok:true,cost,pid,expired};
 };
 ACT.expMove=function(S,{to}){
   const cur=S.exp.cur; if(!cur) return why('진행 중인 원정이 없습니다'); const P=defOf(S,cur.place), here=P.rooms[cur.room], R=P.rooms[to];
@@ -7647,7 +7750,7 @@ ACT.expUse=function(S,{obj}){
   if(!o) return why('이 공간에 없는 대상입니다');
   if(o.type==='exit') return why('복귀는 복귀 확인창에서 진행합니다');
   if(!needMet(S,cur,o)) return why('이 공간에 없는 대상입니다');
-  if(o.type==='battle'){ if(cur.done[o.id]) return {ok:true,already:true,msg:'이미 정리된 곳이다.'}; return startBattle(S,cur,o); }
+  if(o.type==='battle'){ if(cur.done[o.id]) return {ok:true,already:true,msg:o.after?o.after.msg:'이미 정리된 곳이다.'}; return startBattle(S,cur,o); }
   if(o.type==='info') return why(o.blocked||'지금은 사용할 수 없다');
   if(o.type==='trade') return {ok:true,trade:true,msg:'경비실 물자 전달구로 다가갔다.'};
   if(o.type==='door'&&o.choices) return {ok:true,choice:true,choices:o.choices};
@@ -7736,11 +7839,22 @@ ACT.expReturn=function(S){
   const pl=S.exp.places[cur.place]=S.exp.places[cur.place]||{done:{},unlocked:{},returns:0};
   Object.assign(pl.done,cur.done); Object.assign(pl.unlocked,cur.unlocked); pl.seen=Object.assign(pl.seen||{},cur.seen||{}); pl.returns=(pl.returns|0)+1;
   const offersAdded=[]; for(const id of cur.offers){ const r=ACT.grant(S,{id}); if(r.ok!==false) offersAdded.push(id); }
-  const before={}; C.owned(S).forEach(id=>before[id]=S.u[id].hp);
-  const healed=null; const rid=cur.seq; S.exp.lastReturn=Math.max(S.exp.lastReturn|0,rid);     // 자동 회복·유효 원정 정산은 P4
+  /* 정산 순서(SYS-03): ①확정 ②방치 ③유효 판정 ④회복·횟수 ⑤영입 연락 ⑥랜덤 판정 ⑦서사 조건 — 한 번의 저장 */
+  const rid=cur.seq; S.exp.lastReturn=Math.max(S.exp.lastReturn|0,rid);
   for(const r of Object.values(P.rooms)) for(const o of r.objs) if(o.clue&&cur.done[o.id]) S.flags[o.clue]=true;
+  for(const r of Object.values(P.rooms)) for(const o of r.objs) if(o.type==='battle'&&o.opt&&needMet(S,cur,o)){ if(cur.done[o.id]) delete S.p4.left[cur.place]; else S.p4.left[cur.place]=true; }
+  const valid=(P.cost|0)>0&&reasons.length>0;      // 무료 방문(주차장 등)은 정산 대상이 아니다
+  const before={}; C.owned(S).forEach(id=>before[id]=S.u[id].hp);
+  let healed=0, event=null;
+  if(valid){
+    S.p4.valid++;
+    for(const id of C.owned(S)){ const u=S.u[id]; const add=Math.min(Math.ceil(C.maxHp(id)*15/100),C.maxHp(id)-u.hp); if(u.hp>0&&add>0){ u.hp+=add; healed++; } }
+    offersAdded.push(...settleContacts(S));
+    if(!cur.evExpired){ const e=rollEvent(S); if(e) event={type:e.type,left:e.left}; }
+    S.p4.sc11Ready=S.p4.chances>=1; S.p4.phase2Ready=S.p4.valid>=2&&!!S.flags.b03;
+  }
   const hp=C.owned(S).map(id=>({id,before:before[id],after:S.u[id].hp,max:C.maxHp(id)})); const healAmt=hp.reduce((a,x)=>a+Math.max(0,x.after-x.before),0);
-  const summary={place:cur.place,placeName:P.name,gained:{...cur.gained},used:{...cur.used},cost:cur.cost,reasons,healed,hp,offers:offersAdded,events:cur.events.length,seq:cur.seq,startRes:cur.snap.res,endRes:{...S.res},deaths:cur.deaths.slice(),healAmt,battles:cur.battles.slice(),id:cur.id};
+  const summary={valid,event,validCount:S.p4.valid,place:cur.place,placeName:P.name,gained:{...cur.gained},used:{...cur.used},cost:cur.cost,reasons,healed,hp,offers:offersAdded,events:cur.events.length,seq:cur.seq,startRes:cur.snap.res,endRes:{...S.res},deaths:cur.deaths.slice(),healAmt,battles:cur.battles.slice(),id:cur.id};
   if(!S.exp.settled.includes(cur.id)) S.exp.settled.push(cur.id); if(S.exp.settled.length>40) S.exp.settled.shift();
   S.exp.cur=null; S.exp.snapshot=null; S.exp.last=summary; return {ok:true,summary};
 };
@@ -7757,6 +7871,7 @@ X.afterStart=()=>{
   screen='base'; const S=G(); if(S.exp.cur&&defOf(S,S.exp.cur.place)) screen='ex'; else if(S.exp.cur){ /* 정의 없는 원정(데이터 불일치) — 안전하게 취소하지 않고 거점으로 */ }
   st.classList.toggle('s-ex',screen==='ex'); st.classList.toggle('s-map',false); C.renderAll();
   if(S.over) showOver();
+  else if(!S.exp.cur&&S.p4.ev.active&&S.p4.ev.active.battle){ const bt=JSON.parse(JSON.stringify(S.p4.ev.active.battle)); setTimeout(()=>{ const a=G()&&G().p4.ev.active; if(window.__RB&&a&&a.battle&&a.battle.id===bt.id) window.__RB.start(bt); },60); }
   else if(S.exp.cur&&S.exp.cur.battle){ const bt=JSON.parse(JSON.stringify(S.exp.cur.battle)); setTimeout(()=>{ if(window.__RB&&G()&&G().exp.cur&&G().exp.cur.battle&&G().exp.cur.battle.id===bt.id) window.__RB.start(bt); },60); }   /* 전투 도중 종료 → 마지막 확정 행동에서 재개(cur.battle.snap · 확정된 사망·결과는 되돌리지 않음) */
 };
 function showOver(){
@@ -7765,9 +7880,10 @@ function showOver(){
   st.appendChild(d);
 }
 X.canTradeHere=(S)=>{ const cur=S.exp.cur; if(!cur) return true; const P=defOf(S,cur.place); const R=P&&P.rooms[cur.room]; return !!(R&&R.objs.some(o=>o.type==='trade')); };
-X.battleResult=(id,res)=>{ const r=C.act('expBattleResult',{id,res}); return r.ok===false?{failed:true,why:r.why}:r; };
+X.battleResult=(id,res)=>{ const g=G(), a=g&&g.p4&&g.p4.ev.active, r=C.act(a&&a.battle&&a.battle.id===id?'evResult':'expBattleResult',{id,res}); return r.ok===false?{failed:true,why:r.why}:r; };
 X.afterBattle=(sm)=>{
   B7.fromBattle(); const S=G();
+  if(sm.ev){ setScreen('base'); if(sm.over) showOver(); showBattlePop(sm); return; }
   if(sm.over){ setScreen('base'); showOver(); showBattlePop(sm); return; }
   if(sm.wipe){ setScreen('base'); last=S.exp.last; showBattlePop(sm); return; }
   setScreen('ex'); showBattlePop(sm);
@@ -7782,7 +7898,8 @@ function showBattlePop(sm){
       return `<div class="xr-hp"><div class="e" style="background-image:url(${C.eyes(x.id)})"></div><div class="nm">${C.nm(x.id)}</div><div class="bar"><i class="a" style="width:${Math.round(x.after.hp/max*100)}%"></i></div><div class="v">HP ${x.after.hp} / ${max}</div><div class="d" style="white-space:nowrap;width:auto;min-width:96px;text-align:right">${dh?(dh>0?'+':'')+dh+' · ':''}파쇄 ${Math.round(x.after.sh)}%${ds?' ('+(ds>0?'+':'')+ds+')':''}</div></div>`; }).join('');
     const rw=sm.reward?Object.keys(sm.reward).map(k=>RES_KO[k]+' +'+sm.reward[k]).join(', '):'';
     let note='';
-    if(sm.wipe){
+    if(sm.wipe&&sm.ev){ note=`<div class="xr-sec">결과</div><div class="b7sub">${sm.over?'보유한 귀환자가 모두 사망해 이 저장은 종료되었습니다.':(sm.promoted?C.nm(sm.promoted)+'이(가) 예비에서 전투 슬롯으로 승격되었습니다.<br>':'')+'신호는 지도에 남아 있습니다. 무료 회복은 없습니다.'}</div>`; }
+    else if(sm.wipe){
       const rb=sm.rollback, lost=Object.keys(rb.lostGain).filter(k=>rb.lostGain[k]>0).map(k=>RES_KO[k]+' '+rb.lostGain[k]).join(', ');
       note=sm.over?`<div class="xr-sec">결과</div><div class="b7sub">보유한 귀환자가 모두 사망해 이 저장은 종료되었습니다.</div>`
         :`<div class="xr-sec">원정 실패 처리</div><div class="b7sub">${sm.promoted?C.nm(sm.promoted)+'이(가) 예비에서 전투 슬롯으로 승격되었습니다.<br>':''}확정되지 않은 진행(조사·획득 물자${lost?': '+lost:''}·전투 완료)은 취소되었고, 이전에 확정된 진행은 유지되었습니다.<br>출발 비용과 소비한 기존 물자는 돌려받지 못하며, 무료 회복은 없습니다.</div>`;
@@ -7807,7 +7924,22 @@ function renderMap(){
     d.addEventListener('click',()=>{ if(C.anyPop()) return; C.hideTip(); placeClick(M.id); });
     m.appendChild(d);
   });
+  const a=S.p4.ev.active;
+  if(a){ const T=EVT[a.type], at=SITES[a.site], d=el('div','b7mk b7ev ev-'+a.type); d.dataset.ev=a.type; d.style.left=(at.pos[0]*SC)+'px'; d.style.top=(at.pos[1]*SC)+'px';
+    d.innerHTML=`${a.type==='rescue'?'<i class="flare"></i>':''}<img src="${AS}${T.icon}.png" alt=""><span class="lb">${T.name}</span>`;
+    d.addEventListener('pointerenter',e=>C.tipHtml(T.name,at.name+' · 남은 출발 기회 '+a.left+'회','',e)); d.addEventListener('pointermove',e=>{ if($('#b7tip').style.display==='block') C.placeTip(e); }); d.addEventListener('pointerleave',()=>C.hideTip());
+    d.addEventListener('click',()=>{ if(C.anyPop()) return; C.hideTip(); evClick(); }); m.appendChild(d); }
+  if(S.test){ const t=el('div'); t.id='b7evdev'; t.innerHTML=`<span>검증용 · 유효 원정 ${S.p4.valid}회 · 발생 확률 ${eventChance(S)}%</span><button class="b7btn" data-act="devev" data-type="danger">위험 신호 생성</button><button class="b7btn" data-act="devev" data-type="rescue">구조 신호 생성</button>`; m.appendChild(t); }
 }
+function evClick(){
+  const S=G(), a=S.p4.ev.active; if(!a) return; const T=EVT[a.type], at=SITES[a.site], names=S.slots.b.filter(Boolean).map(C.nm);
+  const story=a.type==='rescue'?'<span class="warn">조명탄이 올랐다. 일반 생존자 탐험대가 고립되어 도움을 요청하고 있다.</span><br>':'도시에서 위험한 기척이 잡혔다.<br>';
+  C.ask({title:T.name+' — '+at.name,body:`${story}출발 비용: 없음<br>전투 인원: <b>${names.length}</b>명 (${names.join(', ')})<br><span class="b7sub">도착하면 곧바로 전투가 시작됩니다. 남은 출발 기회 ${a.left}회.</span>`,ok:'출동',onOk:()=>{
+    const r=C.act('evStart'); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; }
+    C.sfx('door_slam'); C.fade(.3,260); setTimeout(()=>{ if(window.__RB) window.__RB.start(r.battle); },320);
+  }});
+}
+C.H.devev=(d)=>{ const r=C.act('devEvent',{type:d.type}); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; } C.sfx('radio_ring'); C.renderAll(); };
 function costText(S,pid){ const P=defOf(S,pid); if(!P) return '—'; return P.cost>0?`식량 ${P.cost}개`:'식량 소비 없음'; }
 function mkTip(M,ps,e){ const S=G(); const d=[STATE_KO[ps.state]]; if(ps.startable) d.push(costText(S,M.id)); C.tipHtml(M.name,d.join(' · '),(!ps.startable&&ps.state!=='base')?ps.why:'',e); }
 function placeClick(pid){
@@ -7831,9 +7963,12 @@ function renderPlace(body){
 C.H.placego=(d)=>{
   if(d.why){ C.toast(d.why); C.sfx('ui_denied'); return; }
   const S=G(), pid=UI_PLACE, P=defOf(S,pid), names=S.slots.b.filter(Boolean).map(C.nm);
-  C.ask({title:'원정 출발',body:`목적지: <b>${P.name}</b><br>출발 비용: ${P.cost>0?'식량 <b>'+P.cost+'</b>개':'식량 소비 없음'}<br>현재 전투 인원: <b>${names.length}</b>명 (${names.join(', ')})<br>출발 후 남은 식량: <b>${S.res.food-P.cost}</b><br><span class="b7sub">예비 귀환자는 거점에 남습니다.</span>`,ok:'출발',onOk:()=>{
+  C.ask({title:'원정 출발',body:`${(()=>{ const a=S.p4.ev.active; if(!a||!(P.cost>0)) return ''; const T=EVT[a.type]; return `<span class="warn">${T.name}: 남은 출발 기회 ${a.left}회.${a.left<=1?(a.type==='rescue'?' 이번에 출발하면 신호가 끊긴다.':' 이번에 출발하면 위험이 번져 귀환자 전원의 파쇄도가 오른다.'):''}</span><br>`; })()}목적지: <b>${P.name}</b><br>출발 비용: ${P.cost>0?'식량 <b>'+P.cost+'</b>개':'식량 소비 없음'}<br>현재 전투 인원: <b>${names.length}</b>명 (${names.join(', ')})<br>출발 후 남은 식량: <b>${S.res.food-P.cost}</b><br><span class="b7sub">예비 귀환자는 거점에 남습니다.</span>`,ok:'출발',onOk:()=>{
     const r=C.act('expStart',{pid}); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; }
-    C.closePop('place',true); msgClear(); setScreen('ex'); msg(P.name+'에 도착했다.'); C.sfx('door_open'); C.fade(1,700);
+    C.closePop('place',true); msgClear();
+    if(r.over){ setScreen('base'); showOver(); return; }
+    setScreen('ex'); msg(P.name+'에 도착했다.'); C.sfx('door_open'); C.fade(1,700);
+    if(r.expired) C.ask({title:r.expired.type==='rescue'?'긴급 — 구조 신호':'위험 신호',body:expireText(r.expired),single:true,ok:'확인'});
   }});
 };
 C.H.mapback=()=>setScreen('base');
@@ -7894,7 +8029,7 @@ function renderEx(){
   if(R.bg) h+=`<image id="exbg" href="assets/explore/${R.bg}.png" x="-10" y="-8" width="1300" height="736" preserveAspectRatio="none"/>`;
   else h+=`<rect width="1280" height="720" fill="url(#exg)"/><polygon points="0,500 1280,500 1280,720 0,720" fill="rgba(0,0,0,.28)"/><line x1="0" y1="500" x2="1280" y2="500" stroke="#3b3733" stroke-width="2"/>
    <text x="640" y="104" text-anchor="middle" fill="#8f877b" font-size="15">임시 배경 — 공식 내부 일러스트 없음 (시험용)</text>`;
-  const vis=R.objs.filter(o=>needMet(S,cur,o)&&!(o.type==='battle'&&cur.done[o.id]));   /* 해결한 위험 대상은 사라진다 */
+  const vis=R.objs.filter(o=>needMet(S,cur,o)&&!(o.type==='battle'&&cur.done[o.id]&&!o.after)).map(o=>o.type==='battle'&&cur.done[o.id]?Object.assign({},o,{type:'record',name:o.after.name,desc:o.after.desc}):o);   /* 해결한 위험은 사라지고, 선택 전투 자리는 일반 환경 조사로 바뀐다 */
   vis.forEach(o=>{ const pts=o.poly.map(p=>p.join(',')).join(' '), c=cen(o.poly), bb=bbox(o.poly), isDoor=o.type==='door'||o.type==='exit';
     if(!R.bg) h+=`<polygon points="${pts}" fill="${isDoor?'rgba(26,24,22,.85)':'rgba(70,64,58,.55)'}" stroke="#4a443d" stroke-width="2"/><text x="${c[0]}" y="${bb[3]-10}" text-anchor="middle" fill="#7d766c" font-size="13">${o.name}</text>`; });
   h+=`<g id="exhl"></g><g id="exhit"></g></svg>`;
@@ -8000,8 +8135,7 @@ function askReturn(){
   const S=G(), cur=S.exp.cur, P=defOf(S,cur.place); const g=Object.entries(cur.gained).filter(([k,v])=>v>0).map(([k,v])=>RES_KO[k]+' +'+v).join(', ')||'없음';
   const u=[cur.used.medical?'의료품 '+cur.used.medical:'',cur.used.supp?'파쇄 억제제 '+cur.used.supp:''].filter(Boolean).join(', ')||'없음';
   const left=[]; let threat=false; Object.keys(P.rooms).forEach(k=>{ P.rooms[k].objs.forEach(o=>{ if(cur.done[o.id]||!needMet(S,cur,o)) return; if(isObjClear(o)) left.push(o.id); else if(o.type==='battle'&&o.opt) threat=true; }); });
-  const leftHtml=(left.length?`<br><span class="warn">아직 탐색을 전부 마치지 못했습니다.${(P.cost|0)>0?' 지금 돌아가면 다시 올 때 식량을 써야 합니다.':''}</span><br>`:'')
-    +(threat?`<br><span class="warn">등 뒤에 남겨 둔 것이 아직 숨 쉬고 있습니다.</span><br>`:'');
+  const leftHtml=(left.length||threat?`<br><span class="warn">${[left.length?'아직 확인하지 않은 곳이 남아 있다.':'',threat?'이곳의 불길한 기척은 아직 사라지지 않았다.':''].filter(Boolean).join('<br>')}</span><br>`:'');
   C.ask({title:left.length||threat?'아직 끝나지 않은 탐사':'거점으로 복귀',body:`<b>${P.name}</b> 탐사를 마치고 거점으로 돌아갑니다. (복귀 비용 없음)${leftHtml}<br>획득 물자: <b>${g}</b><br>사용한 물자: ${u}`,ok:left.length||threat?'그래도 복귀':'복귀',onOk:()=>{
     const r=C.act('expReturn'); if(!r.ok){ C.toast(r.why); C.sfx('ui_denied'); return; }
     last=r.summary; setScreen('base'); showResult(r.summary); C.sfx('door_close'); C.fade(1,600);
@@ -8018,7 +8152,8 @@ function showResult(sm){
       return `<div class="xr-hp"><div class="e" style="background-image:url(${C.eyes(x.id)})"></div><div class="nm">${C.nm(x.id)}</div><div class="bar"><i class="a" style="width:${pa}%"></i>${d>0?`<i class="g" style="left:${pb}%;width:${pa-pb}%"></i>`:''}</div><div class="v">${x.after} / ${x.max}</div><div class="d">${d>0?'+'+d:''}</div></div>`; }).join('');
     const offs=sm.offers.length?sm.offers.map(id=>`<span class="xr-of"><span class="e" style="background-image:url(${C.eyes(id)})"></span>${C.nm(id)}</span>`).join(''):'<span class="b7sub">없음</span>';
     body.innerHTML=`<div class="xr">
-      <div class="xr-hd"><div class="pl">${sm.placeName}</div><div class="st">거점 귀환 완료</div></div>
+      <div class="xr-hd"><div class="pl">${sm.placeName}</div><div class="st">거점 귀환 완료 · ${sm.valid?'유효 원정 '+sm.validCount+'회 · HP 15% 회복':'성과 없음 — 회복 없음'}</div></div>
+      ${sm.event?`<div class="xr-ev ${sm.event.type}"><img src="${AS}${EVT[sm.event.type].icon}.png" alt=""><span>${sm.event.type==='rescue'?'<b>긴급 — 조명탄 확인.</b> 일반 생존자 탐험대가 구조를 요청하고 있다. 지도에서 확인.':'<b>새 위험 신호.</b> 도시 지도에서 확인.'}</span></div>`:''}
       <div class="xr-sec">확보 물자${tot?'':' <span class="b7sub">— 이번 원정에서 얻은 물자가 없습니다</span>'}</div>
       <div class="xr-cards">${cards}</div>
       <div class="xr-meta"><span>출발 비용 <b>${sm.cost>0?'식량 '+sm.cost:'없음'}</b></span><span>사용 물자 <b>${used}</b></span></div>
