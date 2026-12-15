@@ -163,7 +163,7 @@ rep("FXMAP.dart_fire=[", "FXMAP.swat_bash=[ {img:['swat_bash'], w:230, life:230,
     "FXMAP.dart_fire=[")
 
 # ---------------------------------------------------------------- 6. 시험 설정창 / 부팅
-rep("/* ================================================================== 시작 */\n(async function init(){", js('swat_ui.js') + "\n/* ================================================================== 시작 */\n(async function init(){")
+rep("/* ================================================================== 시작 */\n(async function init(){", js('swat_death.js') + "\n" + js('swat_ui.js') + "\n/* ================================================================== 시작 */\n(async function init(){")
 rep("  BT.boot(); BT.bootDone();", "  BT.boot(); BT.bootDone(); try{ window.__swatReady&&window.__swatReady(); }catch(e){ console.error(e); }")
 
 
@@ -187,6 +187,14 @@ rep("function drawTargetArrows(){", "function drawTargetArrows(){ if(BT.fx.banne
 
 # (g) 예고 화살표도 라운드 표시가 완전히 사라진 뒤에만 보인다
 rep("const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&", "const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!BT.fx.banner&&")
+# (i) 귀환자 사망 연출: 스프라이트 파쇄 → 현실 파쇄형 화면 연출(시험 빌드 한정)
+rep("const DEATH_STYLE=()=>(window.BT&&BT.cfg&&BT.cfg.deathStyle)||'shatter';", "const DEATH_STYLE=()=>'rdeath';")
+rep("dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}", "dur:900,x0,snd:()=>retDeathSnd(u)}")
+rep("dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'", "dur:u.team==='C'?1300:900,snd:u.team==='R'")
+rep("    if(an.style==='shatter') a.mods={shatter:u};\n    else {", "    if(an.style==='rdeath') a.mods=(an.t>=550)?{alpha:0}:{};      // 550ms 이후 사망자 그림은 사라진 상태(중심부 파쇄 조각이 대신 떨어진다)\n    else {")
+rep("drawTopBar(); drawFixedHud(); drawBurns(); drawTeleBurns(); drawTargetArrows(); drawTip(); drawRoundBanner();", "drawTopBar(); drawFixedHud(); drawBurns(); drawTeleBurns(); drawTargetArrows(); drawTip(); drawRoundBanner(); drawRDeath();")
+rep("function stepHit(a,an){", "function stepHit(a,an){", 1)
+
 # (h) 라운드 표시: 눈꺼풀이 열리며 숫자가 나타나고 유리 균열 밑줄이 갈라진다(시험 빌드 한정)
 _a = s.index('function drawRoundBanner(){'); _b = s.index('BT.drawHud=function(){', _a)
 assert _a < _b and s.count('function drawRoundBanner(){') == 1
