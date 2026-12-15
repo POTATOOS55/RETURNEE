@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 # RETURNEE 0% — SWAT Combat Test 빌드 스크립트
 # main/index.html(v1.9.0) 을 읽어 swat/index.html 을 만든다. main/ 과 셸(/index.html)은 읽기만 한다(수정 없음).
@@ -186,5 +187,9 @@ rep("function drawTargetArrows(){", "function drawTargetArrows(){ if(BT.fx.banne
 
 # (g) 예고 화살표도 라운드 표시가 완전히 사라진 뒤에만 보인다
 rep("const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&", "const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!BT.fx.banner&&")
+# (h) 라운드 표시: 눈꺼풀이 열리며 숫자가 나타나고 유리 균열 밑줄이 갈라진다(시험 빌드 한정)
+_a = s.index('function drawRoundBanner(){'); _b = s.index('BT.drawHud=function(){', _a)
+assert _a < _b and s.count('function drawRoundBanner(){') == 1
+s = s[:_a] + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'js', 'swat_banner.js'), encoding='utf8').read() + '\n' + s[_b:]
 open(OUT, 'w', encoding='utf8').write(s)
 print('built', OUT, len(s), 'src', src_hash[:12])
