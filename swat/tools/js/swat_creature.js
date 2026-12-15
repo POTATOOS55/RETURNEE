@@ -6,12 +6,12 @@
   C.poses={
     idle:pose('swat_idle',1519,532,{hip:716}),
     windup:pose('swat_attack_prepare',1248,622),
-    attack:pose('swat_attack',1245,542,{contact:[1180,1175]}),
+    attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.06}),
     hit:pose('swat_hit',1382,557),
     guard:pose('swat_protection',1248,632,{hip:700}),
     focus:pose('swat_hyperfocus',1448,483,{hip:800}),
-    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520]}),
-    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418]})
+    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520],scale:1.1}),
+    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418],scale:1.12})
   };
   C.bodyHit=[690,540]; C.hitPoint=[690,540]; C.numAnchor=[560,330]; C.shadowW=480;
   C.attack.label='삼단봉 내려치기';

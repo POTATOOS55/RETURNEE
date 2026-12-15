@@ -2657,12 +2657,12 @@ const acts=()=>FIELD||ACTORS;
   C.poses={
     idle:pose('swat_idle',1519,532,{hip:716}),
     windup:pose('swat_attack_prepare',1248,622),
-    attack:pose('swat_attack',1245,542,{contact:[1180,1175]}),
+    attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.06}),
     hit:pose('swat_hit',1382,557),
     guard:pose('swat_protection',1248,632,{hip:700}),
     focus:pose('swat_hyperfocus',1448,483,{hip:800}),
-    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520]}),
-    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418]})
+    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520],scale:1.1}),
+    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418],scale:1.12})
   };
   C.bodyHit=[690,540]; C.hitPoint=[690,540]; C.numAnchor=[560,330]; C.shadowW=480;
   C.attack.label='삼단봉 내려치기';
@@ -4715,7 +4715,7 @@ async function playAction(e,grp){
 }
 async function playCreatureAct(e,grp){
   const c=unitOf('u_'+e.unit); BT.cur=c.uid; BT.phase='anim'; const burnt_=teleBurn(c,e.key); c.plan=null; setTag(c,TELE[e.key]||'',99999);
-  blog(`${c.name} — ${TELE[e.key]}`); if(burnt_) await sleep(FXD.teleHold+550);
+  blog(`${c.name} — ${TELE[e.key]}`); if(burnt_) await sleep(FXD.teleHold+FXD.teleBurn+120);
   const which=DSP.attack(e.key).motion;
   if(grp.some(g=>g.t==='attack')) await playAttackGroup(c,grp,{which});
   else { applyRest(grp); await sleep(400); }
@@ -4726,7 +4726,7 @@ async function playCreatureAct(e,grp){
 }
 async function playCreaturePrep(e){
   const c=unitOf('u_'+e.unit), a=c.actor, tg=e.targets&&e.targets[0]?unitOf('u_'+e.targets[0]):null;
-  BT.cur=c.uid; BT.phase='anim'; const burnt_=teleBurn(c,e.key); c.plan=null; c._prepped=true; setTag(c,TELE[e.key]||'',99999); blog(`${c.name} — ${TELE[e.key]} (준비)`); if(burnt_) await sleep(FXD.teleHold+550);
+  BT.cur=c.uid; BT.phase='anim'; const burnt_=teleBurn(c,e.key); c.plan=null; c._prepped=true; setTag(c,TELE[e.key]||'',99999); blog(`${c.name} — ${TELE[e.key]} (준비)`); if(burnt_) await sleep(FXD.teleHold+FXD.teleBurn+120);
   const fx=DSP.attack(e.key).prepFx||{mode:'charge'};
   if(fx.mode==='unravel'&&tg){ a.startAttack(tg.actor,'unravel'); await settledAnim(c); }
   else { a.charged=true; a.softPrep=fx.soft!==false; a.mark=tg?tg.actor:null; if(fx.shake) kickShake(fx.shake); if(fx.dark) S.dark=Math.max(S.dark,fx.dark);
@@ -4752,7 +4752,7 @@ BT.choose=function(sid,tid){
   if(reasonFor(u,sid)) return false;
   const S_=SKILLS[sid]; if(S_.tgt&&!targetsFor(u,sid).includes(tid)) return false;
   const res=BT.pending; BT.pending=null; BT.busy=true;
-  { BTN_CFG.pitch=u.skills.length>5?80:95; const i=u.skills.indexOf(sid), r=btnRectsNew()[i]; if(r) BT.fx.burn.push({r,i,k:sid,uid:u.uid,t:BT.clock,seed:(BT.round||1)*101+i*13}); }
+  { BTN_CFG.pitch=u.skills.length>5?80:95; }
   res({skill:sid,target:S_.tgt?tid:null}); return true;
 };
 BT.autoConfirm=null;
@@ -5569,7 +5569,7 @@ function unitIcons(u){ const ic=[], nm=id=>(unitOf(id)||{}).name||'?';
   if(u.counter) ic.push(['counter',1,'반격 태세 — 처음 받는 단일 물리 피해 후 생존하면 반격']);
   return ic; }
 /* ---------------------------------------------------------------- 전투 화면 연출: 라운드 배너 · 행동 버튼 발화 · 적 예고 소각 (표시 전용, 엔진·판정과 무관) */
-const FXD={ banner:2100, burn:1650, teleHold:450, teleBurn:1600 };
+const FXD={ banner:1100, burn:1650, teleHold:450, teleBurn:1600 };
 BT.fx={banner:null,burn:[],tele:[]};
 /* 종이 타기: 고정 시드 노이즈 장(場)을 문턱값이 지나가며 그을음 → 불씨 가장자리 → 숯 → 부스러짐 */
 function fxNoise(w,h,cell,seed){ const gw=Math.ceil(w/cell)+2, gh=Math.ceil(h/cell)+2, g=new Float32Array(gw*gh); for(let i=0;i<g.length;i++) g[i]=hash(seed+i*1.37);

@@ -165,5 +165,14 @@ rep("FXMAP.dart_fire=[", "FXMAP.swat_bash=[ {img:['swat_bash'], w:330, life:300,
 rep("/* ================================================================== 시작 */\n(async function init(){", js('swat_ui.js') + "\n/* ================================================================== 시작 */\n(async function init(){")
 rep("  BT.boot(); BT.bootDone();", "  BT.boot(); BT.bootDone(); try{ window.__swatReady&&window.__swatReady(); }catch(e){ console.error(e); }")
 
+
+# ---- 2차 수정(감독 피드백, 시험 빌드 한정) ----
+# (a) 버튼 불타는 연출 제거: 선택 즉시 그냥 사라진다(타는 조각을 만들지 않음)
+rep("{ BTN_CFG.pitch=u.skills.length>5?80:95; const i=u.skills.indexOf(sid), r=btnRectsNew()[i]; if(r) BT.fx.burn.push({r,i,k:sid,uid:u.uid,t:BT.clock,seed:(BT.round||1)*101+i*13}); }", "{ BTN_CFG.pitch=u.skills.length>5?80:95; }")
+# (b) 크리처 행동 문구: 다 타기(teleHold+teleBurn) 전에 모션이 시작되던 것을 끝난 뒤 시작하도록
+rep("if(burnt_) await sleep(FXD.teleHold+550);", "if(burnt_) await sleep(FXD.teleHold+FXD.teleBurn+120);", 2)
+# (c) 라운드 문구 체류 시간 단축
+rep("const FXD={ banner:2100,", "const FXD={ banner:1100,")
+
 open(OUT, 'w', encoding='utf8').write(s)
 print('built', OUT, len(s), 'src', src_hash[:12])
