@@ -5,14 +5,14 @@ function drawRoundBanner(){
   const open=e(clamp((t-90)/360,0,1))*e(clamp((T_-t)/300,0,1)), lineA=e(clamp(t/160,0,1))*e(clamp((T_-t+60)/200,0,1));
   ctx.save(); ctx.fillStyle=`rgba(0,0,0,${.62*dim})`; ctx.fillRect(0,0,W,H);                                  // 암전
   ctx.translate(cx,H/2); ctx.scale(W/H,1); const v=ctx.createRadialGradient(0,0,H*.14,0,0,H*.64); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.55,`rgba(0,0,0,${.55*dim})`); v.addColorStop(1,`rgba(0,0,0,${.96*dim})`); ctx.fillStyle=v; ctx.fillRect(-H/2,-H/2,H,H); ctx.restore();   // 비네트
-  const rx=250, h=96*open;
+  const rx=250, h=84*open;
   ctx.save();
   // 눈꺼풀 선(닫힌 상태에서는 한 줄, 열리면 아몬드 모양)
   const lw0=rx*(.25+.75*e(clamp(t/300,0,1)));
   ctx.lineCap='round'; ctx.strokeStyle=`rgba(140,34,34,${.85*lineA})`; ctx.lineWidth=1.6;
-  ctx.beginPath(); ctx.moveTo(cx-lw0,cy); ctx.quadraticCurveTo(cx,cy-h,cx+lw0,cy); ctx.quadraticCurveTo(cx,cy+h,cx-lw0,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx-lw0,cy-h*.5); ctx.lineTo(cx+lw0,cy-h*.5); ctx.moveTo(cx-lw0,cy+h*.5); ctx.lineTo(cx+lw0,cy+h*.5); if(h<2){ ctx.moveTo(cx-lw0,cy); ctx.lineTo(cx+lw0,cy); } ctx.stroke();
   if(h>2){
-    ctx.save(); ctx.beginPath(); ctx.moveTo(cx-lw0,cy); ctx.quadraticCurveTo(cx,cy-h,cx+lw0,cy); ctx.quadraticCurveTo(cx,cy+h,cx-lw0,cy); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(cx-lw0,cy-h*.5,lw0*2,h); ctx.clip();
     const bg=ctx.createRadialGradient(cx,cy,10,cx,cy,rx); bg.addColorStop(0,`rgba(20,6,6,${.55*open})`); bg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=bg; ctx.fillRect(cx-rx,cy-h,rx*2,h*2);
     const txt=`ROUND ${f.n}`; ctx.font='400 50px Georgia,"Times New Roman",serif'; ctx.textBaseline='middle'; ctx.textAlign='left';
     const gap=9, ws=[...txt].map(c=>ctx.measureText(c).width), tw=ws.reduce((a,b)=>a+b,0)+gap*(txt.length-1); let x=cx-tw/2, x2=x;
