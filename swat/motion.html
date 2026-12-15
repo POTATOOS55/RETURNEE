@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>특공대원 자세 크기 도구</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#120e16;color:#e6ded3;font:14px "Noto Sans KR",sans-serif}
+#w{display:flex;flex-wrap:wrap;gap:12px;padding:12px}#c{background:#1d1822;border:1px solid #4a3c4a;max-width:100%}
+.p{min-width:260px;max-width:340px}button{background:#2a2030;color:#e6ded3;border:1px solid #5a4a58;border-radius:5px;padding:7px 11px;font:inherit;cursor:pointer;margin:2px}
+button.on{background:#5a3a50}label{display:block;margin:8px 0 2px}input[type=range]{width:100%}small{color:#a89e8d;line-height:1.5;display:block;margin-top:6px}</style></head><body>
+<div id="w"><canvas id="c" width="900" height="560"></canvas><div class="p"><b>특공대원 자세 크기 도구</b>
+<small>전투 화면과 같은 방식으로 발 위치를 맞춰, 선택한 자세(색)를 대기 자세(흐리게)와 겹쳐 보여 줍니다. 배율을 맞추고 「저장」하면 전투 시험 페이지에 적용됩니다.</small>
+<div id="btns"></div><label>배율 <b id="sv"></b></label><input id="sl" type="range" min="80" max="140" step="1">
+<div style="margin-top:8px"><button id="save">저장(전투 페이지에 적용)</button><button id="reset">기본값으로</button><button id="play">연속 재생(진압 연격 자세 순서)</button></div>
+<small id="msg"></small><small>※ 연속 재생은 자세 전환 순서·크기만 보여 줍니다. 실제 움직임은 전투 페이지의 「모션 확인」에서 확인하세요.</small></div></div>
+<script>
+try{var _l=window.localStorage,_s=window.sessionStorage;}catch(e){}
+(function(){var P='swat.test.';function mk(r){return{getItem:function(k){return r.getItem(P+k)},setItem:function(k,v){r.setItem(P+k,v)},removeItem:function(k){r.removeItem(P+k)}}}try{var l=mk(window.localStorage);Object.defineProperty(window,'localStorage',{get:function(){return l}})}catch(e){}})();
+var A='assets/sprites/';
+var POSES=[['idle','대기','swat_idle',1519,532,1],['windup','준비','swat_attack_prepare',1248,622,1],['attack','기본·반격','swat_attack',1245,542,1.1],['hit','피격','swat_hit',1382,557,1],['guard','보호·진압 자세','swat_protection',1248,632,1],['focus','초집중','swat_hyperfocus',1448,483,1],['bash','방패 가격','swat_shield_bash',1279,548,1.16],['follow','삼단봉 연격','swat_baton_followup',1094,531,1.18]];
+var S={};POSES.forEach(function(p){S[p[0]]=p[5]});try{var ov=JSON.parse(localStorage.getItem('poseScale')||'null');if(ov)for(var k in ov)if(S[k]!==undefined)S[k]=+ov[k]}catch(e){}
+var D={};POSES.forEach(function(p){D[p[0]]=p[5]});
+var IM={},cur='bash',c=document.getElementById('c'),g=c.getContext('2d'),K=.25,FX=330,FY=450,ghost=true,seq=null;
+POSES.forEach(function(p){var i=new Image();i.onload=draw;i.src=A+p[2]+'.png';IM[p[0]]=i});
+function pose(k){return POSES.filter(function(p){return p[0]===k})[0]}
+function put(k,a,x){var p=pose(k),i=IM[k];if(!i.complete||!i.naturalWidth)return;var s=S[k]*K;g.globalAlpha=a;g.drawImage(i,x-p[4]*s,FY-p[3]*s,i.naturalWidth*s,i.naturalHeight*s);g.globalAlpha=1}
+function draw(){g.clearRect(0,0,c.width,c.height);g.strokeStyle='#4a3c4a';g.beginPath();g.moveTo(0,FY);g.lineTo(c.width,FY);g.stroke();
+ var ih=1511*S.idle*K;g.strokeStyle='#6a5a2a';g.setLineDash([4,4]);g.beginPath();g.moveTo(0,FY-ih);g.lineTo(c.width,FY-ih);g.stroke();g.setLineDash([]);
+ if(ghost&&cur!=='idle')put('idle',.3,FX);put(cur,1,FX);
+ var q=pose(cur);g.fillStyle='#e6ded3';g.font='14px sans-serif';g.fillText(q[1]+'  배율 '+S[cur].toFixed(2)+'  (점선 = 대기 자세 머리 높이)',12,22);
+ // 비교용: 모든 자세 나란히
+ var x=40;POSES.forEach(function(p){var i=IM[p[0]];if(!i.complete)return;var s=S[p[0]]*.12;g.globalAlpha=p[0]===cur?1:.65;g.drawImage(i,x-p[4]*s,540-p[3]*s,i.naturalWidth*s,i.naturalHeight*s);x+=105});g.globalAlpha=1}
+var B=document.getElementById('btns');POSES.forEach(function(p){var b=document.createElement('button');b.textContent=p[1];b.onclick=function(){cur=p[0];sync()};b.dataset.k=p[0];B.appendChild(b)});
+function sync(){[].forEach.call(B.children,function(b){b.className=b.dataset.k===cur?'on':''});var sl=document.getElementById('sl');sl.value=Math.round(S[cur]*100);document.getElementById('sv').textContent=S[cur].toFixed(2);draw()}
+document.getElementById('sl').oninput=function(e){S[cur]=e.target.value/100;document.getElementById('sv').textContent=S[cur].toFixed(2);draw()};
+document.getElementById('save').onclick=function(){try{localStorage.setItem('poseScale',JSON.stringify(S));document.getElementById('msg').textContent='저장됨 — 전투 시험 페이지를 새로고침하면 적용됩니다.'}catch(e){document.getElementById('msg').textContent='저장 실패: '+e}};
+document.getElementById('reset').onclick=function(){for(var k in D)S[k]=D[k];try{localStorage.removeItem('poseScale')}catch(e){}document.getElementById('msg').textContent='기본값으로 되돌렸습니다.';sync()};
+document.getElementById('play').onclick=function(){var T=[['idle',150],['bash',200],['follow',380],['guard',250]],i=0,keep=cur;(function n(){if(i>=T.length){cur=keep;sync();return}cur=T[i][0];sync();setTimeout(n,Math.max(T[i][1]*3,400));i++})()};
+sync();
+</script></body></html>

@@ -1,18 +1,19 @@
-/* ===== [SWAT 시험] 경찰관 → 경찰특공대원 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
+/* ===== [SWAT 시험] 경찰관 → 특공대원 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
 (function(){
   const P='../swat/assets/sprites/', C=CREATURES.police;
-  C.name='경찰특공대원'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
+  C.name='특공대원'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
   const pose=(f,footY,ax,extra)=>Object.assign({src:P+f+'.png',footY,ax,feetX:ax,scale:1,ox:0,oy:0},extra||{});
   C.poses={
     idle:pose('swat_idle',1519,532,{hip:716}),
     windup:pose('swat_attack_prepare',1248,622),
-    attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.06}),
+    attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.1}),
     hit:pose('swat_hit',1382,557),
     guard:pose('swat_protection',1248,632,{hip:700}),
     focus:pose('swat_hyperfocus',1448,483,{hip:800}),
-    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520],scale:1.1}),
-    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418],scale:1.12})
+    bash:pose('swat_shield_bash',1279,548,{contact:[1075,520],scale:1.16}),
+    follow:pose('swat_baton_followup',1094,531,{contact:[1380,418],scale:1.18})
   };
+  try{ const ov=JSON.parse(localStorage.getItem('poseScale')||'null'); if(ov) Object.keys(ov).forEach(k=>{ if(C.poses[k]&&+ov[k]>.5&&+ov[k]<2) C.poses[k].scale=+ov[k]; }); }catch(e){}   // 모션 확인 도구에서 저장한 자세별 배율(시험 빌드 한정)
   C.bodyHit=[690,540]; C.hitPoint=[690,540]; C.numAnchor=[560,330]; C.shadowW=480;
   C.attack.label='삼단봉 내려치기';
   const base={ type:'swatCombo', label:'진압 연격 (방패 가격 → 삼단봉 연격)', pose:'bash', pose2:'follow',

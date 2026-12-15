@@ -1,6 +1,6 @@
 /* ===== [SWAT 시험] 시험 설정창 · 시작 / 같은 조건 재시작 / 설정으로 ===== */
 const SW=window.__SWAT={ cfg:{ party:['police','para','researcher','photographer'], test:'01', hp:100, sh:0, ch:0, speed:.45, dim:'on', shake:true, tech:true, seed:'' }, resShown:false };
-const SW_KINDS=[['police','경찰특공대원 (SWAT)'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
+const SW_KINDS=[['police','특공대원 (SWAT)'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
 BT.cfg.party=SW.cfg.party.slice(); BT.cfg.preset=(window.CH01_TESTS&&CH01_TESTS[0].preset)||BT.cfg.preset; BT.cfg.swatTech=true; BT.cfg.seed='';
 function swEl(id){ return document.getElementById(id); }
 SW.build=function(){
@@ -9,7 +9,7 @@ SW.build=function(){
   const kopt=sel=>'<option value="">(없음)</option>'+SW_KINDS.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
   const tests=(window.CH01_TESTS||[]).map(t=>`<option value="${t.id}">${t.id} ${t.name}</option>`).join('');
   d.innerHTML=`<div class="box"><h1>RETURNEE 0% — SWAT Combat Test</h1>
-   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 경찰특공대원이 등장 · 본편에는 아직 적용되지 않음</div>
+   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 특공대원이 등장 · 본편에는 아직 적용되지 않음</div>
    <h2>파티 (앞 2칸 = 전열 / 뒤 2칸 = 후열)</h2>
    <div class="slots">${[0,1,2,3].map(i=>`<label class="${i>1?'rear':''}"><b>${i+1}번 칸 ${i<2?'(전열)':'(후열)'}</b><select id="swP${i}">${kopt(SW.cfg.party[i]||'')}</select></label>`).join('')}</div>
    <div class="row"><button type="button" data-pp="solo">SWAT 단독</button><button type="button" data-pp="rec">권장 구성 (SWAT·응급구조사·연구원·사진작가)</button><button type="button" data-pp="duo">SWAT + 응급구조사</button></div>
@@ -72,3 +72,29 @@ SW.start=async function(sameSeed){
 SW.retry=function(){ swEl('swatRes').classList.remove('on'); SW.resShown=false; SW.hide(); BT.reset('retry'); };   // 같은 시드·같은 시작 상태(HP·파쇄도·충전 포함)
 setInterval(()=>{ try{ if(BT.result&&BT.phase==='end'&&!SW.resShown){ SW.resShown=true; swEl('swResT').textContent=BT.result==='win'?'승리':'패배'; swEl('swResD').textContent='시드 '+BT.seed+' · 라운드 '+BT.round+(BT.result==='lose'&&BT.loseWhy?' · '+BT.loseWhy:''); swEl('swatRes').classList.add('on'); } }catch(e){} },400);
 window.__swatReady=async function(){ SW.build(); await SW.start(false); SW.show(); };
+
+/* ===== [SWAT 시험] 모션 확인 패널 — 전투 중 어느 때나 특공대원 동작을 단독으로 재생(판정·턴 진행에는 관여하지 않음, 가짜 피해 숫자만 표시) ===== */
+SW.mo=function(kind){
+  const u=BT.units.find(x=>x.kind==='police'&&!x.dead), e=BT.units.find(x=>x.team==='C'&&!x.dead);
+  if(!u||!e){ return; } const a=u.actor;
+  if(a.anim) return;                                        // 재생 중이면 무시
+  const reset=()=>{ u.supGuard=false; u.focusOn=false; u.guarding=null; u.defending=false; BT.dirty=true; };
+  const fake=(n)=>{ let k=0; a.anim.hook=()=>{ const r={text:String(n[Math.min(k,n.length-1)]),noHit:false,dmg:n[Math.min(k,n.length-1)]}; k++; return r; }; };
+  if(kind==='idle'){ reset(); return; }
+  if(kind==='guard'){ reset(); u.supGuard=true; return; }
+  if(kind==='focus'){ reset(); u.focusOn=true; return; }
+  reset();
+  if(kind==='basic'||kind==='counter'){ a.startAttack(e.actor,'attack'); if(a.anim){ a.anim.willHit=true; fake([17]); } return; }
+  if(kind==='combo'){ a.startAttack(e.actor,'swatCombo'); if(a.anim){ a.anim.willHit=true; let k=0; a.anim.hook=(aa,an)=>({text:String([10,9][Math.min(k++,1)]),noHit:false,dmg:10}); } return; }
+  if(kind==='hit'){ a.startHit({knockMul:1}); return; }
+};
+SW.buildMo=function(){
+  if(swEl('swatMo')) return;
+  const d=document.createElement('div'); d.id='swatMo';
+  const L=[['idle','대기'],['basic','기본 공격'],['combo','진압 연격'],['counter','반격(기본 공격과 동일)'],['hit','피격'],['guard','보호·진압 자세'],['focus','초집중 자세']];
+  d.innerHTML='<div class="h">모션 확인 <button type="button" id="swMoX">×</button></div><div class="s">전투 중 아무 때나 눌러 동작만 재생합니다(판정·턴 진행 무관, 숫자는 예시). 크기 보정은 <a href="../swat/motion.html" target="_blank">자세 크기 도구</a>.</div>'+L.map(([k,n])=>`<button type="button" data-mo="${k}">${n}</button>`).join('');
+  document.body.appendChild(d);
+  d.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.id==='swMoX'){ d.classList.remove('on'); return; } if(b.dataset.mo) SW.mo(b.dataset.mo); });
+  const tl=swEl('swatTools'), bt=document.createElement('button'); bt.type='button'; bt.textContent='모션 확인'; bt.onclick=()=>d.classList.toggle('on'); tl.appendChild(bt);
+};
+(function(){ const o=SW.build; SW.build=function(){ o(); SW.buildMo(); }; })();
