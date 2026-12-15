@@ -6226,63 +6226,61 @@ BT.uiApi={ UI_CFG, UIA, UIBB, UIS, UIH, arrowCanvas, sp:(x,y)=>sp(x,y), ground:(
 const RD={ T:{crack:100,dark:250,hold:550,shat:750,end:900}, mask:null, snap:null, snapT:-1 };
 function rdH(n){ const s=Math.sin(n*12.9898+78.233)*43758.5453; return s-Math.floor(s); }
 function rdActive(){ return acts().filter(x=>x.anim&&x.anim.kind==='die'&&x.anim.style==='rdeath'); }
-function rdBuild(a,an){                       // 사망자마다 한 번 만드는 형태(창 다각형·균열)
-  const seed=(a.seed||1)*17+(BT.round||0)*31+(a.def.baseX|0), N=13, win=[], R=(i)=>rdH(seed+i);
-  for(let i=0;i<N;i++){ const ang=(i+(R(i)-.5)*.55)/N*Math.PI*2, rr=(i%2?.74:1.04)*(.86+.3*R(i+50)); win.push({a:ang,r:rr}); }
-  const cr=[];                                  // 창 꼭짓점 + 임의 방향에서 바깥으로 뻗는 균열
-  for(let i=0;i<N+7;i++){ const base=i<N?win[i].a:R(i+90)*Math.PI*2, main=i<N&&i%2===0, pts=[], n=8+((R(i+120)*4)|0); let ang=base, d=0;
-    for(let k=0;k<n;k++){ ang+=(R(i*13+k)-.5)*.34; d+=(70+R(i*7+k+200)*120)*(main?1.15:.8); pts.push({d,ang}); }
-    const br=[]; for(let k=2;k<n-1;k++) if(R(i*5+k+300)>.62) br.push({k,s:R(i+k+310)>.5?1:-1,len:40+R(i*3+k)*90});
-    cr.push({pts,br,w:main?1.5:.9,start:i<N?win[i]:null}); }
-  return {win,cr,seed};
+const RDIMG=[1,2,3].map(i=>{ const im=new Image(); im.src='../swat/assets/fx/glass_crack_'+i+'.jpg'; return im; }); const RDSH=new Image(); RDSH.src='../swat/assets/fx/glass_shards.png';
+const RDCC=[[.4988,.4942],[.5,.5016],[.4952,.492]];     // 각 균열 이미지의 충격점(비율)
+function rdBuild(a,an){                                 // 사망자마다 한 번 만드는 형태(창 다각형 + 균열 이미지 선택)
+  const seed=(a.seed||1)*17+(BT.round||0)*31+(a.def.baseX|0)+(BT.clock|0), N=18, R=(i)=>rdH(seed+i), win=[], rot=R(99)*6.28;
+  for(let i=0;i<N;i++){ const ang=(i+(R(i)-.5)*.6)/N*Math.PI*2, sp_=(i%3===0)?.78:(i%3===1)?1.12:.94; win.push({a:ang,r:sp_*(.9+.22*R(i+50))}); }
+  return {win,seed,img:(R(7)*3)|0,flip:R(8)>.5?-1:1,rot:(R(9)-.5)*.5,shr:R(10)*6.28};
 }
-function rdCenter(a){                           // 사망자 몸 중심·크기(화면 좌표)
+function rdCenter(a){                                   // 사망자 몸 중심·크기(화면 좌표)
   const pose='idle', hp_=headPt(a,pose), wh=hp_?a.world(pose,hp_,0):null, P=a.def.poses.idle;
   const wf=a.world(pose,[P.feetX,P.footY],0), h=wh?sp(wh.x,wh.y):null, f=sp(wf.x,wf.y);
   const top=h?h.y:f.y-250, cx=f.x, cy=(top+f.y)/2, ry=Math.max(150,(f.y-top)*.5*1.75+30);
   return {cx,cy,ry,rx:ry*.72};
 }
-function rdPoly(d,k){ return d.win.map(v=>[k.cx+Math.cos(v.a)*v.r*k.rx, k.cy+Math.sin(v.a)*v.r*k.ry]); }
-function rdCrackPath(g,d,k,prog){                // 균열선(진행도 prog 만큼만 표시)
-  const e=x=>1-Math.pow(1-x,3);
-  for(const c of d.cr){ const o=c.start, x0=o?k.cx+Math.cos(o.a)*o.r*k.rx:k.cx+Math.cos(c.pts[0].ang)*k.rx*.9, y0=o?k.cy+Math.sin(o.a)*o.r*k.ry:k.cy+Math.sin(c.pts[0].ang)*k.ry*.9;
-    const maxd=c.pts[c.pts.length-1].d*e(prog); let px=x0, py=y0; g.lineWidth=c.w; g.beginPath(); g.moveTo(px,py);
-    for(let i=0;i<c.pts.length;i++){ const p=c.pts[i]; if(p.d>maxd){ const prev=i?c.pts[i-1].d:0, f=(maxd-prev)/(p.d-prev); if(f>0) g.lineTo(px+(x0+Math.cos(p.ang)*p.d-px)*f,py+(y0+Math.sin(p.ang)*p.d-py)*f); break; }
-      px=x0+Math.cos(p.ang)*p.d*1; py=y0+Math.sin(p.ang)*p.d*1; g.lineTo(px,py);
-      for(const b of c.br) if(b.k===i){ const ba=p.ang+b.s*.9; g.moveTo(px,py); g.lineTo(px+Math.cos(ba)*b.len*e(prog),py+Math.sin(ba)*b.len*e(prog)); g.moveTo(px,py); } }
-    g.stroke(); }
-}
+function rdPoly(d,k,s){ s=s||1; return d.win.map(v=>[k.cx+Math.cos(v.a)*v.r*k.rx*s, k.cy+Math.sin(v.a)*v.r*k.ry*s]); }
+function rdPath(g,p){ g.beginPath(); p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); }
 function drawRDeath(){
   const L=rdActive();
   if(!L.length){ RD.snap=null; RD.snapT=-1; return; }
   const an0=L.reduce((m,x)=>x.anim.t>m.anim.t?x:m,L[0]), t=an0.anim.t, T=RD.T; if(t<T.crack) return;
   const e=v=>v*v*(3-2*v), cl=clamp;
-  const dim=e(cl((t-T.crack)/(T.dark-T.crack),0,1))*(1-e(cl((t-T.shat)/(T.end-T.shat),0,1))), prog=cl((t-T.crack)/190,0,1)*(1-0);
+  const dim=e(cl((t-T.crack)/(T.dark-T.crack),0,1))*(1-e(cl((t-T.shat)/(T.end-T.shat),0,1))), cprog=1-Math.pow(1-cl((t-T.crack)/170,0,1),3);
   const cv=ctx.canvas;
   if(t>=T.hold&&!RD.snap){ RD.snap=document.createElement('canvas'); RD.snap.width=cv.width; RD.snap.height=cv.height; RD.snap.getContext('2d').drawImage(cv,0,0); }   // 중심부 파쇄 직전의 화면(사망자 포함)
   if(!RD.mask||RD.mask.width!==cv.width||RD.mask.height!==cv.height){ RD.mask=document.createElement('canvas'); RD.mask.width=cv.width; RD.mask.height=cv.height; }
   const m=RD.mask.getContext('2d'); m.setTransform(1,0,0,1,0,0); m.clearRect(0,0,cv.width,cv.height); m.setTransform(dpr,0,0,dpr,0,0); m.globalCompositeOperation='source-over';
   m.fillStyle='#000'; m.fillRect(0,0,W,H);
   const wins=[];
-  for(const a of L){ const an=a.anim; if(!an.rd){ an.rd=rdBuild(a,an); }
-    const c=rdCenter(a), sc=1-.05*e(cl((t-T.dark)/(T.hold-T.dark),0,1)), k={cx:c.cx,cy:c.cy,rx:c.rx*sc,ry:c.ry*sc}; wins.push({d:an.rd,k,poly:rdPoly(an.rd,k)});
-    m.strokeStyle='rgba(206,203,194,.62)'; m.lineCap='butt'; m.lineJoin='miter'; rdCrackPath(m,an.rd,k,prog); }
+  for(const a of L){ const an=a.anim; if(!an.rd) an.rd=rdBuild(a,an);
+    const c=rdCenter(a), sc=1-.05*e(cl((t-T.dark)/(T.hold-T.dark),0,1)), k={cx:c.cx,cy:c.cy,rx:c.rx*sc,ry:c.ry*sc}; wins.push({d:an.rd,k,poly:rdPoly(an.rd,k),inner:rdPoly(an.rd,k,.42)}); }
   m.globalCompositeOperation='destination-out'; m.fillStyle='#000';
-  for(const w of wins){ m.beginPath(); w.poly.forEach((p,i)=>i?m.lineTo(p[0],p[1]):m.moveTo(p[0],p[1])); m.closePath(); m.fill(); }
+  for(const w of wins){ rdPath(m,w.poly); m.fill(); }
   ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=dim; ctx.drawImage(RD.mask,0,0); ctx.restore();
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  for(const w of wins){                                   // 창 가장자리(유리 단면)
-    ctx.globalAlpha=dim*(1-e(cl((t-T.hold)/(T.shat-T.hold),0,1))); ctx.strokeStyle='rgba(222,218,208,.78)'; ctx.lineWidth=1.1; ctx.lineJoin='miter';
-    ctx.beginPath(); w.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.stroke();
-    if(t>=T.hold&&RD.snap){                               // 중심부 파쇄: 조각이 어긋나며 떨어지고 사라진다
-      const u=cl((t-T.hold)/(T.shat-T.hold),0,1), eu=u*u*(3-2*u), n=w.poly.length;
-      for(let i=0;i<n;i++){ const p0=w.poly[i], p1=w.poly[(i+1)%n], cx=(p0[0]+p1[0]+w.k.cx)/3, cy=(p0[1]+p1[1]+w.k.cy)/3, dx=cx-w.k.cx, dy=cy-w.k.cy, dl=Math.hypot(dx,dy)||1, rr=rdH(w.d.seed+i*3);
-        const off=eu*(22+30*rr), ox=dx/dl*off, oy=dy/dl*off+eu*eu*70*(.5+rr), rot=(rr-.5)*.6*eu;
-        ctx.save(); ctx.globalAlpha=1-e(cl((u-.25)/.75,0,1)); ctx.translate(cx+ox,cy+oy); ctx.rotate(rot); ctx.translate(-cx,-cy);
-        ctx.beginPath(); ctx.moveTo(w.k.cx,w.k.cy); ctx.lineTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.closePath(); ctx.clip();
-        ctx.drawImage(RD.snap,0,0,RD.snap.width,RD.snap.height,0,0,W,H); ctx.restore();
-        ctx.save(); ctx.globalAlpha=(1-eu)*.7; ctx.strokeStyle='rgba(222,218,208,.8)'; ctx.lineWidth=.9; ctx.translate(cx+ox,cy+oy); ctx.rotate(rot); ctx.translate(-cx,-cy);
-        ctx.beginPath(); ctx.moveTo(w.k.cx,w.k.cy); ctx.lineTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.closePath(); ctx.stroke(); ctx.restore(); } } }
+  const crackA=dim*(1-e(cl((t-T.shat)/(T.end-T.shat),0,1)));
+  for(const w of wins){                                  // 유리 균열 사진: 충격점을 사망자 몸 중심에 맞춰 전체 화면에 덮는다(검정 바깥은 가산, 중앙은 전투 화면 위에 얹는다)
+    const im=RDIMG[w.d.img], cc=RDCC[w.d.img];
+    if(im&&im.complete&&im.naturalWidth&&crackA>0){ const S=1.75*W/im.naturalWidth;
+      for(const pass of [0,1]){ ctx.save(); ctx.beginPath(); if(pass===0){ ctx.rect(0,0,W,H); w.poly.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.clip('evenodd'); } else { w.poly.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.clip(); }
+        ctx.beginPath(); ctx.arc(w.k.cx,w.k.cy,Math.max(1,cprog*1700),0,7); ctx.clip();
+        ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=crackA*(pass===0?.95:.5);                  // 바깥(검정)은 선명하게, 중앙(전투 화면)은 연하게
+        ctx.translate(w.k.cx,w.k.cy); ctx.rotate(w.d.rot); ctx.scale(S*w.d.flip,S); ctx.drawImage(im,-cc[0]*im.naturalWidth,-cc[1]*im.naturalHeight); ctx.restore(); } }
+    if(t>=T.hold&&RD.snap){                              // 중심부 파쇄: 안쪽 삼각 + 바깥 사각 조각이 어긋나며 떨어지고 사라진다
+      const u=cl((t-T.hold)/(T.shat-T.hold),0,1), eu=u*u*(3-2*u), n=w.poly.length, o=w.poly, ii=w.inner, cx0=w.k.cx, cy0=w.k.cy;
+      for(let i=0;i<2*n;i++){ const j=i%n, j2=(j+1)%n, outer=i>=n, pts=outer?[ii[j],o[j],o[j2],ii[j2]]:[[cx0,cy0],ii[j],ii[j2]];
+        let mx=0,my=0; pts.forEach(p=>{mx+=p[0];my+=p[1];}); mx/=pts.length; my/=pts.length;
+        const dx=mx-cx0, dy=my-cy0, dl=Math.hypot(dx,dy)||1, rr=rdH(w.d.seed+i*3+1), delay=outer?.12:0, uu=cl((u-delay)/(1-delay),0,1), eo=uu*uu*(3-2*uu);
+        const off=eo*(14+46*rr)*(outer?1.3:.8), ox=dx/dl*off, oy=dy/dl*off+eo*eo*(80+60*rr), rot=(rr-.5)*.9*eo;
+        ctx.save(); ctx.globalAlpha=1-e(cl((uu-.3)/.7,0,1)); ctx.translate(mx+ox,my+oy); ctx.rotate(rot); ctx.translate(-mx,-my);
+        rdPath(ctx,pts); ctx.clip(); ctx.filter='none'; ctx.drawImage(RD.snap,0,0,RD.snap.width,RD.snap.height,0,0,W,H);
+        ctx.globalCompositeOperation='lighter'; ctx.globalAlpha*=.05*(.5+rr); ctx.fillStyle='#fff'; ctx.fillRect(mx-200,my-200,400,400);   // 조각마다 반사 밝기 차이
+        ctx.restore();
+        ctx.save(); ctx.globalAlpha=(1-uu)*.22; ctx.strokeStyle='#e8e4da'; ctx.lineWidth=1; ctx.translate(mx+ox,my+oy); ctx.rotate(rot); ctx.translate(-mx,-my); rdPath(ctx,pts); ctx.stroke(); ctx.restore(); }
+      if(RDSH.complete&&RDSH.naturalWidth){                // 유리 파편 사진: 바깥으로 튀며 사라진다
+        const k_=1.15*(w.k.ry*2.6)/RDSH.naturalHeight*(1+.45*u), al=Math.sin(Math.PI*u)*.95; ctx.save(); ctx.globalAlpha=al; ctx.translate(cx0,cy0+eu*40); ctx.rotate(w.d.shr*.15+eu*.12); ctx.scale(k_,k_);
+        ctx.drawImage(RDSH,-RDSH.naturalWidth/2,-RDSH.naturalHeight/2); ctx.restore(); } } }
   ctx.restore();
 }
 
