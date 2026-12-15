@@ -127,7 +127,6 @@ rep("  const rects=btnRectsNew(), mx=BT.mx, my=BT.my; let hoverK=null;\n  const 
 rep("  else if(kind==='common'){ ik='i_form'; sz=B.icon.formation; }", "  else if(kind==='tech'){ ik='i_atk'; sz=B.icon.basic; } else if(kind==='common'){ ik='i_form'; sz=B.icon.formation; }")
 rep("  { const i=u.skills.indexOf(sid), r=btnRectsNew()[i];", "  { BTN_CFG.pitch=u.skills.length>5?80:95; const i=u.skills.indexOf(sid), r=btnRectsNew()[i];")
 # 초상화
-rep("p_police:'portrait_police_eyes_default',", "p_police:'../../../swat/assets/ui/portrait_swat_eyes_default',")
 rep("portrait:{ police:{img:'p_police', cx:645, cy:922, zoom:1.2},", "portrait:{ police:{img:'p_police', cx:645, cy:922, zoom:1.2},")
 rep("PORT_NAME={police:'경찰관',", "PORT_NAME={police:'SWAT',")
 rep("'(경찰관 고유) 아군 1명", "'(SWAT 고유) 아군 1명")
