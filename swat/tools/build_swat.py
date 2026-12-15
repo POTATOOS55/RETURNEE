@@ -188,9 +188,9 @@ rep("function drawTargetArrows(){", "function drawTargetArrows(){ if(BT.fx.banne
 rep("const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&", "const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!BT.fx.banner&&")
 # (i) 귀환자 사망 연출: 스프라이트 파쇄 → 현실 파쇄형 화면 연출(시험 빌드 한정)
 rep("const DEATH_STYLE=()=>(window.BT&&BT.cfg&&BT.cfg.deathStyle)||'shatter';", "const DEATH_STYLE=()=>'rdeath';")
-rep("dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}", "dur:1000,x0,snd:()=>retDeathSnd(u)}")
-rep("dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'", "dur:u.team==='C'?1300:1000,snd:u.team==='R'")
-rep("    if(an.style==='shatter') a.mods={shatter:u};\n    else {", "    if(an.style==='rdeath') a.mods=(an.t>=620)?{alpha:0}:{};      // 550ms 이후 사망자 그림은 사라진 상태(중심부 파쇄 조각이 대신 떨어진다)\n    else {")
+rep("dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}", "dur:1250,x0,snd:()=>retDeathSnd(u)}")
+rep("dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'", "dur:u.team==='C'?1300:1250,snd:u.team==='R'")
+rep("    if(an.style==='shatter') a.mods={shatter:u};\n    else {", "    if(an.style==='rdeath') a.mods=(an.t>=880)?{alpha:0}:{};      // 550ms 이후 사망자 그림은 사라진 상태(중심부 파쇄 조각이 대신 떨어진다)\n    else {")
 rep("drawTopBar(); drawFixedHud(); drawBurns(); drawTeleBurns(); drawTargetArrows(); drawTip(); drawRoundBanner();", "drawTopBar(); drawFixedHud(); drawBurns(); drawTeleBurns(); drawTargetArrows(); drawTip(); drawRoundBanner(); drawRDeath();")
 rep("function stepHit(a,an){", "function stepHit(a,an){", 1)
 

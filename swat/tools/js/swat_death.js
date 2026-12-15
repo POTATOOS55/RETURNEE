@@ -2,17 +2,17 @@
    균열 사진의 '칸'(균열 사이 영역)을 미리 잘라 둔 지도(glass_cells_n.png)로 중앙 창과 조각을 만든다 → 창 가장자리가 균열선과 일치.
    0~90 치명 피격·정지 / 90~220 균열이 충격점에서 번지고 바깥 암전 / 220~620 중심 노출(미세 떨림) / 620~820 조각 낙하·소실 / 820~1000 암전 해제.
    표시 전용: 사망 판정·턴 처리·전투 결과·난수에는 관여하지 않는다(자체 해시 난수). 잔류물 없음. */
-const RD={ T:{crack:90,dark:220,hold:220,shat:620,rel:820,end:1000}, cache:[] };
+const RD={ T:{crack:350,dark:480,hold:480,shat:880,rel:1080,end:1250}, cache:[] };
 function rdH(n){ const s=Math.sin(n*12.9898+78.233)*43758.5453; return s-Math.floor(s); }
 function rdActive(){ return acts().filter(x=>x.anim&&x.anim.kind==='die'&&x.anim.style==='rdeath'); }
-const RDIMG=[1,2].map(i=>{ const im=new Image(); im.src='../swat/assets/fx/glass_crack_'+i+'.jpg'; return im; });
+const RDIMG=[1,2].map(i=>{ const im=new Image(); im.src='../swat/assets/fx/glass_crack_'+i+'.png'; return im; });
 const RDCEL=[1,2].map(i=>{ const im=new Image(); im.src='../swat/assets/fx/glass_cells_'+i+'.png'; return im; });
 const RDSH=new Image(); RDSH.src='../swat/assets/fx/glass_shards.png';
 function rdPrep(ix){                                    // 이미지별 1회: 균열선(따뜻한 회백색 알파) + 조각 마스크
   if(RD.cache[ix]) return RD.cache[ix]; const im=RDIMG[ix], ce=RDCEL[ix]; if(!(im.complete&&im.naturalWidth&&ce.complete&&ce.naturalWidth)) return null;
-  const w=im.naturalWidth,h=im.naturalHeight, mk=(a,b)=>{ const c=document.createElement('canvas'); c.width=a; c.height=b; return c; };
-  const lc=mk(w,h), lg=lc.getContext('2d'); lg.drawImage(im,0,0); const ld=lg.getImageData(0,0,w,h), p=ld.data;
-  for(let i=0;i<p.length;i+=4){ const v=p[i]/255, a=Math.min(1,Math.pow(v,.8)*.9); p[i]=214; p[i+1]=207; p[i+2]=194; p[i+3]=a*255; } lg.putImageData(ld,0,0);   // 순백 대신 #d6cfc2, 투명도 ≤ .9
+  const w=RDMETA[ix].w,h=RDMETA[ix].h, mk=(a,b)=>{ const c=document.createElement('canvas'); c.width=a; c.height=b; return c; };
+  const lw=im.naturalWidth, lh=im.naturalHeight, lc=mk(lw,lh), lg=lc.getContext('2d'); lg.drawImage(im,0,0); const ld=lg.getImageData(0,0,lw,lh), p=ld.data;
+  for(let i=0;i<p.length;i+=4){ const v=p[i]/255, a=Math.min(1,v*.92); p[i]=214; p[i+1]=207; p[i+2]=194; p[i+3]=a*255; } lg.putImageData(ld,0,0);   // 순백 대신 #d6cfc2, 투명도 ≤ .9
   const cc=mk(w,h).getContext('2d'); cc.drawImage(ce,0,0); const cd=cc.getImageData(0,0,w,h).data, M=RDMETA[ix], gs=[];
   for(const g of M.g){ const [id,x0,y0,x1,y1,cx,cy,ring]=g, bw=x1-x0, bh=y1-y0, c=mk(bw,bh), q=c.getContext('2d'), d=q.createImageData(bw,bh), o=d.data;
     for(let y=0;y<bh;y++){ let si=((y0+y)*w+x0)*4, di=y*bw*4; for(let x=0;x<bw;x++,si+=4,di+=4) if(cd[si]===id){ o[di]=o[di+1]=o[di+2]=255; o[di+3]=255; } }
@@ -37,7 +37,7 @@ function rdBuild(a,an){                                 // 첫 프레임에 한 
       q.setTransform(dpr,0,0,dpr,-bx*dpr,-by*dpr); q.save(); setM(q); q.drawImage(g.c,g.x0,g.y0); q.restore();                      // 칸 모양 마스크
       q.globalCompositeOperation='source-in'; q.setTransform(1,0,0,1,0,0); try{ q.filter='saturate(.82) contrast(1.12)'; }catch(e){}  // 중앙 창: 채도 ↓ 대비 ↑
       q.drawImage(cv,-bx*dpr,-by*dpr); q.filter='none'; q.globalCompositeOperation='source-atop';
-      if(withCrack){ q.setTransform(dpr,0,0,dpr,-bx*dpr,-by*dpr); q.globalAlpha=.34; q.save(); setM(q); q.drawImage(P.lc,0,0); q.restore(); }
+      if(withCrack){ q.setTransform(dpr,0,0,dpr,-bx*dpr,-by*dpr); q.globalAlpha=.34; q.save(); setM(q); q.drawImage(P.lc,0,0,P.w,P.h); q.restore(); }
       return pc; };
     const gc=T_(0,g.cx,g.cy); pcs.push({plain:mk(false),crack:mk(true),bx,by,bw,bh,gx:gc[0],gy:gc[1],ring:g.ring,id:pcs.length}); }
   return {ix,P,S,fl,rot,pcs,seed,cx:c.cx,cy:c.cy};
@@ -53,7 +53,7 @@ function drawRDeath(){
   for(const a of L){ const an=a.anim, d=an.rd; if(!d) continue; const t=an.t, P=d.P;
     const reveal=1-Math.pow(1-cl((t-T.crack)/110,0,1),3), fade=1-e(cl((t-T.shat)/(T.rel-T.shat),0,1));                 // 균열은 충격점에서 바깥으로 번진다
     ctx.save(); ctx.globalAlpha=dim*fade; ctx.beginPath(); ctx.arc(d.cx,d.cy,Math.max(1,reveal*1700),0,7); ctx.clip();
-    ctx.translate(d.cx,d.cy); ctx.rotate(d.rot); ctx.scale(d.S*d.fl,d.S); ctx.translate(-P.cx,-P.cy); ctx.drawImage(P.lc,0,0); ctx.restore(); }   // 바깥 균열
+    ctx.translate(d.cx,d.cy); ctx.rotate(d.rot); ctx.scale(d.S*d.fl,d.S); ctx.translate(-P.cx,-P.cy); ctx.drawImage(P.lc,0,0,P.w,P.h); ctx.restore(); }   // 바깥 균열
   for(const a of L){ const an=a.anim, d=an.rd; if(!d) continue; const t=an.t, P=d.P, hold=t<T.shat, u=cl((t-T.shat)/(T.rel-T.shat),0,1), ca=e(cl((t-T.crack)/90,0,1));
     for(const p of d.pcs){
       let ox=0, oy=0, rot=0, al=1;
