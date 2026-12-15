@@ -1,0 +1,27 @@
+/* ===== SWAT Combat Test 시험 UI ===== */
+#swatCfg{position:fixed;inset:0;z-index:60;background:rgba(8,6,9,.93);display:none;overflow:auto;color:#d9d2c4;font:14px/1.5 "Noto Sans KR",system-ui,sans-serif}
+#swatCfg.on{display:block}
+#swatCfg .box{max-width:880px;margin:0 auto;padding:22px 20px 40px}
+#swatCfg h1{font-size:22px;margin:0 0 2px;color:#e8d8b0;letter-spacing:.02em}
+#swatCfg .sub{color:#9a928a;font-size:12.5px;margin-bottom:14px}
+#swatCfg h2{font-size:14.5px;margin:18px 0 8px;color:#c9b99a;border-bottom:1px solid #3a2e3a;padding-bottom:4px}
+#swatCfg .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:6px 0}
+#swatCfg label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#a9a196}
+#swatCfg select,#swatCfg input[type=number],#swatCfg input[type=text]{background:#17121a;color:#e6ded3;border:1px solid #4a3c48;border-radius:4px;padding:6px 8px;font:inherit;min-width:120px}
+#swatCfg .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#swatCfg .slots label b{color:#cfd6cf;font-weight:700}
+#swatCfg .slots .rear b{color:#9a9fa6}
+#swatCfg button,#swatTools button,#swatRes button{background:#2a2030;color:#e6ded3;border:1px solid #5a4a58;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer}
+#swatCfg button:hover,#swatTools button:hover,#swatRes button:hover{background:#3a2c42}
+#swatCfg button.go{background:#5a2f36;border-color:#a05a64;font-weight:700}
+#swatCfg .note{font-size:12px;color:#8d857c;margin-top:4px}
+#swatCfg .warn{font-size:12px;color:#d9a060;margin-top:6px}
+#swatTools{position:fixed;left:8px;top:8px;z-index:40;display:none;gap:6px;opacity:.55}
+#swatTools:hover{opacity:1}
+#swatTools button{padding:4px 9px;font-size:12px}
+body.swatOn #swatTools{display:flex}
+#swatRes{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:45;background:rgba(10,7,10,.92);border:1px solid #6a5060;border-radius:8px;padding:18px 26px;text-align:center;color:#e8d8b0;display:none;min-width:320px}
+#swatRes.on{display:block}
+#swatRes .t{font-size:24px;margin-bottom:6px}
+#swatRes .d{font-size:12.5px;color:#a9a196;margin-bottom:12px}
+#swatRes button{margin:0 4px}
