@@ -1,6 +1,6 @@
 /* ===== [SWAT 시험] 시험 설정창 · 시작 / 같은 조건 재시작 / 설정으로 ===== */
 const SW=window.__SWAT={ cfg:{ party:['police','para','researcher','photographer'], test:'01', hp:100, sh:0, ch:0, speed:.45, dim:'on', shake:true, tech:true, seed:'' }, resShown:false };
-const SW_KINDS=[['police','특공대원 (SWAT)'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
+const SW_KINDS=[['police','SWAT'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
 BT.cfg.party=SW.cfg.party.slice(); BT.cfg.preset=(window.CH01_TESTS&&CH01_TESTS[0].preset)||BT.cfg.preset; BT.cfg.swatTech=true; BT.cfg.seed='';
 function swEl(id){ return document.getElementById(id); }
 SW.build=function(){
@@ -9,7 +9,7 @@ SW.build=function(){
   const kopt=sel=>'<option value="">(없음)</option>'+SW_KINDS.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
   const tests=(window.CH01_TESTS||[]).map(t=>`<option value="${t.id}">${t.id} ${t.name}</option>`).join('');
   d.innerHTML=`<div class="box"><h1>RETURNEE 0% — SWAT Combat Test</h1>
-   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 특공대원이 등장 · 본편에는 아직 적용되지 않음</div>
+   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 SWAT이 등장 · 본편에는 아직 적용되지 않음</div>
    <h2>파티 (앞 2칸 = 전열 / 뒤 2칸 = 후열)</h2>
    <div class="slots">${[0,1,2,3].map(i=>`<label class="${i>1?'rear':''}"><b>${i+1}번 칸 ${i<2?'(전열)':'(후열)'}</b><select id="swP${i}">${kopt(SW.cfg.party[i]||'')}</select></label>`).join('')}</div>
    <div class="row"><button type="button" data-pp="solo">SWAT 단독</button><button type="button" data-pp="rec">권장 구성 (SWAT·응급구조사·연구원·사진작가)</button><button type="button" data-pp="duo">SWAT + 응급구조사</button></div>
@@ -73,7 +73,7 @@ SW.retry=function(){ swEl('swatRes').classList.remove('on'); SW.resShown=false; 
 setInterval(()=>{ try{ if(BT.result&&BT.phase==='end'&&!SW.resShown){ SW.resShown=true; swEl('swResT').textContent=BT.result==='win'?'승리':'패배'; swEl('swResD').textContent='시드 '+BT.seed+' · 라운드 '+BT.round+(BT.result==='lose'&&BT.loseWhy?' · '+BT.loseWhy:''); swEl('swatRes').classList.add('on'); } }catch(e){} },400);
 window.__swatReady=async function(){ SW.build(); await SW.start(false); SW.show(); };
 
-/* ===== [SWAT 시험] 모션 확인 패널 — 전투 중 어느 때나 특공대원 동작을 단독으로 재생(판정·턴 진행에는 관여하지 않음, 가짜 피해 숫자만 표시) ===== */
+/* ===== [SWAT 시험] 모션 확인 패널 — 전투 중 어느 때나 SWAT 동작을 단독으로 재생(판정·턴 진행에는 관여하지 않음, 가짜 피해 숫자만 표시) ===== */
 SW.mo=function(kind){
   const u=BT.units.find(x=>x.kind==='police'&&!x.dead), e=BT.units.find(x=>x.team==='C'&&!x.dead);
   if(!u||!e){ return; } const a=u.actor;

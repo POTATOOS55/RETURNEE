@@ -1,11 +1,11 @@
-/* ===== [SWAT 시험] 경찰관 → 특공대원 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
+/* ===== [SWAT 시험] 경찰관 → SWAT 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
 (function(){
   const P='../swat/assets/sprites/', C=CREATURES.police;
-  C.name='특공대원'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
+  C.name='SWAT'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
   const pose=(f,footY,ax,extra)=>Object.assign({src:P+f+'.png',footY,ax,feetX:ax,scale:1,ox:0,oy:0},extra||{});
   C.poses={
     idle:pose('swat_idle',1519,532,{hip:716}),
-    windup:pose('swat_attack_prepare',1248,622),
+    windup:pose('swat_attack_prepare',1248,622,{scale:1.1}),
     attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.1}),
     hit:pose('swat_hit',1382,557),
     guard:pose('swat_protection',1248,632,{hip:700}),
@@ -22,6 +22,6 @@
     fxAt:'contact', sfx:'baton', dmg:[14,22], ghost:'white', hitstop:65, shake:26, fx:'swat_bash', knockMul:1.9 };
   C.specials=C.specials||{};
   C.specials.swatCombo=Object.assign({},base,{
-    s1:Object.assign({},base,{pose:'bash',fx:'swat_bash',hitstop:65,shake:26,knockMul:1.9,chain:false}),
-    s2:Object.assign({},base,{pose:'follow',fx:'swat_thrust',hitstop:45,shake:12,knockMul:.9,chain:true}) });
+    s1:Object.assign({},base,{pose:'bash',fx:'swat_bash',hitstop:55,shake:16,knockMul:1.5,chain:false}),
+    s2:Object.assign({},base,{pose:'follow',fx:'swat_thrust',hitstop:40,shake:8,knockMul:.8,chain:true}) });
 })();

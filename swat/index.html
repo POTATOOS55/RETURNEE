@@ -502,7 +502,7 @@ body.swatOn #swatTools{display:flex}
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const RET = {
-    police: { name: '특공대원', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,
+    police: { name: 'SWAT', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,
       basic: { name: '삼단봉' }, tech: { name: '진압 연격', cd: 2, mul: 1.1, guard: 0.3 }, unique: { name: '보호', kind: 'guard', cd: 0, pos: 'front' }, special: { name: '초집중', kind: 'focus' } },
     para: { name: '응급구조사', hp: 90, atk: 15, def: 3, spd: 11, hit: 90, eva: 5, crit: 5, numeric: ['atk', 'spd'], prob: [], melee: true,
       basic: { name: '손도끼' }, unique: { name: '응급처치', kind: 'aid', cd: 2 }, special: { name: '신체 과활성', kind: 'overdrive' } },
@@ -1409,7 +1409,7 @@ const CREATURES = {
     look:{ desat:.5, mul:'#a49594', mulA:.7, lift:'#261719', liftA:.22 },
     idleMotion:'uncanny',
     attack:{
-      type:'reach', label:'팔 뻗기', pose:'attack', cues:[{t:0,sfx:'flesh'}],
+      type:'reach', label:'팔 뻗기', pose:'attack',
       timeline:{ marks:[0,190,250,340,450,720], names:['준비','전환','타격','유지','복귀'] },
       impactAt:250, hitstop:100, shake:18, fx:'claw', fxAt:'victim', sfx:'claw', warp:true, dmg:[9,15], ghost:'ash',
       reachGap:70,                // 팔끝이 상대 몸 앞면에서 몇 px 앞에서 멈출지 (팔 길이 자동 맞춤 ON 일 때)
@@ -2657,14 +2657,14 @@ class Actor{
 }
 let FIELD=null;                                   // 전투 모드: 화면에 있는 액터 목록 (null이면 기존 2인 애니메이션 시험)
 const acts=()=>FIELD||ACTORS;
-/* ===== [SWAT 시험] 경찰관 → 특공대원 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
+/* ===== [SWAT 시험] 경찰관 → SWAT 표시 데이터 (원본 PNG 불변 · 자세별 발 기준점 정렬) ===== */
 (function(){
   const P='../swat/assets/sprites/', C=CREATURES.police;
-  C.name='특공대원'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
+  C.name='SWAT'; C.weapon='삼단봉 + 소형 전술 방패 (차단은 맨손)';
   const pose=(f,footY,ax,extra)=>Object.assign({src:P+f+'.png',footY,ax,feetX:ax,scale:1,ox:0,oy:0},extra||{});
   C.poses={
     idle:pose('swat_idle',1519,532,{hip:716}),
-    windup:pose('swat_attack_prepare',1248,622),
+    windup:pose('swat_attack_prepare',1248,622,{scale:1.1}),
     attack:pose('swat_attack',1245,542,{contact:[1180,1175],scale:1.1}),
     hit:pose('swat_hit',1382,557),
     guard:pose('swat_protection',1248,632,{hip:700}),
@@ -2681,8 +2681,8 @@ const acts=()=>FIELD||ACTORS;
     fxAt:'contact', sfx:'baton', dmg:[14,22], ghost:'white', hitstop:65, shake:26, fx:'swat_bash', knockMul:1.9 };
   C.specials=C.specials||{};
   C.specials.swatCombo=Object.assign({},base,{
-    s1:Object.assign({},base,{pose:'bash',fx:'swat_bash',hitstop:65,shake:26,knockMul:1.9,chain:false}),
-    s2:Object.assign({},base,{pose:'follow',fx:'swat_thrust',hitstop:45,shake:12,knockMul:.9,chain:true}) });
+    s1:Object.assign({},base,{pose:'bash',fx:'swat_bash',hitstop:55,shake:16,knockMul:1.5,chain:false}),
+    s2:Object.assign({},base,{pose:'follow',fx:'swat_thrust',hitstop:40,shake:8,knockMul:.8,chain:true}) });
 })();
 
 const POOL={}; for(const id in CREATURES) POOL[id]=new Actor(CREATURES[id]);
@@ -2842,8 +2842,8 @@ const FXMAP={
           {img:['dust_02','dust_01'], w:370, life:560, alpha:.75, rot:0, grow:[.8,1.12], at:'ground', delay:40},
           {img:['blood_02','blood_03'], w:260, life:520, alpha:.8, rot:.25, grow:[.7,1.05], at:'hit', flip:'away', delay:70} ]
 };
-FXMAP.swat_bash=[ {img:['swat_bash'], w:330, life:300, alpha:1, rot:.05, grow:[.82,1.08], at:'hit', ax:.64, ay:.55} ];
-FXMAP.swat_thrust=[ {img:['swat_thrust'], w:430, life:220, alpha:1, rot:.03, grow:[.9,1.06], at:'hit', ax:.84, ay:.56, reveal:60} ];
+FXMAP.swat_bash=[ {img:['swat_bash'], w:230, life:230, alpha:.8, rot:.05, grow:[.85,1.04], at:'hit', ax:.64, ay:.55} ];
+FXMAP.swat_thrust=[ {img:['swat_thrust'], w:290, life:170, alpha:.85, rot:.03, grow:[.9,1.03], at:'hit', ax:.84, ay:.56, reveal:60} ];
 FXMAP.dart_fire=[ {img:['dart_fire'], w:RES_VFX.fire.w, life:RES_VFX.fire.life, alpha:RES_VFX.fire.alpha, rot:0, grow:[RES_VFX.fire.from,1.0], at:'hit', flip:'atkR', ax:.154, ay:.562, reveal:60} ];   // 압축 공기 분출: 총구(왼쪽 끝점)에 기준점
 FXMAP.dart_hit=[ {img:['dart_hit'], w:RES_VFX.hit.w, life:RES_VFX.hit.life, alpha:RES_VFX.hit.alpha, rot:.1, grow:[.8,1.05], at:'hit', ax:.547, ay:.477} ];   // 명중 시에만(doImpact — 빗나감·회피는 그 전에 반환)
 FXMAP.r_analysis=[ {img:['r_analysis'], w:RES_VFX.analysis.w, life:RES_VFX.analysis.life, alpha:RES_VFX.analysis.alpha, rot:0, grow:[1.12,.94], at:'hit', ax:.5, ay:.505, delay:RES_VFX.analysis.delay} ];
@@ -3208,7 +3208,7 @@ ATTACK_PROGRAMS.swatCombo=function(a,an){
   else if(t<T.f){ const u=t-T.l, k=easeOutQuad(clamp(u/D.i2,0,1)); a.pose='follow';
     a.x=fd*(x2+(dF-x2)*k+(u>D.i2?D.ov2*easeOutQuad(clamp((u-D.i2)/(T.f-T.l-D.i2),0,1)):0));
     if(t-an.ghostT>=20&&u<D.i2+30){ an.ghostT=t; pushGhost(a,'follow',{},D.ghost||'white',.26,150); } }
-  else if(t<T.r){ const k=easeInOutCubic((t-T.f)/(T.r-T.f)); a.pose=a.def.poses.guard?'guard':'idle'; a.x=fd*((dF+D.ov2)*(1-k)); }   // 원위치 복귀 + 보호 자세(swat_protection)로 전환
+  else if(t<T.r){ const k=easeInOutCubic((t-T.f)/(T.r-T.f)); a.pose='idle'; a.x=fd*((dF+D.ov2)*(1-k)); }   // 원위치 복귀 후 기본 대기 자세로(진압 자세는 상태 표시만, 자세 그림은 바꾸지 않음)
   else return finish(a);
   if(!an.imp1&&t>=T.ap+D.i1){ an.imp1=true; an.D=D.s1; doImpact(a,an); an.D=D; }
   if(!an.imp2&&t>=T.l+D.i2){ an.imp2=true; an.D=D.s2; doImpact(a,an); an.D=D; }
@@ -3263,8 +3263,8 @@ function stepFlinch(a,an){                      // 차단 직후: 준비 자세�
   if(t>=260) return finish(a);
   a.pose='idle'; a.x=0; a.tint=null; a.mods={dx:R()*7*d, dy:R()*2*d, rot:R()*.8*d};
 }
-function stepActor(a){ { const gu=(typeof BT!=='undefined'&&BT.units)?BT.units.find(u=>u.actor===a):null; let st=null; if(gu&&!gu.dead&&BT.phase!=='end'&&a.def.poses.focus){ if(gu.guarding||gu.supGuard) st='guard'; else if(gu.focusOn) st='focus'; } a.stance=st; }   /* [SWAT 시험] 표시 태세 한 곳 결정 */
-  stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&(gu.guarding||gu.supGuard)&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }
+function stepActor(a){ { const gu=(typeof BT!=='undefined'&&BT.units)?BT.units.find(u=>u.actor===a):null; let st=null; if(gu&&!gu.dead&&BT.phase!=='end'&&a.def.poses.focus){ if(gu.guarding) st='guard'; else if(gu.focusOn) st='focus'; } a.stance=st; }   /* [SWAT 시험] 표시 태세 한 곳 결정 */
+  stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&gu.guarding&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }
   if(a.stance==='focus'&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='focus'; if(a.sleeping&&!a.gone&&a.def.poses.encounter){ a.pose='encounter'; } }
 function stepActor0(a){
   const an=a.anim; a.xfade=null; if(a.gone) return;
@@ -4306,7 +4306,7 @@ window.CH01_TESTS=[   // 통합 플레이 검수용 시험 편성(정식 본편 
 /* ---- 스킬 메타(화면용). 이름·쿨타임은 엔진 데이터에서 읽고, 설명문만 여기서 쓴다 ---- */
 const UTGT={guard:'ally',aid:'allyHurt',block:'enemyCharging',aim:'enemy',exploit:'enemy',threat:'enemy',snap:'ally',none:null}, STGT={precise:'enemy',track:'enemy',analyze:'enemy',handoff:'ally'};
 const UICON={guard:'guard',block:'block'};
-const UDESC={ guard:'(특공대원 고유) 아군 1명 지정 · 그 아군이 받는 보호 가능한 첫 공격을 대신 맞음(피해 ×0.75) · 전열 전용 · 내 다음 차례까지',
+const UDESC={ guard:'(SWAT 고유) 아군 1명 지정 · 그 아군이 받는 보호 가능한 첫 공격을 대신 맞음(피해 ×0.75) · 전열 전용 · 내 다음 차례까지',
   aid:'(응급구조사 고유) 아군 1명 HP +30 · 쿨타임 2', block:'(여학생 고유) 준비 중인 차단 가능 공격 취소 · 전열 전용 · 쿨타임 2',
   aim:'(양궁선수 고유) 적 전체 중 1체 · 피해 ×1.6 · 치명타 +25%p · 쿨타임 2',
   exploit:'(다이버 고유) 근접 전열 적 단일 · 피해 ×1.3 · 대상이 준비 행동 중이면 ×1.6 (준비는 취소되지 않음) · 쿨타임 2',
@@ -4314,7 +4314,7 @@ const UDESC={ guard:'(특공대원 고유) 아군 1명 지정 · 그 아군이 �
   snap:'(사진작가 고유·시험) 다른 생존 아군 1명 지정 · 그 아군의 고유 스킬 쿨타임 −2(0 미만 불가) + 특수능력 충전 +20(상한 100, 시험값) · 피해·추가 행동·파쇄도 증가 없음 · 쿨타임 감소와 충전 모두 의미 없는 아군(쿨타임 0·충전 100)은 지정 불가 · 나는 고유 스킬 공통 충전 +20 · 쿨타임 3',
   none:'(고유 — 미확정) 현재 사용 불가',
   sweep:'(무용수 고유·시험안) 맨 앞 크리처 최대 2개체(칸 수 무관) · 대상별 피해 ×0.7(시험 0.6/0.7/0.8) · 대상별 독립 명중·치명 · 쿨타임 2' };
-const SDESC={ focus:'(특공대원 특수) 다음 내 차례까지 받는 피해 절반 · 단일 물리 공격을 받으면 반격 1회 · 충전 100% · 파쇄도 +10%p',
+const SDESC={ focus:'(SWAT 특수) 다음 내 차례까지 받는 피해 절반 · 단일 물리 공격을 받으면 반격 1회 · 충전 100% · 파쇄도 +10%p',
   overdrive:'(응급구조사 특수) 아군 전체 HP +25 · 충전 100% · 파쇄도 +10%p', sense:'(여학생 특수) 아군 전체가 다음 회피 가능 공격 1회를 회피 · 충전 100% · 파쇄도 +10%p',
   precise:'(양궁선수 특수) 적 전체 중 1체 · 피해 ×2.8 · 회피 불가 · 충전 100% · 파쇄도 +10%p',
   analyze:'(연구원 특수) 적 1체 · 즉시 일반 공격 1회(×1.0) 후 분석 부여 — 그 적이 받는 물리 피해 +20%(시험 15/20/25) · 내 다음 정상 차례 시작까지 · 정신 피해 제외 · 중첩·전파 없음 · 충전 100% · 파쇄도 +10%p',
@@ -4331,7 +4331,7 @@ for(const k in RDATA){ const c=RDATA[k];
 SKILLS.swap={kind:'common',eng:'swap',name:'진형 변경',tgt:'adjacent',desc:'(공통) 아군 1명과 자리 교대 · 행동 1회 소모 · 충전 없음'};
 /* [SWAT 시험] 진압 연격 스킬 메타 — 아이콘은 새로 만들지 않고 기존 공격 아이콘을 사용 */
 SKILLS['police.suppress']={kind:'tech',eng:'suppress',name:'진압 연격',tgt:'enemy',cd:2,phys:true,
-  desc:'(특공대원 기술·시험) 근접 · 전열(1·2번 칸) 적 단일 · 방패 가격 후 삼단봉 연격(화면 2타 · 판정·피해는 1회) · 피해 ×1.1 (후열에서 쓰면 ×0.7) · 사용 후 다음 내 차례까지 받는 첫 물리 피해 −30%(물리 피격 1회로 소모 · 빗나감·정신 피해는 소모 안 함) · 쿨타임 2 · 충전 +20 · 파쇄도 증가 없음'};
+  desc:'(SWAT 기술·시험) 근접 · 전열(1·2번 칸) 적 단일 · 방패 가격 후 삼단봉 연격(화면 2타 · 판정·피해는 1회) · 피해 ×1.1 (후열에서 쓰면 ×0.7) · 사용 후 다음 내 차례까지 받는 첫 물리 피해 −30%(물리 피격 1회로 소모 · 빗나감·정신 피해는 소모 안 함) · 쿨타임 2 · 충전 +20 · 파쇄도 증가 없음'};
 const skillIds=kind=>(kind==='police'&&BT.cfg.swatTech!==false)?['police.basic','police.defend','police.suppress','police.unique','police.special','swap']:[kind+'.basic',kind+'.defend',kind+'.unique',kind+'.special','swap'];
 
 
@@ -4618,7 +4618,7 @@ function earlyDeath(u){      /* C6 VIS-12/23: 피격 유지 구간에서 곧바�
   if(u.team==='R'){ u.deathDone=true;
     const a=u.actor, st_=DEATH_STYLE(), x0=a.x; a.hold=null; a.charged=false; a.mark=null; a.anim={kind:'die',t:0,style:st_,dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}; stepActor0(a); return; }
   u.deathDone=true;
-  const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
+  const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
   const a=u.actor, x0=a.x; a.hold=null; a.charged=false; a.mark=null; startCreatureDeath(u); a.anim.x0=x0; stepActor0(a);
 }
 window.__earlyDeath=earlyDeath;
@@ -4643,7 +4643,7 @@ async function settleDeaths(){
   if(!dead.length){ if(BT.posDirty){ BT.posDirty=false; await relayoutSlide(380); } return; }
   await settledAnim(...dead);
   dead.forEach(u=>{ if(u.deathDone) return;   /* 귀환자 사망음 — 완전 파쇄자는 완전 파쇄음 우선(시험: FR.deathMode 'priority'|'both') */
-    if(u.team==='C'){ const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
+    if(u.team==='C'){ const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
     u.deathDone=true; { const st_=u.team==='C'?'fade':DEATH_STYLE(); u.actor.anim={kind:'die',t:0,style:st_,dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'?()=>retDeathSnd(u):null};
       if(u.team==='C'&&u.actor.def.poses.death&&u.actor.def.poses.residue) startCreatureDeath(u); }   /* 크리쳐: 깨짐 없이 천천히 사라짐 */ u.actor.hold=null; u.actor.charged=false; u.actor.mark=null; });
   await aw(WT(()=>dead.every(u=>u.actor.gone)));
@@ -5345,7 +5345,7 @@ const UI_CFG={
 };
 const UI_CFG_DEFAULT=JSON.parse(JSON.stringify(UI_CFG));
 const HUD_ID={police:'police',paramedic:'paramedic',student:'student',archer:'archer',dancer:'dancer',diver:'diver',researcher:'researcher',photographer:'photographer'};
-const PORT_NAME={police:'특공대원',paramedic:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
+const PORT_NAME={police:'SWAT',paramedic:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
 
 /* ---- 로딩 / 유효 영역 ---- */
 UIS.load=async function(){
@@ -5478,7 +5478,7 @@ function arrowCol(pl){ const c=UI_CFG.col; return pl.type==='lunge'?c.aStrong:pl
 BT.hoverC=null; BT.hoverB=null;
 BT.drawOverlay=function(){      // (캐릭터군 변환 안, 세계 좌표)
   if(!BT.on||!UIS.ready||!UI_CFG.show) return;
-  const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!(CIN.on||CIN.e>0.01||acts().some(x=>x.anim&&x.anim.kind==='attack'));   /* 04-G: 공격 클로즈업·공격 연출 중에는 예고선 숨김(종료 후 기존 규칙 복원) */       // 연출 중에는 숨김, 끝나면 남은 유효한 화살표 다시 표시
+  const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!BT.fx.banner&&!(CIN.on||CIN.e>0.01||acts().some(x=>x.anim&&x.anim.kind==='attack'));   /* 04-G: 공격 클로즈업·공격 연출 중에는 예고선 숨김(종료 후 기존 규칙 복원) */       // 연출 중에는 숨김, 끝나면 남은 유효한 화살표 다시 표시
   const den=dpr*S.cz*S.wz, A=UI_CFG.arrow; let n=0; const cnt={};
   if(show) for(const c of aliveC()){
     const pl=c.plan; if(!pl||pl.cancel||BT.doneIds.includes(c.uid)) continue;
@@ -6209,7 +6209,7 @@ BT.uiApi={ UI_CFG, UIA, UIBB, UIS, UIH, arrowCanvas, sp:(x,y)=>sp(x,y), ground:(
 
 /* ===== [SWAT 시험] 시험 설정창 · 시작 / 같은 조건 재시작 / 설정으로 ===== */
 const SW=window.__SWAT={ cfg:{ party:['police','para','researcher','photographer'], test:'01', hp:100, sh:0, ch:0, speed:.45, dim:'on', shake:true, tech:true, seed:'' }, resShown:false };
-const SW_KINDS=[['police','특공대원 (SWAT)'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
+const SW_KINDS=[['police','SWAT'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
 BT.cfg.party=SW.cfg.party.slice(); BT.cfg.preset=(window.CH01_TESTS&&CH01_TESTS[0].preset)||BT.cfg.preset; BT.cfg.swatTech=true; BT.cfg.seed='';
 function swEl(id){ return document.getElementById(id); }
 SW.build=function(){
@@ -6218,7 +6218,7 @@ SW.build=function(){
   const kopt=sel=>'<option value="">(없음)</option>'+SW_KINDS.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
   const tests=(window.CH01_TESTS||[]).map(t=>`<option value="${t.id}">${t.id} ${t.name}</option>`).join('');
   d.innerHTML=`<div class="box"><h1>RETURNEE 0% — SWAT Combat Test</h1>
-   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 특공대원이 등장 · 본편에는 아직 적용되지 않음</div>
+   <div class="sub">독립 시험 빌드 · 본편과 저장 데이터가 분리되어 있음 · 경찰관 대신 SWAT이 등장 · 본편에는 아직 적용되지 않음</div>
    <h2>파티 (앞 2칸 = 전열 / 뒤 2칸 = 후열)</h2>
    <div class="slots">${[0,1,2,3].map(i=>`<label class="${i>1?'rear':''}"><b>${i+1}번 칸 ${i<2?'(전열)':'(후열)'}</b><select id="swP${i}">${kopt(SW.cfg.party[i]||'')}</select></label>`).join('')}</div>
    <div class="row"><button type="button" data-pp="solo">SWAT 단독</button><button type="button" data-pp="rec">권장 구성 (SWAT·응급구조사·연구원·사진작가)</button><button type="button" data-pp="duo">SWAT + 응급구조사</button></div>
@@ -6282,7 +6282,7 @@ SW.retry=function(){ swEl('swatRes').classList.remove('on'); SW.resShown=false; 
 setInterval(()=>{ try{ if(BT.result&&BT.phase==='end'&&!SW.resShown){ SW.resShown=true; swEl('swResT').textContent=BT.result==='win'?'승리':'패배'; swEl('swResD').textContent='시드 '+BT.seed+' · 라운드 '+BT.round+(BT.result==='lose'&&BT.loseWhy?' · '+BT.loseWhy:''); swEl('swatRes').classList.add('on'); } }catch(e){} },400);
 window.__swatReady=async function(){ SW.build(); await SW.start(false); SW.show(); };
 
-/* ===== [SWAT 시험] 모션 확인 패널 — 전투 중 어느 때나 특공대원 동작을 단독으로 재생(판정·턴 진행에는 관여하지 않음, 가짜 피해 숫자만 표시) ===== */
+/* ===== [SWAT 시험] 모션 확인 패널 — 전투 중 어느 때나 SWAT 동작을 단독으로 재생(판정·턴 진행에는 관여하지 않음, 가짜 피해 숫자만 표시) ===== */
 SW.mo=function(kind){
   const u=BT.units.find(x=>x.kind==='police'&&!x.dead), e=BT.units.find(x=>x.team==='C'&&!x.dead);
   if(!u||!e){ return; } const a=u.actor;

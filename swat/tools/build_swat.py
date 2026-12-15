@@ -50,7 +50,7 @@ rep('<body>', '<body class="rbat">')
 
 # ---------------------------------------------------------------- 3. 엔진 패치
 rep("police: { name: '경찰관', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,\n      basic: { name: '경관봉' }, unique:",
-    "police: { name: '특공대원', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,\n      basic: { name: '삼단봉' }, tech: { name: '진압 연격', cd: 2, mul: 1.1, guard: 0.3 }, unique:")
+    "police: { name: 'SWAT', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,\n      basic: { name: '삼단봉' }, tech: { name: '진압 연격', cd: 2, mul: 1.1, guard: 0.3 }, unique:")
 
 # options: 진압 연격 추가 + 태세 배타 표에 한 줄
 rep("    add('unique', un.name, t, r);\n",
@@ -128,9 +128,9 @@ rep("  { const i=u.skills.indexOf(sid), r=btnRectsNew()[i];", "  { BTN_CFG.pitch
 # 초상화
 rep("p_police:'portrait_police_eyes_default',", "p_police:'../../../swat/assets/ui/portrait_swat_eyes_default',")
 rep("portrait:{ police:{img:'p_police', cx:645, cy:922, zoom:1.2},", "portrait:{ police:{img:'p_police', cx:645, cy:922, zoom:1.2},")
-rep("PORT_NAME={police:'경찰관',", "PORT_NAME={police:'특공대원',")
-rep("'(경찰관 고유) 아군 1명", "'(특공대원 고유) 아군 1명")
-rep("'(경찰관 특수) 다음 내 차례까지", "'(특공대원 특수) 다음 내 차례까지")
+rep("PORT_NAME={police:'경찰관',", "PORT_NAME={police:'SWAT',")
+rep("'(경찰관 고유) 아군 1명", "'(SWAT 고유) 아군 1명")
+rep("'(경찰관 특수) 다음 내 차례까지", "'(SWAT 특수) 다음 내 차례까지")
 
 # ---------------------------------------------------------------- 5. 연출 패치 (본편 액터·프로그램 구조 재사용)
 rep("const POOL={}; for(const id in CREATURES) POOL[id]=new Actor(CREATURES[id]);",
@@ -148,8 +148,8 @@ rep("if(an.target&&!(ov&&ov.noHit)) an.target.startHit({knockMul:D.knockMul});",
 rep("  restPose(){ return (this.charged&&this.def.poses.windup&&!this.softPrep)?'windup':'idle'; }",
     "  restPose(){ return (this.charged&&this.def.poses.windup&&!this.softPrep)?'windup':(this.stance&&this.def.poses[this.stance]?this.stance:'idle'); }   // [SWAT 시험] 태세 자세로 복귀")
 rep("function stepActor(a){ stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&gu.guarding&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }",
-    "function stepActor(a){ { const gu=(typeof BT!=='undefined'&&BT.units)?BT.units.find(u=>u.actor===a):null; let st=null; if(gu&&!gu.dead&&BT.phase!=='end'&&a.def.poses.focus){ if(gu.guarding||gu.supGuard) st='guard'; else if(gu.focusOn) st='focus'; } a.stance=st; }   /* [SWAT 시험] 표시 태세 한 곳 결정 */\n"
-    "  stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&(gu.guarding||gu.supGuard)&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }\n"
+    "function stepActor(a){ { const gu=(typeof BT!=='undefined'&&BT.units)?BT.units.find(u=>u.actor===a):null; let st=null; if(gu&&!gu.dead&&BT.phase!=='end'&&a.def.poses.focus){ if(gu.guarding) st='guard'; else if(gu.focusOn) st='focus'; } a.stance=st; }   /* [SWAT 시험] 표시 태세 한 곳 결정 */\n"
+    "  stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&gu.guarding&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }\n"
     "  if(a.stance==='focus'&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='focus';")
 # VFX 등록
 rep("  agg_hit:'aggregate_hit_impact', agg_slam:'aggregate_slam_impact', hh_bite:'hollow_hound_bite_impact', hh_splash:'hollow_hound_organic_splash' };",
@@ -157,8 +157,8 @@ rep("  agg_hit:'aggregate_hit_impact', agg_slam:'aggregate_slam_impact', hh_bite
     "  swat_bash:'../../../swat/assets/vfx/swat_shield_bash_impact.png', swat_thrust:'../../../swat/assets/vfx/swat_baton_thrust_impact.png' };")
 rep("const FX_MAXW={ agg_slam:1100,", "const FX_MAXW={ swat_bash:900, swat_thrust:900, agg_slam:1100,")
 rep("const RES_KEYS=new Set(['agg_hit',", "const RES_KEYS=new Set(['swat_bash','swat_thrust','agg_hit',")
-rep("FXMAP.dart_fire=[", "FXMAP.swat_bash=[ {img:['swat_bash'], w:330, life:300, alpha:1, rot:.05, grow:[.82,1.08], at:'hit', ax:.64, ay:.55} ];\n"
-    "FXMAP.swat_thrust=[ {img:['swat_thrust'], w:430, life:220, alpha:1, rot:.03, grow:[.9,1.06], at:'hit', ax:.84, ay:.56, reveal:60} ];\n"
+rep("FXMAP.dart_fire=[", "FXMAP.swat_bash=[ {img:['swat_bash'], w:230, life:230, alpha:.8, rot:.05, grow:[.85,1.04], at:'hit', ax:.64, ay:.55} ];\n"
+    "FXMAP.swat_thrust=[ {img:['swat_thrust'], w:290, life:170, alpha:.85, rot:.03, grow:[.9,1.03], at:'hit', ax:.84, ay:.56, reveal:60} ];\n"
     "FXMAP.dart_fire=[")
 
 # ---------------------------------------------------------------- 6. 시험 설정창 / 부팅
@@ -184,5 +184,7 @@ rep("if(burnt_) await sleep(FXD.teleHold+FXD.teleBurn+120);", "if(burnt_) await 
 # (f) 라운드 표시가 완전히 사라지기 전에는 대상 화살표를 그리지 않는다
 rep("function drawTargetArrows(){", "function drawTargetArrows(){ if(BT.fx.banner) return;")
 
+# (g) 예고 화살표도 라운드 표시가 완전히 사라진 뒤에만 보인다
+rep("const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&", "const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!BT.fx.banner&&")
 open(OUT, 'w', encoding='utf8').write(s)
 print('built', OUT, len(s), 'src', src_hash[:12])

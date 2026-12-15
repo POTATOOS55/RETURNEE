@@ -14,7 +14,7 @@ ATTACK_PROGRAMS.swatCombo=function(a,an){
   else if(t<T.f){ const u=t-T.l, k=easeOutQuad(clamp(u/D.i2,0,1)); a.pose='follow';
     a.x=fd*(x2+(dF-x2)*k+(u>D.i2?D.ov2*easeOutQuad(clamp((u-D.i2)/(T.f-T.l-D.i2),0,1)):0));
     if(t-an.ghostT>=20&&u<D.i2+30){ an.ghostT=t; pushGhost(a,'follow',{},D.ghost||'white',.26,150); } }
-  else if(t<T.r){ const k=easeInOutCubic((t-T.f)/(T.r-T.f)); a.pose=a.def.poses.guard?'guard':'idle'; a.x=fd*((dF+D.ov2)*(1-k)); }   // 원위치 복귀 + 보호 자세(swat_protection)로 전환
+  else if(t<T.r){ const k=easeInOutCubic((t-T.f)/(T.r-T.f)); a.pose='idle'; a.x=fd*((dF+D.ov2)*(1-k)); }   // 원위치 복귀 후 기본 대기 자세로(진압 자세는 상태 표시만, 자세 그림은 바꾸지 않음)
   else return finish(a);
   if(!an.imp1&&t>=T.ap+D.i1){ an.imp1=true; an.D=D.s1; doImpact(a,an); an.D=D; }
   if(!an.imp2&&t>=T.l+D.i2){ an.imp2=true; an.D=D.s2; doImpact(a,an); an.D=D; }

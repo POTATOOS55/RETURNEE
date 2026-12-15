@@ -1336,7 +1336,7 @@ const CREATURES = {
     look:{ desat:.5, mul:'#a49594', mulA:.7, lift:'#261719', liftA:.22 },
     idleMotion:'uncanny',
     attack:{
-      type:'reach', label:'팔 뻗기', pose:'attack', cues:[{t:0,sfx:'flesh'}],
+      type:'reach', label:'팔 뻗기', pose:'attack',
       timeline:{ marks:[0,190,250,340,450,720], names:['준비','전환','타격','유지','복귀'] },
       impactAt:250, hitstop:100, shake:18, fx:'claw', fxAt:'victim', sfx:'claw', warp:true, dmg:[9,15], ghost:'ash',
       reachGap:70,                // 팔끝이 상대 몸 앞면에서 몇 px 앞에서 멈출지 (팔 길이 자동 맞춤 ON 일 때)
@@ -4466,7 +4466,7 @@ function earlyDeath(u){      /* C6 VIS-12/23: 피격 유지 구간에서 곧바�
   if(u.team==='R'){ u.deathDone=true;
     const a=u.actor, st_=DEATH_STYLE(), x0=a.x; a.hold=null; a.charged=false; a.mark=null; a.anim={kind:'die',t:0,style:st_,dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}; stepActor0(a); return; }
   u.deathDone=true;
-  const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
+  const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
   const a=u.actor, x0=a.x; a.hold=null; a.charged=false; a.mark=null; startCreatureDeath(u); a.anim.x0=x0; stepActor0(a);
 }
 window.__earlyDeath=earlyDeath;
@@ -4491,7 +4491,7 @@ async function settleDeaths(){
   if(!dead.length){ if(BT.posDirty){ BT.posDirty=false; await relayoutSlide(380); } return; }
   await settledAnim(...dead);
   dead.forEach(u=>{ if(u.deathDone) return;   /* 귀환자 사망음 — 완전 파쇄자는 완전 파쇄음 우선(시험: FR.deathMode 'priority'|'both') */
-    if(u.team==='C'){ const k=({faceless:'flesh',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
+    if(u.team==='C'){ const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
     u.deathDone=true; { const st_=u.team==='C'?'fade':DEATH_STYLE(); u.actor.anim={kind:'die',t:0,style:st_,dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'?()=>retDeathSnd(u):null};
       if(u.team==='C'&&u.actor.def.poses.death&&u.actor.def.poses.residue) startCreatureDeath(u); }   /* 크리쳐: 깨짐 없이 천천히 사라짐 */ u.actor.hold=null; u.actor.charged=false; u.actor.mark=null; });
   await aw(WT(()=>dead.every(u=>u.actor.gone)));
