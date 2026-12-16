@@ -19,7 +19,7 @@ label{display:flex;gap:8px;align-items:center;font-size:13px;margin:0 0 20px;col
 <div class="grid" id="g"></div>
 </main>
 <script>
-var L=[['police','경찰관','A'],['emt','응급구조사','B'],['student','여학생','C'],['archer','양궁선수','D'],['dancer','무용수','E'],['diver','다이버','F'],['researcher','연구원','G'],['photographer','사진작가','H']];
+var L=[['police','SWAT','A'],['emt','응급구조사','B'],['student','여학생','C'],['archer','양궁선수','D'],['dancer','무용수','E'],['diver','다이버','F'],['researcher','연구원','G'],['photographer','사진작가','H']];
 var g=document.getElementById('g'), nt=document.getElementById('nt');
 L.forEach(function(x){var a=document.createElement('a');a.className='b';a.href=x[0]+'/index.html';a.innerHTML='<b>'+x[1]+'</b><span>'+x[0]+' · 장면 '+x[2]+'</span>';g.appendChild(a);});
 nt.onchange=function(){g.querySelectorAll('a').forEach(function(a){a.target=nt.checked?'_blank':'';});};

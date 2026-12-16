@@ -441,8 +441,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const RET = {
-    police: { name: '경찰관', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,
-      basic: { name: '경관봉' }, unique: { name: '보호', kind: 'guard', cd: 0, pos: 'front' }, special: { name: '초집중', kind: 'focus' } },
+    police: { name: 'SWAT', hp: 110, atk: 20, def: 6, spd: 10, hit: 95, eva: 5, crit: 5, numeric: ['atk', 'def'], prob: [], melee: true,
+      basic: { name: '삼단봉' }, unique: { name: '보호', kind: 'guard', cd: 0, pos: 'front' }, special: { name: '초집중', kind: 'focus' } },
     para: { name: '응급구조사', hp: 90, atk: 15, def: 3, spd: 11, hit: 90, eva: 5, crit: 5, numeric: ['atk', 'spd'], prob: [], melee: true,
       basic: { name: '손도끼' }, unique: { name: '응급처치', kind: 'aid', cd: 2 }, special: { name: '신체 과활성', kind: 'overdrive' } },
     student: { name: '여학생', hp: 75, atk: 17, def: 2, spd: 12, hit: 90, eva: 15, crit: 5, numeric: ['spd'], prob: ['eva'], melee: true,
@@ -1248,23 +1248,23 @@ const DEATH_CFG={
 };
 const CREATURES = {
   police: {
-    id:'police', kind:'returnee', name:'경찰관', weapon:'경관봉 (차단은 맨손)', side:'left', spriteFacing:+1, faceDir:+1,
+    id:'police', kind:'returnee', name:'SWAT', weapon:'삼단봉 + 소형 전술 방패 (차단은 맨손)', side:'left', spriteFacing:+1, faceDir:+1,
     size:0.2087, sizeRange:[0.14,0.34], baseX:PX,
     poses:{
-      idle: { src:'assets/v2/police_idle.webp', footY:1512, ax:501, feetX:501, scale:1, ox:0, oy:0, hip:737 },
-      windup: { src:'assets/v2/police_attack_ready.webp', footY:1246, ax:616, feetX:616, scale:1.114, ox:0, oy:0 },
-      attack: { src:'assets/v2/police_attack.webp', footY:1246, ax:606, feetX:606, scale:1.103, ox:0, oy:0, contact:[1224,951] },
-      fist: { src:'assets/v2/police_punch.webp', footY:1457, ax:489, feetX:489, scale:1.076, ox:0, oy:0, contact:[986,545] },
-      hit: { src:'assets/v2/police_hit.webp', footY:1477, ax:496, feetX:496, scale:1.005, ox:0, oy:0 },
-      guard: { src:'assets/v2/police_guard.webp', footY:1516, ax:510, feetX:510, scale:1, ox:0, oy:0, hip:737 }   /* C6 VIS-10: 보호 태세 대기 자세(표시 전용) */
+      idle: { src:'assets/v2/swat_idle.webp', footY:1519, ax:532, feetX:532, scale:1, ox:0, oy:0, hip:716 },
+      windup: { src:'assets/v2/swat_attack_ready.webp', footY:1248, ax:622, feetX:622, scale:1.1, ox:0, oy:0 },
+      attack: { src:'assets/v2/swat_attack.webp', footY:1245, ax:542, feetX:542, scale:1.1, ox:0, oy:0, contact:[1180,1175] },
+      hit: { src:'assets/v2/swat_hit.webp', footY:1382, ax:557, feetX:557, scale:1, ox:0, oy:0 },
+      guard: { src:'assets/v2/swat_guard.webp', footY:1248, ax:632, feetX:632, scale:1, ox:0, oy:0, hip:700 },   /* C6 VIS-10: 보호 태세 대기 자세(표시 전용) */
+      focus: { src:'assets/v2/swat_focus.webp', footY:1448, ax:483, feetX:483, scale:1, ox:0, oy:0, hip:800 }   /* 초집중 태세 대기 자세(표시 전용) */
     },
 
-    bodyHit:[582,502], hitPoint:[582,502], numAnchor:[522,325], numColor:'#ff6a6a', numPrefix:'-',
-    shadowW:443,
+    bodyHit:[690,540], hitPoint:[690,540], numAnchor:[560,330], numColor:'#ff6a6a', numPrefix:'-',
+    shadowW:480,
     look:{ desat:0, mul:'#ffffff', mulA:0, lift:'#3d282d', liftA:.20 },
     idleMotion:'breath',
     attack:{
-      type:'swing', label:'경관봉 내려치기', prepPose:'windup', pose:'attack',
+      type:'swing', label:'삼단봉 내려치기', prepPose:'windup', pose:'attack',
       timeline:{ marks:[0,80,250,330,500,800], names:['대기','준비','타격','유지','복귀'] },
       impactAt:300, backoff:14, overshoot:12, tension:1.0, stepIn:.30,
       hitstop:115, shake:19, fx:'thud', fxAt:'contact', sfx:'baton', dmg:[14,22], ghost:'white', knockMul:1.05
@@ -2537,7 +2537,7 @@ class Actor{
   }
   opponent(){ return acts().find(a=>a!==this&&a.def.kind!==this.def.kind)||ACTORS.find(a=>a!==this); }
   away(){ return -this.def.faceDir; }               // 피격 시 밀려나는 방향
-  restPose(){ return (this.charged&&this.def.poses.windup&&!this.softPrep)?'windup':'idle'; }   // 공격이 없을 때 돌아가는 자세 (준비 상태면 준비 자세)
+  restPose(){ return (this.charged&&this.def.poses.windup&&!this.softPrep)?'windup':(this.stance&&this.def.poses[this.stance]?this.stance:'idle'); }   // 공격이 없을 때 돌아가는 자세 (준비 상태면 준비 자세)
   // 이번 입력이 실제로 실행 가능한지 판단 (부작용 없음). 2턴 공격은 상태에 따라 1턴/2턴을 자동 선택하고, 불가능하면 null
   resolve(which){
     const base=this.def.attack;
@@ -3121,7 +3121,9 @@ function stepFlinch(a,an){                      // 차단 직후: 준비 자세�
   if(t>=260) return finish(a);
   a.pose='idle'; a.x=0; a.tint=null; a.mods={dx:R()*7*d, dy:R()*2*d, rot:R()*.8*d};
 }
-function stepActor(a){ stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&gu.guarding&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; } if(a.sleeping&&!a.gone&&a.def.poses.encounter){ a.pose='encounter'; } }
+function stepActor(a){ { const gu=(typeof BT!=='undefined'&&BT.units)?BT.units.find(u=>u.actor===a):null; let st=null; if(gu&&!gu.dead&&BT.phase!=='end'&&a.def.poses.focus){ if(gu.guarding) st='guard'; else if(gu.focusOn) st='focus'; } a.stance=st; }   /* 표시 태세 한 곳 결정(보호→보호 자세, 초집중→초집중 자세) */
+  stepActor0(a); if(a.def.poses.guard){ const gu=BT.units.find(u=>u.actor===a); a.guardOn=!!(gu&&gu.guarding&&!gu.dead&&BT.phase!=='end'); if(a.guardOn&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='guard'; }
+  if(a.stance==='focus'&&!a.anim&&!a.hold&&!a.gone&&a.pose==='idle'&&!a.charged) a.pose='focus'; if(a.sleeping&&!a.gone&&a.def.poses.encounter){ a.pose='encounter'; } }
 function stepActor0(a){
   const an=a.anim; a.xfade=null; if(a.gone) return;
   if(!an){
@@ -4162,7 +4164,7 @@ window.CH01_TESTS=[   // 통합 플레이 검수용 시험 편성(정식 본편 
 /* ---- 스킬 메타(화면용). 이름·쿨타임은 엔진 데이터에서 읽고, 설명문만 여기서 쓴다 ---- */
 const UTGT={guard:'ally',aid:'allyHurt',block:'enemyCharging',aim:'enemy',exploit:'enemy',threat:'enemy',snap:'ally',none:null}, STGT={precise:'enemy',track:'enemy',analyze:'enemy',handoff:'ally'};
 const UICON={guard:'guard',block:'block'};
-const UDESC={ guard:'(경찰관 고유) 아군 1명 지정 · 그 아군이 받는 보호 가능한 첫 공격을 대신 맞음(피해 ×0.75) · 전열 전용 · 내 다음 차례까지',
+const UDESC={ guard:'(SWAT 고유) 아군 1명 지정 · 그 아군이 받는 보호 가능한 첫 공격을 대신 맞음(피해 ×0.75) · 전열 전용 · 내 다음 차례까지',
   aid:'(응급구조사 고유) 아군 1명 HP +30 · 쿨타임 2', block:'(여학생 고유) 준비 중인 차단 가능 공격 취소 · 전열 전용 · 쿨타임 2',
   aim:'(양궁선수 고유) 적 전체 중 1체 · 피해 ×1.6 · 치명타 +25%p · 쿨타임 2',
   exploit:'(다이버 고유) 근접 전열 적 단일 · 피해 ×1.3 · 대상이 준비 행동 중이면 ×1.6 (준비는 취소되지 않음) · 쿨타임 2',
@@ -4170,7 +4172,7 @@ const UDESC={ guard:'(경찰관 고유) 아군 1명 지정 · 그 아군이 받�
   snap:'(사진작가 고유·시험) 다른 생존 아군 1명 지정 · 그 아군의 고유 스킬 쿨타임 −2(0 미만 불가) + 특수능력 충전 +20(상한 100, 시험값) · 피해·추가 행동·파쇄도 증가 없음 · 쿨타임 감소와 충전 모두 의미 없는 아군(쿨타임 0·충전 100)은 지정 불가 · 나는 고유 스킬 공통 충전 +20 · 쿨타임 3',
   none:'(고유 — 미확정) 현재 사용 불가',
   sweep:'(무용수 고유·시험안) 맨 앞 크리처 최대 2개체(칸 수 무관) · 대상별 피해 ×0.7(시험 0.6/0.7/0.8) · 대상별 독립 명중·치명 · 쿨타임 2' };
-const SDESC={ focus:'(경찰관 특수) 다음 내 차례까지 받는 피해 절반 · 단일 물리 공격을 받으면 반격 1회 · 충전 100% · 파쇄도 +10%p',
+const SDESC={ focus:'(SWAT 특수) 다음 내 차례까지 받는 피해 절반 · 단일 물리 공격을 받으면 반격 1회 · 충전 100% · 파쇄도 +10%p',
   overdrive:'(응급구조사 특수) 아군 전체 HP +25 · 충전 100% · 파쇄도 +10%p', sense:'(여학생 특수) 아군 전체가 다음 회피 가능 공격 1회를 회피 · 충전 100% · 파쇄도 +10%p',
   precise:'(양궁선수 특수) 적 전체 중 1체 · 피해 ×2.8 · 회피 불가 · 충전 100% · 파쇄도 +10%p',
   analyze:'(연구원 특수) 적 1체 · 즉시 일반 공격 1회(×1.0) 후 분석 부여 — 그 적이 받는 물리 피해 +20%(시험 15/20/25) · 내 다음 정상 차례 시작까지 · 정신 피해 제외 · 중첩·전파 없음 · 충전 100% · 파쇄도 +10%p',
@@ -4323,7 +4325,7 @@ function setPlan(e){
 }
 function onDeathDisplay(v){
   BT.units.forEach(x=>{ if(x.guarding===v.uid) x.guarding=null; if(x.guardBy===v.uid) x.guardBy=null; if(x.sens===v.uid) x.sens=null; });
-  v.guarding=null; v.guardBy=null; v.defending=false; v.counter=false; v.plan=null;
+  v.guarding=null; v.guardBy=null; v.defending=false; v.counter=false; v.focusOn=false; v.plan=null;
   if(v.team==='C'){ v.actor.charged=false; v.actor.softPrep=false; v.actor.mark=null; v.actor.lethalU=v; } else if(v.team==='R'){ v.actor.lethalU=v; }
   BT.units.forEach(c=>{ if(c.plan&&c.plan.targets&&c.plan.targets.includes(v.uid)&&!c.plan.prep) c.plan.targets=c.plan.targets.filter(t=>t!==v.uid); });
 }
@@ -4374,7 +4376,7 @@ function applyState(e,vis){                           // 이벤트 하나의 "�
     case 'track': { const u=U_(e.unit), t=U_(e.target); u.track={target:t.uid,left:e.left}; if(vis) numAt(t,'표식','#e6c07a','blk',-30); blog(`${u.name} 고정 추적 — ${t.name} 표식 (남은 ${e.left}회)`); break; }
     case 'track_tick': { const u=U_(e.unit); if(u.track) u.track.left=e.left; blog(`${u.name} 추적 남은 ${e.left}회`); break; }
     case 'track_end': { const u=U_(e.unit); if(u) u.track=null; blog(`${u?u.name:'?'} 추적 종료 (${e.why==='target_dead'?'대상 사망':'횟수 소진'})`); break; }
-    case 'focus': { const u=U_(e.unit); u.counter=true; u.defending=true; if(vis) numAt(u,'초집중','#e6c07a','blk'); break; }
+    case 'focus': { const u=U_(e.unit); u.counter=true; u.defending=true; u.focusOn=true; if(vis) numAt(u,'초집중','#e6c07a','blk'); break; }
     case 'sense': { BT.units.forEach(x=>{ if(x.team==='R'&&!x.dead) x.sens=e.unit; }); if(vis) numAt(U_(e.unit),'감각 확장','#a8d0e0','blk'); break; }
     case 'swap': { const i=RA.indexOf(e.a), j=RA.indexOf(e.b); if(i>=0&&j>=0){ RA[i]=e.b; RA[j]=e.a; } BT.posDirty=true; blog(`${U_(e.a).name} ↔ ${U_(e.b).name} 자리 교대${e.why==='twist'?' (뒤틀린 진형)':''}`); break; }
     case 'swap_void': { const u=U_(e.a); blog(`자리 뒤틀림 무효 — ${{protect:'보호로 막힘',dodge:'공격이 빗나감',dead:'대상 사망',no_partner:'교대 상대 없음'}[e.why]||e.why}`); break; }
@@ -4523,7 +4525,7 @@ async function playEv(e,grp){
       BT.blackout=0; BT.noise=0; blog((u&&DSP.creature(u.kind).wakeLog)||((u?u.name:'')+'이(가) 눈을 떴다')); await sleep(600); BT.busy=false; break; }
     case 'order': BT.order=e.order.map(i=>'u_'+i); e.order.forEach(i=>{ const u=U_(i); if(u) u.spd=e.spd[i]; }); BT.units.forEach(x=>{x.delay=false;}); (e.delayed||[]).forEach(i=>{const d=U_(i); if(d) d.delay=true;}); blog('행동 순서: '+e.order.map(i=>U_(i).name+((e.delayed||[]).includes(i)?'(지연)':'')).join(' → ')); await sleep(300); break;
     case 'telegraph': setPlan(e); break;
-    case 'turn': { const u=U_(e.unit); if(e.extra){ BT.extra={from:'u_'+e.from,to:u.uid}; blog(`양도 행동 — ${u.name} (정상 턴 아님 · 충전·만료 처리 없음)`); } else BT.extra=null; if(!e.extra){ if(!e.held) u.defending=false; u.counter=false; u.sever=false; BT.units.forEach(x=>{ if(x.sens===u.uid) x.sens=null; }); }
+    case 'turn': { const u=U_(e.unit); if(e.extra){ BT.extra={from:'u_'+e.from,to:u.uid}; blog(`양도 행동 — ${u.name} (정상 턴 아님 · 충전·만료 처리 없음)`); } else BT.extra=null; if(!e.extra){ if(!e.held) u.defending=false; u.counter=false; u.focusOn=false; u.sever=false; BT.units.forEach(x=>{ if(x.sens===u.uid) x.sens=null; }); }
       if(e.extra){ BT.doneIds=BT.order.slice(0,Math.max(0,BT.order.indexOf('u_'+e.from))+1); } else BT.doneIds=BT.order.slice(0,Math.max(0,BT.order.indexOf(u.uid))); BT.cur=u.uid; break; }
     case 'forfeit': { const u=U_(e.unit); blog(`${u.name} 행동 포기 (혼란)`); numAt(u,'행동 포기','#b8a0b0','blk'); BT.doneIds.push(u.uid); await sleep(500); break; }
     case 'forfeit_roll': blog(`${U_(e.unit).name} — 이번 라운드 행동 포기 판정`); break;
@@ -4692,7 +4694,7 @@ function shadowApply(){   // 아직 연출하지 않은 확정 이벤트까지 �
     else if(e.t==='end'){ h.plans={}; h.prepped={}; }
   }
 }
-const DISP=['defending','counter','sever','sens','analyzed','threat','delay','obsess','track','guardBy','guarding','lapse','confuse','ff'];
+const DISP=['focusOn','defending','counter','sever','sens','analyzed','threat','delay','obsess','track','guardBy','guarding','lapse','confuse','ff'];
 function dispState(){ const o={}; BT.units.forEach(u=>{ const a=u.actor, d={actor:{charged:!!a.charged,softPrep:!!a.softPrep,hold:a.hold||null}}; DISP.forEach(k=>{ d[k]=u[k]===undefined?null:u[k]; }); o[u.eid]=d; }); return o; }
 function makeSnapshot(need,shown){   // shown: 연출까지 끝난 시점(화면 표시값을 그대로 보관)
   return { v:1, await:need||null, seed:BT.seed, preset:BT.cfg.preset, es:cloneEngine(ES),
@@ -4760,7 +4762,7 @@ function restoreView(snap){   // 확정 상태를 화면 사본에 그대로 옮
       return; }
     u.shattered=u.team==='R'&&eu.shatter>=100; u._full=eu.charge>=100; u._pst=shStage(eu.shatter||0);
     const fx=eu.fx||{};
-    if(u.team==='R'){ u.defending=!!(fx.defend||fx.focus); u.counter=!!fx.focus; u.sever=!!fx.sever; u.sens=fx.sens?fx.sens.by:null; u.delay=!!fx.delay; u.lapse=!!fx.lapse; u.confuse=fx.confuse||null;
+    if(u.team==='R'){ u.defending=!!(fx.defend||fx.focus); u.counter=!!fx.focus; u.focusOn=!!fx.focus; u.sever=!!fx.sever; u.sens=fx.sens?fx.sens.by:null; u.delay=!!fx.delay; u.lapse=!!fx.lapse; u.confuse=fx.confuse||null;
       u.obsess=fx.obsess&&fx.lastTarget?pre(fx.lastTarget):null; u.ff=fx.ff||null; u.track=fx.track?{target:pre(fx.track.target),left:fx.track.left}:null; u.guarding=pre(fx.guarding); u.guardBy=pre(fx.guardedBy); }
     else { u.analyzed=!!fx.analyzed; u.threat=fx.threat?fx.threat.red:null; if(eu.phase>=2) window.__bPhase2=true; }
   });
@@ -4969,7 +4971,7 @@ BT.pick=function(cx,cy){            // 화면 좌표 → 유효 대상 유닛 ui
 /* ================================================================== 임시 UI */
 function buildCfgPanel(wrap,before){
   const d=document.createElement('details'); d.id='btCfg'; d.className='uidev'; d.open=true;
-  const R_=[['police','경찰관'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
+  const R_=[['police','SWAT'],['para','응급구조사'],['student','여학생'],['archer','양궁선수'],['dancer','무용수'],['diver','다이버'],['researcher','연구원'],['photographer','사진작가']];
   d.innerHTML=`<summary>수동 전투 시험 설정 (적용하면 새 전투가 시작돼요)</summary><div class="uigrid">
     <label>적 구성<select id="cfgPreset">${Object.keys(BATTLE_PRESETS).map(k=>`<option ${k===BT.cfg.preset?'selected':''}>${k}</option>`).join('')}</select></label>
     <label>집합체 HP<select id="cfgBoss"><option value="360">360 (기본)</option><option value="400">400 (비교)</option></select></label>
@@ -5193,7 +5195,7 @@ const UI_CFG={
 };
 const UI_CFG_DEFAULT=JSON.parse(JSON.stringify(UI_CFG));
 const HUD_ID={police:'police',paramedic:'paramedic',student:'student',archer:'archer',dancer:'dancer',diver:'diver',researcher:'researcher',photographer:'photographer'};
-const PORT_NAME={police:'경찰관',paramedic:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
+const PORT_NAME={police:'SWAT',paramedic:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
 
 /* ---- 로딩 / 유효 영역 ---- */
 UIS.load=async function(){
@@ -6013,12 +6015,12 @@ const UI_FIELDS=[
  ['초상화 HUD',null],['HUD X','hud.x',-100,400,1],['HUD Y','hud.y',300,700,1],['HUD 전체 크기(폭)','hud.w',240,520,2],
  ['이름 글자 크기','hudText.nameSize',12,34,1],['이름 X(비율)','hudText.nameX',0,.5,.005],['이름 Y(비율)','hudText.nameY',0,.3,.005],
  ['파쇄도 글자 크기','hudText.shValSize',10,34,1],['파쇄도 X(비율)','hudText.shX',0,.5,.005],['파쇄도 Y(비율)','hudText.shY',.3,.8,.005],
- ['초상화 · 경찰관 X','portrait.police.cx',300,950,2],['경찰관 눈 높이 Y','portrait.police.cy',700,1100,2],['경찰관 확대','portrait.police.zoom',1,2,.01],
+ ['초상화 · SWAT X','portrait.police.cx',300,950,2],['SWAT 눈 높이 Y','portrait.police.cy',700,1100,2],['SWAT 확대','portrait.police.zoom',1,2,.01],
  ['응급구조사 X','portrait.paramedic.cx',300,950,2],['응급구조사 Y','portrait.paramedic.cy',700,1100,2],['응급구조사 확대','portrait.paramedic.zoom',1,2,.01],
  ['여학생 X','portrait.student.cx',300,950,2],['여학생 Y','portrait.student.cy',700,1100,2],['여학생 확대','portrait.student.zoom',1,2,.01],
  ['양궁선수 X','portrait.archer.cx',300,950,2],['양궁선수 Y','portrait.archer.cy',700,1100,2],['양궁선수 확대','portrait.archer.zoom',1,2,.01],
- ['파쇄도(실제 값) · 경찰관','test.police.shatter',0,99,1],['파쇄도 · 응급구조사','test.paramedic.shatter',0,99,1],['파쇄도 · 여학생','test.student.shatter',0,99,1],['파쇄도 · 양궁선수','test.archer.shatter',0,99,1],['파쇄도 · 무용수','test.dancer.shatter',0,99,1],['파쇄도 · 다이버','test.diver.shatter',0,99,1],['파쇄도 · 연구원','test.researcher.shatter',0,99,1],['파쇄도 · 사진작가','test.photographer.shatter',0,99,1],
- ['특수 능력 충전(실제 값) · 경찰관','test.police.charge',0,100,1],['충전 · 응급구조사','test.paramedic.charge',0,100,1],['충전 · 여학생','test.student.charge',0,100,1],['충전 · 양궁선수','test.archer.charge',0,100,1],['충전 · 무용수','test.dancer.charge',0,100,1],['충전 · 다이버','test.diver.charge',0,100,1],['충전 · 연구원','test.researcher.charge',0,100,1],['충전 · 사진작가','test.photographer.charge',0,100,1],
+ ['파쇄도(실제 값) · SWAT','test.police.shatter',0,99,1],['파쇄도 · 응급구조사','test.paramedic.shatter',0,99,1],['파쇄도 · 여학생','test.student.shatter',0,99,1],['파쇄도 · 양궁선수','test.archer.shatter',0,99,1],['파쇄도 · 무용수','test.dancer.shatter',0,99,1],['파쇄도 · 다이버','test.diver.shatter',0,99,1],['파쇄도 · 연구원','test.researcher.shatter',0,99,1],['파쇄도 · 사진작가','test.photographer.shatter',0,99,1],
+ ['특수 능력 충전(실제 값) · SWAT','test.police.charge',0,100,1],['충전 · 응급구조사','test.paramedic.charge',0,100,1],['충전 · 여학생','test.student.charge',0,100,1],['충전 · 양궁선수','test.archer.charge',0,100,1],['충전 · 무용수','test.dancer.charge',0,100,1],['충전 · 다이버','test.diver.charge',0,100,1],['충전 · 연구원','test.researcher.charge',0,100,1],['충전 · 사진작가','test.photographer.charge',0,100,1],
  ['행동 버튼',null],['버튼 X','btn.x',0,700,1],['버튼 아래 여백','btn.bottom',0,120,1],['버튼 폭','btn.w',110,260,1],['열 수','btn.cols',1,5,1],['가로 간격','btn.gapX',0,30,1],['세로 간격','btn.gapY',0,30,1],['글자 크기','btn.fs',12,30,1],['아이콘 크기','btn.icon',14,48,1],
  ['HP 바 · 상태',null],['아군 HP 바 폭','hp.ally.w',120,320,2],['아군 발밑 간격','hp.ally.dy',-20,60,1],['아군 교차 배치 높이','hp.ally.stagger',0,60,1],['3번 칸 HP 바 X 이동','hp.ally.dx3',-100,100,1],['4번 칸 HP 바 X 이동','hp.ally.dx4',-100,100,1],['적 HP 바 폭','hp.enemy.w',160,420,2],['적 발밑 간격','hp.enemy.dy',-20,60,1],['이름 크기','hp.nameSize',10,24,1],['HP 수치 크기','hp.numSize',8,20,.5],['상태 아이콘 크기','hp.iconSize',16,44,1],
  ['마커',null],['마커 크기','mk.scale',1,4,.05],['선택 대상 불투명도','mk.alpha',0,1,.05],['선택 가능 대상 불투명도','mk.validAlpha',0,1,.05],
@@ -6795,7 +6797,7 @@ const ENGINE=()=>window.Engine;
 
 /* ================================================================== 데이터 */
 const IDS=['police','para','student','archer','dancer','diver','photographer','researcher'];
-const NAME={police:'경찰관',para:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',photographer:'사진작가',researcher:'연구원'};
+const NAME={police:'SWAT',para:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',photographer:'사진작가',researcher:'연구원'};
 const ROLE={police:'수호형',para:'지원형',student:'개입형',archer:'공격형',dancer:'반격형',diver:'추적형',researcher:'약화형',photographer:'전술형'};   // 선택 화면 승인 역할 유형(마스터 §)
 const ART={police:'police',para:'emt',student:'student',archer:'archer',dancer:'dancer',diver:'diver',photographer:'photographer',researcher:'researcher'};
 const POR={police:'portrait_police_eyes_default.png',para:'portrait_emt_eyes_default.png',student:'portrait_student_eyes_default.png',archer:'portrait_archer_eyes_default.png',dancer:'portrait_dancer_eyes_default.png',diver:'portrait_diver_eyes_default.png',photographer:'portrait_photographer_eyes_default.webp',researcher:'portrait_researcher_eyes_default.png'};
@@ -8841,7 +8843,7 @@ Object.assign(window.S8DATA.LINES,{
  *  - 스텝 종류: dlg(고정 화자 대화창) · ret(귀환자 슬롯 대사) · nar(나레이션) · fx(연출 지시, 대화창에 출력하지 않음) */
 (function(root){
 'use strict';
-const NAME_KO={police:'경찰관',para:'응급구조사',student:'여학생',archer:'양궁 선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
+const NAME_KO={police:'SWAT',para:'응급구조사',student:'여학생',archer:'양궁 선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
 const ID_OF=Object.fromEntries(Object.entries(NAME_KO).map(([k,v])=>[v,k]));
 const IDS=Object.keys(NAME_KO);
 const ids=arr=>arr.map(n=>ID_OF[n]||n);
@@ -9099,8 +9101,8 @@ ACT.proEnd=function(S){ const st=S.story; if(!st||st.ph!=='SC08') return why('�
  *  - 대사창 CSS 값은 프롤로그 style.css(#dlg/#nameplate/#dlgText/#next/.tick/#dlgTopLine)와 동일. 1920×1080 가상 무대(.st)를 #b8(1280×720)에 맞춰 축소.
  *  - 모든 규칙은 #b8 안으로 한정(전투·거점 UI 무영향). 폰트는 프롤로그 HeirOfLight woff2를 별도 이름(RT8Heir)으로 로드해 #b8 .st 안에서만 사용.
  *  - 표시 인원은 최대 3명(실제 등장 인원과 구분). 스토리 진행·저장·원고 데이터는 변경하지 않는다(표시 계층만). */
-const DISP={police:'경찰관',para:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};   // 화면 표시명(내부 ID·원고 키 불변)
-const SM={"police":{"w":724,"h":2172,"bb":[17,8,716,2163]},"para":{"w":724,"h":2172,"bb":[16,8,709,2161]},"student":{"w":793,"h":1983,"bb":[36,8,728,1950]},"archer":{"w":724,"h":2172,"bb":[13,10,721,2162]},"dancer":{"w":724,"h":2172,"bb":[41,5,699,2166]},"diver":{"w":725,"h":2170,"bb":[24,5,690,2160]},"researcher":{"w":724,"h":2172,"bb":[10,5,713,2170]},"photographer":{"w":724,"h":2171,"bb":[28,3,718,2165]}};
+const DISP={police:'SWAT',para:'응급구조사',student:'여학생',archer:'양궁선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};   // 화면 표시명(내부 ID·원고 키 불변)
+const SM={"police":{"w":724,"h":2172,"bb":[26,7,702,2164]},"para":{"w":724,"h":2172,"bb":[16,8,709,2161]},"student":{"w":793,"h":1983,"bb":[36,8,728,1950]},"archer":{"w":724,"h":2172,"bb":[13,10,721,2162]},"dancer":{"w":724,"h":2172,"bb":[41,5,699,2166]},"diver":{"w":725,"h":2170,"bb":[24,5,690,2160]},"researcher":{"w":724,"h":2172,"bb":[10,5,713,2170]},"photographer":{"w":724,"h":2171,"bb":[28,3,718,2165]}};
 const STW={1:[960],2:[560,1360],3:[400,960,1520],4:[270,730,1190,1650]}, STS={1:.92,2:.80,3:.72,4:.68}, TOP=43, TYPE_MS=55;
 const css=`@font-face{font-family:"RT8Heir";src:url(assets/story/heir.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
 #b8{position:absolute;inset:0;z-index:30;background:#000;overflow:hidden;cursor:pointer;font-family:"Noto Sans KR",sans-serif;--blood:#7a1e25}

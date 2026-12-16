@@ -363,7 +363,7 @@
     if (warmed || DEV) return; warmed = true;
     var list = ['audio/bgm_select_loop.mp3','audio/sfx_ui_select.mp3','audio/sfx_text_shatter.mp3','audio/sfx_confirm_impact.mp3','audio/sfx_fracture_count.wav',
       'fonts/NotoSerifKR-Medium.subset.woff2','fonts/NotoSerifKR-SemiBold.subset.woff2','fonts/Pretendard-Regular.subset.woff2','fonts/Pretendard-Medium.subset.woff2',
-      'bg.png','concept.jpg','police.png','emt.png','student.png','archer.png','selection_dancer.png','selection_diver.png','selection_researcher.png','selection_photographer.webp','selection_info_frame.png','debris_small.png','debris_medium.png','debris_rebar.png',
+      'bg.png','concept.jpg','emt.png','student.png','archer.png','selection_dancer.png','selection_diver.png','selection_researcher.png','selection_photographer.webp','selection_info_frame.png','debris_small.png','debris_medium.png','debris_rebar.png',
       'digits/dpercent.png'].concat([0,1,2,3,4,5,6,7,8,9].map(function(n){ return 'digits/d'+n+'.png'; })).map(function(p){ return 'select/assets/'+p; }).concat(['prologue/_core/index.html']);   // 개별 프롤로그 엔진도 미리 받아 둠(확정 연출 후 로딩 지연 방지)
     (function next(i){
       if (i >= list.length || (FLOW.state !== 'title' && FLOW.state !== 'select')) return;
