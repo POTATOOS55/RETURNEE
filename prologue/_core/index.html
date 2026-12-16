@@ -1002,7 +1002,7 @@ async function seq04(){
   await D.say('“누구 계십니까?”');
   await D.dlgHide();
   await D.wait(2200);                                          // 응답 없는 정적 — 바람 소리만 유지 (서류 마찰음은 생략)
-  if (NARR.n04.on){ D.cue('page', { offset:0.5, dur:2.0, fadeIn:0.1, fadeOut:0.6 }); await D.narr('n04', NARR.n04.text); await D.dlgHide(); await D.wait(250); }   // 응답 없음 + 경관봉 확보·퇴장
+  if (NARR.n04.on){ D.cue('page', { offset:0.5, dur:2.0, fadeIn:0.1, fadeOut:0.6 }); await D.narr('n04', NARR.n04.text); await D.dlgHide(); await D.wait(250); }   // 응답 없음 + 삼단봉·방패 확보·퇴장
   const stepsAt = ACX ? ACX.currentTime + 0.02 + Math.max(0,TIM.stepsMs)/1000 : 0;
   D.cue('steps', { offset:0.2, dur:3.4, fadeIn:0.05, fadeOut:0.8, when:stepsAt });   // 퇴장과 함께 발걸음
   const exit = D.charOut(1100, 150);
@@ -2580,13 +2580,13 @@ $('#copyBtn').onclick = async ()=>{
 };
 
 const NARR = {
-  n01:{ on:true,  label:'SEQ01 눈을 뜸',        text:'낯설게 변한 경찰서에서 눈을 뜬다.' },
+  n01:{ on:true,  label:'SEQ01 눈을 뜸',        text:'낯설게 변한 체육관 한가운데서 눈을 뜬다.' },
   n02:{ on:false, label:'SEQ02 기억 (생략 가능)', text:'마지막 기억을 떠올려 보지만, 아무것도 생각나지 않는다.' },
-  n03a:{ on:true, label:'SEQ03 거울 발견',      text:'출입문 옆을 지나다 거울에 비친 자신의 모습을 발견한다.' },
+  n03a:{ on:true, label:'SEQ03 거울 발견',      text:'장비 보관대 옆을 지나다 거울에 비친 자신의 모습을 발견한다.' },
   n03b:{ on:true, label:'SEQ03 갈라진 동공',    text:'한쪽 동공이 깨진 유리처럼 갈라져 있다.' },
-  n04:{ on:true,  label:'SEQ04 총 수색·경관봉',  text:'대답은 돌아오지 않는다. 총을 찾는다. 없다.\n눈에 보이는 경관봉을 챙겨 나간다.' },
-  n05a:{ on:true, label:'SEQ05 달라진 거리',    text:'밖으로 나오자, 익숙했던 거리는 전혀 다른 모습으로 변해 있다.' },
-  n05b:{ on:true, label:'SEQ05 방송 방향 이동', text:'경관봉을 고쳐 쥐고 방송이 들려오는 방향으로 걸음을 옮긴다.' },
+  n04:{ on:true,  label:'SEQ04 총 수색·삼단봉',  text:'대답은 돌아오지 않는다. 총을 찾는다. 없다.\n눈에 보이는 삼단봉과 전술 방패를 챙겨 나간다.' },
+  n05a:{ on:true, label:'SEQ05 달라진 거리',    text:'밖으로 나오자, 거점 앞에 선 차량과 바리케이드 너머로 익숙했던 거리가 전혀 다른 모습으로 변해 있다.' },
+  n05b:{ on:true, label:'SEQ05 방송 방향 이동', text:'삼단봉을 고쳐 쥐고 방송이 들려오는 방향으로 걸음을 옮긴다.' },
 };
 const MIX_SPEC = [
   { k:'windIn',  label:'바람 (실내)',  min:0, max:200, step:1, unit:'%' },
