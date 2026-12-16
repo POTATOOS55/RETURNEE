@@ -8843,7 +8843,7 @@ Object.assign(window.S8DATA.LINES,{
  *  - 스텝 종류: dlg(고정 화자 대화창) · ret(귀환자 슬롯 대사) · nar(나레이션) · fx(연출 지시, 대화창에 출력하지 않음) */
 (function(root){
 'use strict';
-const NAME_KO={police:'SWAT',para:'응급구조사',student:'여학생',archer:'양궁 선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
+const NAME_KO={police:'경찰관',para:'응급구조사',student:'여학생',archer:'양궁 선수',dancer:'무용수',diver:'다이버',researcher:'연구원',photographer:'사진작가'};
 const ID_OF=Object.fromEntries(Object.entries(NAME_KO).map(([k,v])=>[v,k]));
 const IDS=Object.keys(NAME_KO);
 const ids=arr=>arr.map(n=>ID_OF[n]||n);
