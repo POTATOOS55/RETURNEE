@@ -6286,7 +6286,10 @@ A2.load=async function(){
 function put2(k,x,y,w,h,al){ const c=A2.cv[k]; if(!c) return; const s=shrinkTo(c,'a2'+k,w*dpr,h*dpr); if(al!==undefined){ ctx.save(); ctx.globalAlpha*=al; ctx.drawImage(s,x,y,w,h); ctx.restore(); } else ctx.drawImage(s,x,y,w,h); }
 A2.put=put2;
 function recolor(c,fn){ const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; const g=o.getContext('2d'); g.drawImage(c,0,0); const im=g.getImageData(0,0,o.width,o.height), d=im.data; for(let i=0;i<d.length;i+=4){ if(d[i+3]===0) continue; const r=fn(d[i],d[i+1],d[i+2]); d[i]=r[0]; d[i+1]=r[1]; d[i+2]=r[2]; } g.putImageData(im,0,0); return o; }
+function warmDark(g){ return (r,gg,b)=>{ const L=.299*r+.587*gg+.114*b, t=Math.max(0,Math.min(1,(150-L)/90)); return [r*(1+(g[0]-1)*t),gg*(1+(g[1]-1)*t),b*(1+(g[2]-1)*t)]; }; }
 A2.buildTints=function(){
+  // 시안의 검은색은 따뜻한 갈색 기운의 검정 — 회색기가 도는 버튼 안쪽·슬롯 안쪽을 눌러 맞춤
+  A2.cv.btn=recolor(A2.cv.btn,warmDark([.66,.56,.52])); A2.cv.slot=recolor(A2.cv.slot,warmDark([.62,.57,.52])); A2.cv.gauge=recolor(A2.cv.gauge,warmDark([.7,.6,.56]));
   A2.cv.btnD=recolor(A2.cv.btn,(r,g,b)=>{ const L=.299*r+.587*g+.114*b; return [(L+(r-L)*.55)*.68,(L+(g-L)*.55)*.68,(L+(b-L)*.55)*.68]; });
   const sat=.36, br=.72;                       // 지시서 초기 시험값: 행동 아이콘 밝기 80%, 채도 46%
   A2.ic={}; for(const k of ['atk','def','swap','inn','tech','spec']) A2.ic[k]=recolor(A2.cv[k],(r,g,b)=>{ const L=.299*r+.587*g+.114*b; return [(L+(r-L)*sat)*br,(L+(g-L)*sat)*br,(L+(b-L)*sat)*br]; });
@@ -6310,7 +6313,7 @@ function hudFrame(){ const key=dpr+'|'+HG.w; if(_hud&&_hud.k===key) return _hud.
   const full=shrinkTo(A2.cv.hud,'a2hudfull',A2.cv.hud.width*SK*dpr,A2.cv.hud.height*SK*dpr), k=full.width/A2.cv.hud.width;
   const c=document.createElement('canvas'); c.width=Math.round(HG.w*dpr); c.height=Math.round(HG.h*dpr); const g=c.getContext('2d'); g.imageSmoothingQuality='high';
   for(const s of L) g.drawImage(full,(s.a-HSRC[0])*k,0,(s.b-s.a)*k,full.height,(s.dx-HG.x0)*dpr,0,s.dw*dpr+.6,c.height);
-  { const im=g.getImageData(0,0,c.width,c.height), d=im.data; for(let i=0;i<d.length;i+=4){ if(d[i+3]===0) continue; d[i]=Math.min(255,d[i]*1.3+6); d[i+1]=Math.min(255,d[i+1]*1.26+5); d[i+2]=Math.min(255,d[i+2]*1.2+4); } g.putImageData(im,0,0); }   // 축소로 눌린 금속 하이라이트 복원(시안 밝기)
+  { const im=g.getImageData(0,0,c.width,c.height), d=im.data; for(let i=0;i<d.length;i+=4){ if(d[i+3]===0) continue; const L=.299*d[i]+.587*d[i+1]+.114*d[i+2], f=L<45?.38:L<115?.38+(L-45)/70*.92:1.3; d[i]=Math.min(255,d[i]*f); d[i+1]=Math.min(255,d[i+1]*(f*.97)); d[i+2]=Math.min(255,d[i+2]*(f*.92)); } g.putImageData(im,0,0); }   // 축소로 눌린 금속 하이라이트 복원(시안 밝기)
   _hud={k:key,c}; return c; }
 /* 패널 안쪽(콘텐츠) 영역 — 프레임 원본 좌표를 같은 매핑으로 변환 */
 const P_SRC={ L:[60,560], C:[610,1585], R:[1665,2128], y:[286,466] };
@@ -6358,7 +6361,7 @@ A2.gaugeBox=(x,y,w)=>{ const h=w*(A2.cv.gauge.height/A2.cv.gauge.width); return 
 function fillGauge(G,frac,col,al,opt){ ctx.save(); ctx.globalAlpha*=al===undefined?1:al; const w=G.iw*clamp(frac,0,1); if(w>.4){ ctx.fillStyle=col; ctx.fillRect(G.ix,G.iy,w,G.ih);
     const gl=ctx.createLinearGradient(0,G.iy,0,G.iy+G.ih); gl.addColorStop(0,'rgba(255,255,255,.14)'); gl.addColorStop(.55,'rgba(255,255,255,0)'); gl.addColorStop(1,'rgba(0,0,0,.25)'); ctx.fillStyle=gl; ctx.fillRect(G.ix,G.iy,w,G.ih); }
   ctx.restore(); }
-function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#14100f'; ctx.fillRect(0,HUDX.y0,W,HUDX.h); ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
+function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#1c1612'; ctx.fillRect(0,HUDX.y0,W,HUDX.h); ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
 
 function stageFlash(u){ const s=shStage(u.shatter), o=A2.st[u.uid]||(A2.st[u.uid]={s,t:-1e9}); if(s>o.s) o.t=BT.clock; o.s=s; return clamp(1-(BT.clock-o.t)/900,0,1); }
 function hudLeft(me,al){
@@ -6433,13 +6436,16 @@ function targetUid(){ const me=unitOf(BT.cur), shownRet=me&&me.team==='R'?me.uid
 function hudRight(){
   const P=panels().R, x=P.x, w=P.w, t=targetUid(), u=t.uid?unitOf(t.uid):null, hx=x+8, ry=P.y;
   ctx.save();
-  A2T(t.mode==='pin'?'대상 정보 · 선택됨':'대상 정보',hx,ry+11,SZ.head,'#cfc6bb','left',1.6);
+  { const tx=hx-6, ty=ry-2, tw=Math.min(w*.62,190), th=21, sl=11, g=ctx.createLinearGradient(tx,0,tx+tw,0); g.addColorStop(0,'rgba(124,30,36,.82)'); g.addColorStop(.55,'rgba(78,20,25,.55)'); g.addColorStop(1,'rgba(40,10,14,0)');
+    ctx.save(); ctx.beginPath(); ctx.moveTo(tx+sl,ty); ctx.lineTo(tx+tw,ty); ctx.lineTo(tx+tw,ty+th); ctx.lineTo(tx,ty+th); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+    const lg=ctx.createLinearGradient(tx,0,tx+tw,0); lg.addColorStop(0,'rgba(206,70,76,.9)'); lg.addColorStop(1,'rgba(150,40,46,0)'); ctx.strokeStyle=lg; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(tx+tw,ty+.6); ctx.lineTo(tx+sl,ty+.6); ctx.lineTo(tx,ty+th-.6); ctx.lineTo(tx+tw,ty+th-.6); ctx.stroke(); ctx.restore(); }
+  A2T(t.mode==='pin'?'대상 정보 · 선택됨':'대상 정보',hx+10,ry+13,SZ.head,'#d8cfc3','left',1.6);
   if(!u){ A2T('아군이나 적에 마우스를 올리면 정보가 표시됩니다.',hx,ry+44,SZ.desc,'#7a736c','left',1.6); ctx.restore(); return; }
   const ally=u.team==='R', nm=dispName(u), ncol=ally?COL.ally:COL.enemy, hv=Math.max(0,Math.ceil(u.hv!==undefined?u.hv:u.hp));
-  A2Fit(nm,hx,ry+36,SZ.tname,14,w-24,ncol,'left',1.8);
-  ctx.strokeStyle='rgba(120,110,112,.45)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(hx,ry+42.5); ctx.lineTo(x+w-10,ry+42.5); ctx.stroke();
+  A2Fit(nm,hx,ry+39,SZ.tname,14,w-24,ncol,'left',1.8);
+  ctx.strokeStyle='rgba(120,110,112,.45)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(hx,ry+45.5); ctx.lineTo(x+w-10,ry+45.5); ctx.stroke();
   UIX.hudIcons.push({x:hx,y:ry+14,w:w-20,h:30,tip:[{t:nm,fs:SZ.name,c:ncol},{t:`HP ${hv}/${u.maxhp}`,fs:SZ.desc,c:'#e9c0c2'},...(ally?[{t:`파쇄도 ${Math.round(u.shatter)}% · ${stageInfo(u).nm}`,fs:SZ.desc,c:SH.COL[shStage(u.shatter)]},{t:`특수 충전 ${Math.round(u.charge)}/100`,fs:SZ.desc,c:'#b9cde8'}]:[])]});
-  let ly=ry+60, maxW=w-22;
+  let ly=ry+62, maxW=w-22;
   if(!ally){ const kind=(ES&&ES.units[u.eid]&&ES.units[u.eid].kind)||u.kind, lore=DESC_PUB[kind]||DESC_PUB[u.kind]; if(lore){ A2Fit(lore,hx,ly,SZ.desc,11,maxW,'#c7bfb1','left',1.6); ly+=18; }
     const p=planText(u); if(p){ A2T('다음 행동',hx,ly,SZ.desc-2,'#9a928a','left',1.6); A2Fit(p.txt,hx+A2W('다음 행동 ',SZ.desc-2)+4,ly,SZ.desc-1,11,maxW-A2W('다음 행동 ',SZ.desc-2)-4,labelColor(p.txt,p.type),'left',1.8); } }
   else { const si=stageInfo(u); A2T(`파쇄도 ${Math.round(u.shatter)}% · ${si.nm}`,hx,ly,SZ.desc,SH.COL[si.stg],'left',1.6); }
