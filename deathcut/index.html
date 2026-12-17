@@ -3581,7 +3581,7 @@ const DCA={ ready:false, img:{}, meta:{"burst_a": {"w": 1100, "h": 598, "ax": 0,
   names.forEach(k=>{ const im=new Image(); im.onload=()=>{ if(++n===names.length) DCA.ready=true; }; im.onerror=()=>{}; im.src='../deathcut/assets/blood/'+k+'.png'; DCA.img[k]=im; }); })();
 const DC_G=2300;
 DC.genAsset=function(v,idx){
-  const R=Math.random, d=-DC.dir, hx=v.hp.x, hy=v.hp.y, F=[];
+  const R=Math.random, d=-DC.dir, hx=v.hp.x-d*24, hy=v.hp.y, F=[];      // 몸 안쪽에서 터져 나오게
   const sa=R()<.5?'splat_a':'splat_b', sb=sa==='splat_a'?'splat_b':'splat_a';
   F.push({k:R()<.5?'burst_a':'burst_c',x:hx,y:hy,d,w:R()<.5?215:255,te:0,rev:150,fa:330,rot:(R()-.5)*.12,drift:.12});      // 주 분출(앞쪽)
   F.push({k:'burst_b',x:hx,y:hy+6,d,w:105+R()*22,te:25,rev:170,fa:310,rot:.2+(R()-.5)*.1,drift:.08,axis:'y'});      // 위로 치솟는 분출
@@ -3589,36 +3589,37 @@ DC.genAsset=function(v,idx){
   F.push({k:'drops',x:hx+d*120,y:hy-35,d,w:300,te:60,rev:1,fa:380,rot:0,drift:.16,pop:true});
   for(const f of F){ const fm=DCA.frag[f.k]; let mx=1; fm.f.forEach(q=>{ mx=Math.max(mx,q[2]*q[3]); });
     f.fr=fm.f.map(q=>{ const sz=Math.sqrt(q[2]*q[3]/mx); return {delay:R()*170+120*(1-sz)*(.5+R()*.5),gm:.8+R()*.6,vx:R()*60,v0:-40+R()*70,rot:(R()-.5)*1.1,tl:null}; }); }
-  for(let i=0;i<4;i++){ const sp=380+R()*520, ang=(-8-R()*52)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:14+R()*18,te:R()*90,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1,tl:null}); }
+  for(let i=0;i<4;i++){ const sp=230+R()*300, ang=(-10-R()*55)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:14+R()*18,te:R()*90,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1,tl:null}); }
   F.push({k:sa,splat:true,x:hx+d*(90+R()*60),y:GROUND+8,w:150+R()*50,te:260,rev:140,d:R()<.5?1:-1});
   F.push({k:sb,splat:true,x:hx+d*(220+R()*80),y:GROUND+14,w:115+R()*45,te:340,rev:140,d:R()<.5?1:-1});
   DC.fx=(DC.fx||[]).concat(F);
 };
 function dcDrawFx(s){      /* M(월드) 좌표계에서 호출 */
-  const gy=GROUND+12;
+  const gy=GROUND+12, rcl=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1));      // 사망자 밀림을 피 원점이 따라감
   for(const f of DC.fx||[]){
     const im=DCA.img[f.k], m=DCA.meta[f.k]; if(!im||!im.complete) continue; const tau=s-f.te; if(tau<0) continue;
     let dw=f.w, dh=dw*m.h/m.w;
     ctx.save();
     if(f.chunk){      // 덩어리 파편: 포물선 → 바닥에서 납작하게
-      const sec=tau/1000; let y=f.y+f.vy*sec+.5*DC_G*.6*sec*sec; if(y>=gy&&f.tl==null) f.tl=tau; let a=1, sy=1, sx=1;
-      if(f.tl!=null){ y=gy; const q=tau-f.tl; sy=1-.8*clamp(q/90,0,1); sx=1+.3*clamp(q/90,0,1); a=1-clamp((q-90)/90,0,1); if(a<=0){ ctx.restore(); continue; } }
-      ctx.globalAlpha*=a; ctx.translate(f.x+f.vx*sec,y); ctx.scale(sx,sy); ctx.rotate(f.tl!=null?0:f.rot+f.vr*sec); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
+      const sec=tau/1000; let y=f.y+f.vy*sec+.5*DC_G*.6*sec*sec; if(y>=gy&&f.tl==null) f.tl=tau; let a=y>=gy-50?.35+.65*clamp((gy-y)/50,0,1):1, sy=1, sx=1;
+      if(f.tl!=null){ y=gy; const q=tau-f.tl; sy=1-.8*clamp(q/90,0,1); sx=1+.3*clamp(q/90,0,1); a=.35*(1-clamp((q-90)/90,0,1)); if(a<=0){ ctx.restore(); continue; } }
+      ctx.globalAlpha*=a; ctx.translate(f.x-f.d*rcl*0+f.vx*sec,y); ctx.scale(sx,sy); ctx.rotate(f.tl!=null?0:f.rot+f.vr*sec); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
     if(f.splat){ const k=easeOutCubic(clamp(tau/f.rev,0,1))*(1+.2*clamp((s-650)/650,0,1)); ctx.translate(f.x,f.y); ctx.scale(f.d*k,1); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
     const e=f.pop?1:easeOutCubic(clamp(tau/f.rev,0,1)), sc=1+f.drift*clamp(tau/700,0,1)+(f.pop?-.3*(1-clamp(tau/500,0,1)):0);
     dw*=sc; dh*=sc; const ox=-m.ax*dw, oy=-m.ay*dh;
     if(tau<f.fa){      // 분출(한 덩어리로 펼쳐짐)
-      ctx.translate(f.x,f.y); ctx.scale(f.d,1); ctx.rotate(f.rot);
+      ctx.translate(f.x-f.d*rcl,f.y); ctx.scale(f.d,1); ctx.rotate(f.rot);
       ctx.beginPath(); if(f.axis==='y') ctx.rect(ox-4,oy+dh*(1-e),dw+8,dh*e+4); else ctx.rect(ox,oy-4,dw*e+2,dh+8);
       ctx.clip(); ctx.drawImage(im,ox,oy,dw,dh); ctx.restore(); continue; }
     // 조각 단계
     const fm=DCA.frag[f.k], at=DCA.img[f.k+'_frag'], kx=dw/fm.w, ky=dh/fm.h, cr=Math.cos(f.rot), sr=Math.sin(f.rot), tf0=tau-f.fa; ctx.restore();
     for(let i=0;i<fm.f.length;i++){ const q=fm.f[i], p=f.fr[i], tf=tf0-p.delay, sec=Math.max(0,tf)/1000;
       const lx=ox+(q[0]+q[2]/2)*kx, ly=oy+(q[1]+q[3])*ky;      // 조각 아래 중앙(이펙트 국부 좌표)
-      const bx=f.x+f.d*(lx*cr-ly*sr), by0=f.y+(lx*sr+ly*cr);      // 월드 좌표(회전·좌우반전 반영)
+      const bx=f.x-f.d*DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1))+f.d*(lx*cr-ly*sr), by0=f.y+(lx*sr+ly*cr);      // 월드 좌표(회전·좌우반전 반영)
       let dy=p.v0*sec+.5*DC_G*p.gm*sec*sec, dx=f.d*p.vx*sec, a=1, sx=1, sy=1;
       if(by0+dy>=gy){ dy=gy-by0; if(p.tl==null) p.tl=tf; }
-      if(p.tl!=null){ const qq=tf-p.tl; sy=1-.85*clamp(qq/90,0,1); sx=1+.3*clamp(qq/90,0,1); a=1-clamp((qq-90)/90,0,1); if(a<=0) continue; }
+      { const rem=gy-(by0+dy); if(rem<60) a=.35+.65*clamp(rem/60,0,1); }      // 바닥에 닿기 전 살짝 옅어짐
+      if(p.tl!=null){ const qq=tf-p.tl; sy=1-.85*clamp(qq/90,0,1); sx=1+.3*clamp(qq/90,0,1); a=.35*(1-clamp((qq-90)/90,0,1)); if(a<=0) continue; }
       ctx.save(); ctx.globalAlpha*=a; ctx.translate(bx+dx,by0+dy); ctx.rotate(f.d*f.rot+(p.tl!=null?0:p.rot*clamp(sec*2.2,0,1))); ctx.scale(f.d*sx,sy);
       ctx.drawImage(at,q[4],q[5],q[2],q[3],-q[2]*kx/2,-q[3]*ky,q[2]*kx,q[3]*ky); ctx.restore(); }
   }
