@@ -3530,7 +3530,7 @@ DC.add=function(a){
   DC.q.push(a);
 };
 DC.start=function(list){
-  DC.on=true; DC.t=0; DC.ducked=0; DC.vics=list.map(dcMkV); DC.bl=[]; DC.splat=[];
+  DC.on=true; DC.t=0; DC.ducked=0; DC.vics=list.map(dcMkV); DC.bl=[]; DC.splat=[]; DC.fx=[];
   const a0=list[0], at=dcPickAtt(a0);
   DC.att=at?{a:at,pose:at.pose,mods:Object.assign({},at.mods),x:at.x,bx:at.baseX}:null;
   if(DC.att){ delete DC.att.mods.alpha; delete DC.att.mods.shatter; }
@@ -3540,6 +3540,7 @@ DC.start=function(list){
   try{ SFX.play('arrow_body'); }catch(e){}
 };
 DC.genBlood=function(v,idx){
+  if(DCA.ready){ DC.genAsset(v,idx); return; }
   const R=Math.random, d=-DC.dir, o=[], hx=v.hp.x, hy=v.hp.y, g=DCF.grav;
   const mk=(type,e)=>Object.assign({type,vi:idx,x0:hx+(R()-.5)*14,y0:hy+(R()-.5)*18},e);
   for(let i=0;i<DCF.nMass;i++){      /* 폭죽처럼 한 점에서 방사되지 않도록: 좁은 부채꼴 + 느린 속도 + 중력에 처지는 포물선 + 굵기 섞음 */
@@ -3571,9 +3572,42 @@ DC.tick=function(rdt){
 DC.end=function(){
   try{ if(DC.ducked<2&&SFX.bgmGain&&SFX.ac){ SFX.bgmGain.gain.cancelScheduledValues(SFX.ac.currentTime); SFX.bgmGain.gain.linearRampToValueAtTime(1,SFX.ac.currentTime+.1); } }catch(e){}
   DC.vics.forEach(v=>{ if(v.a.anim) v.a.anim.dcDone=true; v.a.dcReg=false; });
-  DC.on=false; DC.t=0; DC.vics=[]; DC.att=null; DC.bl=[]; DC.splat=[];
+  DC.on=false; DC.t=0; DC.vics=[]; DC.att=null; DC.bl=[]; DC.splat=[]; DC.fx=[];
   if(DC.q.length){ const l=DC.q.splice(0); DC.start(l); }
 };
+/* ---- 흑혈 에셋(PNG, 순검정 알파) 재생 — 코드 입자 대신 사용. 에셋이 없으면 기존 코드 입자로 대체 ---- */
+const DCA={ ready:false, img:{}, meta:{"burst_a": {"w": 1100, "h": 598, "ax": 0, "ay": 0.587}, "burst_b": {"w": 900, "h": 1002, "ax": 0.15, "ay": 1}, "burst_c": {"w": 1200, "h": 238, "ax": 0, "ay": 0.551}, "streaks": {"w": 1200, "h": 511, "ax": 0, "ay": 0.573}, "drops": {"w": 1200, "h": 657, "ax": 0.5, "ay": 0.5}, "chunk0": {"w": 536, "h": 452}, "chunk1": {"w": 374, "h": 261}, "chunk2": {"w": 308, "h": 204}, "chunk3": {"w": 280, "h": 248}, "chunk4": {"w": 209, "h": 180}, "chunk5": {"w": 153, "h": 202}, "chunk6": {"w": 219, "h": 176}, "chunk7": {"w": 14, "h": 21}, "splat_a": {"w": 1000, "h": 79, "ax": 0.5, "ay": 0.5}, "splat_b": {"w": 1000, "h": 74, "ax": 0.5, "ay": 0.5}} };
+(function(){ const names=Object.keys(DCA.meta); let n=0;
+  names.forEach(k=>{ const im=new Image(); im.onload=()=>{ if(++n===names.length) DCA.ready=true; }; im.onerror=()=>{}; im.src='../deathcut/assets/blood/'+k+'.png'; DCA.img[k]=im; }); })();
+function dcFade(s,a,b){ return s<a?1:s>=b?0:1-(s-a)/(b-a); }
+DC.genAsset=function(v,idx){
+  const R=Math.random, d=-DC.dir, hx=v.hp.x, hy=v.hp.y, F=[];
+  const sa=R()<.5?'splat_a':'splat_b', sb=sa==='splat_a'?'splat_b':'splat_a';
+  F.push({k:R()<.5?'burst_a':'burst_c',x:hx,y:hy,d,w:R()<.5?300:360,te:0,rev:150,fa:700,fb:900,rot:(R()-.5)*.12,drift:.12});      // 주 분출(앞쪽)
+  F.push({k:'burst_b',x:hx,y:hy+6,d,w:150+R()*30,te:25,rev:170,fa:620,fb:800,rot:.2+(R()-.5)*.1,drift:.08,axis:'y'});      // 위로 치솟는 분출
+  F.push({k:'streaks',x:hx,y:hy-10,d,w:380+R()*60,te:15,rev:200,fa:560,fb:740,rot:-.1+(R()-.5)*.1,drift:.05});
+  F.push({k:'drops',x:hx+d*170,y:hy-50,d,w:420,te:60,rev:1,fa:600,fb:820,rot:0,drift:.16,pop:true});
+  for(let i=0;i<4;i++){ const sp=380+R()*520, ang=(-8-R()*52)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:18+R()*24,te:R()*90,life:650+R()*250,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1}); }
+  F.push({k:sa,splat:true,x:hx+d*(90+R()*60),y:GROUND+8,w:200+R()*60,te:260,rev:140,d:R()<.5?1:-1});
+  F.push({k:sb,splat:true,x:hx+d*(220+R()*80),y:GROUND+14,w:150+R()*60,te:340,rev:140,d:R()<.5?1:-1});
+  DC.fx=(DC.fx||[]).concat(F);
+};
+function dcDrawFx(s){      /* M(월드) 좌표계에서 호출 */
+  for(const f of DC.fx||[]){
+    const im=DCA.img[f.k], m=DCA.meta[f.k]; if(!im||!im.complete) continue; const tau=s-f.te; if(tau<0) continue;
+    let al=1, dw=f.w, dh=dw*m.h/m.w;
+    ctx.save();
+    if(f.chunk){ if(tau>f.life){ ctx.restore(); continue; } const g=DCF.grav*.6, sec=tau/1000; ctx.translate(f.x+f.vx*sec,f.y+f.vy*sec+.5*g*sec*sec); ctx.rotate(f.rot+f.vr*sec); const k=1-tau/f.life*.5; dw*=k; dh*=k; ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
+    if(f.splat){ const k=easeOutCubic(clamp(tau/f.rev,0,1)); ctx.translate(f.x,f.y); ctx.scale(f.d*k,1); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
+    al=dcFade(tau,f.fa,f.fb); if(al<=0){ ctx.restore(); continue; } ctx.globalAlpha*=al; ctx.translate(0,30*(1-al));
+    const e=f.pop?1:easeOutCubic(clamp(tau/f.rev,0,1)), sc=1+f.drift*clamp(tau/700,0,1)+(f.pop?-.3*(1-clamp(tau/500,0,1)):0);
+    ctx.translate(f.x,f.y); ctx.scale(f.d,1); ctx.rotate(f.rot); dw*=sc; dh*=sc;
+    const ox=-m.ax*dw, oy=-m.ay*dh;
+    ctx.beginPath(); if(f.axis==='y') ctx.rect(ox-4,oy+dh*(1-e),dw+8,dh*e+4); else ctx.rect(ox,oy-4,dw*e+2,dh+8);
+    ctx.clip(); ctx.drawImage(im,ox,oy,dw,dh); ctx.restore();
+  }
+}
+
 let dcBuf=null, dcBufC=null, dcDot=null;
 function dcGetBuf(){
   if(!dcBuf){ const w=Math.round(W/3), h=Math.round(H/3); dcBuf=document.createElement('canvas'); dcBuf.width=w; dcBuf.height=h; dcBufC=dcBuf.getContext('2d',{willReadFrequently:true});
@@ -3618,6 +3652,7 @@ function drawDeathCut(al){
     const dr={x,dx:v.bx-a.baseX,src:sl.src,alpha:1,sy:sq};
     if(t>=DCF.backEnd) drawOxi(v,sl,dr,clamp((t-DCF.backEnd)/(DCF.shEnd-DCF.backEnd),0,1),ks0);
     else drawSprite(a,sl.key,dr); }
+  dcDrawFx(s);      // 흑혈 에셋
   // 입자: 덩어리(메타볼) → 임계 처리, 조각·튀김은 또렷한 검은 도형
   dcGetBuf(); const bw=dcBuf.width, bh=dcBuf.height, kx=bw/W, ky=bh/H, Ms=(x,y)=>({x:(M.a*x+M.c*y+M.e)/dp,y:(M.b*x+M.d*y+M.f)/dp}), ks=M.a/dp, GY=GROUND;
   dcBufC.setTransform(1,0,0,1,0,0); dcBufC.clearRect(0,0,bw,bh);
