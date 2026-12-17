@@ -1,19 +1,19 @@
 /* ------------------------------------------------------------ 유닛 HP 바 (게이지 프레임 에셋 · 기존 잔상 gv 유지) */
 drawHpBar=function(u,cx,top,al,wOv){
-  const ally=u.team==='R', cfg0=ally?UI_CFG.hp.ally:UI_CFG.hp.enemy, w=wOv||cfg0.w, bw=ally?Math.min(100,w-36):Math.min(160,w-40), left=cx-w/2, G=A2.gaugeBox(left,top,bw);
+  const ally=u.team==='R', cfg0=ally?UI_CFG.hp.ally:UI_CFG.hp.enemy, w=wOv||cfg0.w, bw=ally?Math.min(88,w-36):Math.min(128,w-40), left=cx-w/2, G=A2.gaugeBox(left,top,bw);
   ctx.save(); ctx.globalAlpha=al; put2('gauge',G.x,G.y,G.w,G.h);
   ctx.save(); ctx.beginPath(); ctx.rect(G.ix,G.iy,G.iw,G.ih); ctx.clip();
   const f=(v,col)=>{ const ww=G.iw*clamp(v/u.maxhp,0,1); if(ww>.3){ ctx.fillStyle=col; ctx.fillRect(G.ix,G.iy,ww,G.ih); } };
   f(u.gv,'rgba(206,196,186,.5)');                                        // 기존 HP 감소 잔상(유지)
-  f(u.hv,ally?'#5f7566':'#74393b');                                        // 귀환자=회녹색, 크리쳐=둔한 적색
+  f(u.hv,ally?'#566b5d':'#6a3436');                                        // 귀환자=회녹색, 크리쳐=둔한 적색
   ctx.restore();
   const txt=`${Math.max(0,Math.ceil(u.hv))}`; A2T(txt,G.x+G.w+6,G.y+G.h/2+SZ.hp*FS*.33,SZ.hp,'#d9d2c6','left',1.6);
   ctx.restore(); return {left:G.x,right:G.x+G.w+8+A2W(txt,SZ.hp),top,bottom:top+G.h,h:G.h}; };
-UIBB.hp_ally=[0,0,140,11.2]; UIBB.hp_enemy=[0,0,232,17.6];
+UIBB.hp_ally=[0,0,140,9.7]; UIBB.hp_enemy=[0,0,232,14.1];
 UI_CFG.hp.ally.w=140; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=SZ.name; UI_CFG.hp.numSize=SZ.hp;
 
 /* ------------------------------------------------------------ 상단 턴 순서 */
-const SLOT_H=28, SLOT_SK=.57;
+const SLOT_H=33, SLOT_SK=.57;
 function slotImg(w,h){ const k='a2slot'+w+'x'+h+'|'+dpr; if(A2.st[k]) return A2.st[k]; const c=A2.cv.slot, q=h/c.height, end=300, cw=Math.round(w*dpr), ch=Math.round(h*dpr), o=document.createElement('canvas'); o.width=cw; o.height=ch; const g=o.getContext('2d'); g.imageSmoothingQuality='high';
   const big=shrinkTo(c,'a2slotS',c.width*q*dpr,h*dpr), e=Math.round(end*q*dpr), bw=big.width, mid=cw-2*e;
   g.drawImage(big,0,0,e,ch,0,0,e,ch); g.drawImage(big,e,0,bw-2*e,ch,e,0,Math.max(1,mid),ch); g.drawImage(big,bw-e,0,e,ch,cw-e,0,e,ch); return A2.st[k]=o; }
@@ -24,17 +24,17 @@ drawTopBar=function(){
   let ids=BT.order.filter(id=>unitOf(id)), extra=0;
   if(ids.length>CHIP_MAX){ const v=ids.filter(id=>!unitOf(id).dead); if(v.length<ids.length) ids=v; }
   if(ids.length>CHIP_MAX){ const ci=Math.max(0,ids.indexOf(BT.cur)), st=Math.min(ci,ids.length-CHIP_MAX); extra=ids.length-CHIP_MAX; ids=ids.slice(st,st+CHIP_MAX); }
-  const orn=A2.cv.orn, oh=70, ow=Math.min(W-16,Math.max(575,0)), ox=8, oy=2;
-  const rows=ids.length; const slh=SLOT_H, sl=slh*SLOT_SK, y0=oy+22, avail=ow-8; let x=ox+4;
+  const orn=A2.cv.orn, ow=540, ox=8, oy=3;
+  const rows=ids.length; const slh=SLOT_H, sl=slh*SLOT_SK, y0=oy+25, avail=ow-24; let x=ox+22;
   ctx.globalAlpha=.95; put2('orn',ox,oy,ow,ow*(orn.height/orn.width)); ctx.globalAlpha=1;
-  const lab=id=>dispName(unitOf(id)); let fs=SZ.order; const gap=-sl+6;
-  const pad=sl+10, meas=()=>ids.map(id=>Math.max(78,Math.ceil(A2W(lab(id),fs)+pad*2)));
+  const lab=id=>dispName(unitOf(id)); let fs=SZ.order; const gap=-sl+11;
+  const pad=sl+8, meas=()=>ids.map(id=>Math.max(84,Math.ceil(A2W(lab(id),fs)+pad*2)));
   let ws=meas(); while(fs>12&&ws.reduce((a,b)=>a+b,0)+gap*ids.length>avail){ fs-=.5; ws=meas(); }
   ids.forEach((id,i)=>{ const u=unitOf(id), done=BT.doneIds.includes(id), cur=BT.cur===id, w=ws[i];
     ctx.globalAlpha=u.dead?.28:done?.42:1;
     ctx.drawImage(slotImg(w,slh),x,y0,w,slh);
-    if(cur){ const P=slotPoly(x,y0,w,slh,2.2); ctx.fillStyle='rgba(116,34,40,.93)'; ctx.beginPath(); P.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fill(); }
-    A2Fit(lab(id),x+w/2,y0+slh/2+fs*FS*.35,fs,10,w-pad*1.7,cur?COL.ivory:done?'#8a847c':'#cfcac2','center',2);
+    if(cur){ const P=slotPoly(x,y0,w,slh,1.5); ctx.beginPath(); P.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fillStyle='rgba(54,14,18,.55)'; ctx.fill(); ctx.save(); ctx.shadowColor='rgba(190,50,58,.75)'; ctx.shadowBlur=7*RK; ctx.strokeStyle='#b8383f'; ctx.lineWidth=1.6; ctx.stroke(); ctx.restore(); }
+    A2Fit(lab(id),x+w/2,y0+slh/2+fs*FS*.35,fs,10,w-pad*1.7,cur?'#f0e8d8':done?'#7e786f':'#bdb7ad','center',2);
     if(u.dead){ ctx.strokeStyle='rgba(176,168,160,.7)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x+sl+4,y0+slh/2); ctx.lineTo(x+w-sl-4,y0+slh/2); ctx.stroke(); }
     ctx.globalAlpha=1; x+=w+gap; });
   if(extra){ A2T('+'+extra,x+sl+6,y0+slh/2+fs*FS*.35,fs,'#b9b0a4','left',2); }
@@ -55,15 +55,15 @@ BT.drawGround=function(){
   const cu=unitOf(BT.cur);
   if(cu&&!cu.dead&&BT.phase!=='end'&&BT.phase!=='plan'){ const busy=cu.actor.anim&&cu.actor.anim.kind==='attack'; if(!busy) drawMk('mk_act',cu,MK_W(cu),.96); } };
 function bodyBox(u){ const a=u.actor, hp_=headPt(a,a.pose), p=sp(a.baseX,GROUND); let top=p.y-300*S.cz*S.wz; if(hp_){ const w0=a.world(a.pose,hp_,0); top=sp(w0.x,w0.y).y; }
-  const hw=Math.max(34,footR(u)*S.cz*S.wz*1.15); return {x:p.x-hw,y:top-8,w:hw*2,h:p.y-top+14}; }
-function drawBrackets(u,enemy,al){ const b=bodyBox(u), c=enemy?A2.brkEnemy:A2.brkAlly, L=clamp(Math.min(b.w,b.h)*.3,24,46), sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brk'+(enemy?'e':'a'),cw*dpr,ch*dpr);
-  ctx.save(); ctx.globalAlpha=al; if(enemy){ ctx.shadowColor='rgba(150,40,48,.5)'; ctx.shadowBlur=5*RK; }
+  const hw=Math.max(40,footR(u)*S.cz*S.wz*1.12); return {x:p.x-hw,y:top-10,w:hw*2,h:p.y-top+12}; }
+function drawBrackets(u,enemy,al){ const b=bodyBox(u), c=enemy?A2.brkEnemy:A2.brkAlly, L=clamp(Math.min(b.w,b.h)*.3,26,48), sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brk'+(enemy?'e':'a'),cw*dpr,ch*dpr);
+  ctx.save(); ctx.globalAlpha=al; if(enemy){ ctx.shadowColor='rgba(200,56,64,.85)'; ctx.shadowBlur=9*RK; }
   const draw=(x,y,fx,fy)=>{ ctx.save(); ctx.translate(x,y); ctx.scale(fx,fy); ctx.drawImage(im,0,0,cw,ch); ctx.restore(); };
   draw(b.x,b.y,1,1); draw(b.x+b.w,b.y,-1,1); draw(b.x,b.y+b.h,1,-1); draw(b.x+b.w,b.y+b.h,-1,-1); ctx.restore(); }
 drawTargetArrows=function(){
   const me=unitOf(BT.cur), skill=(BT.phase==='input'&&me&&BT.menu.skill)?BT.menu.skill:null; if(!skill||!A2.ready) return;
   const sk=SKILLS[skill], enemyT=!!(sk.tgt&&sk.tgt.startsWith('enemy'));
-  for(const id of targetsFor(me,skill)){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id; drawBrackets(u,enemyT&&u.team!==me.team,hv?1:.55); } };
+  for(const id of targetsFor(me,skill)){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id; drawBrackets(u,enemyT&&u.team!==me.team,hv?1:.25); } };
 
 /* ------------------------------------------------------------ 툴팁 (승인 툴팁 프레임) */
 drawTip=function(){
