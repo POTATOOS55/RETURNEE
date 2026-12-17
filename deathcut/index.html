@@ -3506,7 +3506,7 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
 /* ================================================================== 귀환자 사망 컷 (적흑 컷인) — 시험 빌드 /deathcut/
    치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
    시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1080 정지 / 1080–2510 산화 / ~2810 크리처만 / 2810–3010 전투 복귀 */
-const DCF={ hit:80, slowEnd:680, backEnd:780, oxStart:1080, oxDur:1100, ashX:.3, shEnd:2810, total:3010, slow:.3, joinMs:250, duck:.45,
+const DCF={ hit:80, slowEnd:680, backEnd:780, oxStart:1080, oxDur:1100, ashX:.3, shEnd:3210, total:3410, rtS:2150, rtE:3050, slow:.3, joinMs:250, duck:.45,
   bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:5, nSpray:70, grav:1500 };
 const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
 function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
@@ -3530,7 +3530,7 @@ DC.add=function(a){
   DC.q.push(a);
 };
 DC.start=function(list){
-  DC.on=true; DC.t=0; DC.ducked=0; DC.vics=list.map(dcMkV); DC.bl=[]; DC.splat=[]; DC.fx=[];
+  DC.on=true; DC.t=0; DC.ML=null; DC.ducked=0; DC.vics=list.map(dcMkV); DC.bl=[]; DC.splat=[]; DC.fx=[];
   const a0=list[0], at=dcPickAtt(a0);
   DC.att=at?{a:at,pose:at.pose,mods:Object.assign({},at.mods),x:at.x,bx:at.baseX}:null;
   if(DC.att){ delete DC.att.mods.alpha; delete DC.att.mods.shatter; }
@@ -3652,7 +3652,9 @@ function drawOxi(v,sl,dr,u,ks){      /* 산화: 검은 실루엣이 거친 입�
     ctx.beginPath(); ctx.arc(X,Y,Math.max(.4,r),0,7); ctx.fill(); }
 }
 function drawDeathCut(al){
-  const t=DC.t, s=dcStory(t), M=DC.M||ctx.getTransform(), dp=dpr, ks0=M.a/dpr;
+  const t=DC.t, s=dcStory(t), M0=DC.M||ctx.getTransform(), dp=dpr;
+  let M=M0; if(DC.ML&&t>DCF.rtS){ const rk=clamp((t-DCF.rtS)/(DCF.rtE-DCF.rtS),0,1), e=rk*rk*(3-2*rk), L=DC.ML, m=(a,b)=>a+(b-a)*e; M=new DOMMatrix([m(M0.a,L.a),m(M0.b,L.b),m(M0.c,L.c),m(M0.d,L.d),m(M0.e,L.e),m(M0.f,L.f)]); }      // 끝부분: 클로즈업 카메라가 실제 전투 화면으로 풀림
+  const ks0=M.a/dpr;
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.globalAlpha=al;
   const gr=ctx.createRadialGradient(W/2,H*.5,0,W/2,H*.5,W*.62); gr.addColorStop(0,DCF.bg[0]); gr.addColorStop(.55,DCF.bg[1]); gr.addColorStop(1,DCF.bg[2]);
   ctx.fillStyle=gr; ctx.fillRect(0,0,W,H);
@@ -3661,7 +3663,11 @@ function drawDeathCut(al){
   for(const sp of DC.splat){ const k=clamp((s-sp.t)/90,0,1); if(k<=0) continue; ctx.fillStyle='#000'; ctx.beginPath();
     for(let i=0;i<sp.pts.length;i++){ const q=sp.pts[i], x=sp.x+q[0]*k, y=sp.y+q[1]*k; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); } ctx.closePath(); ctx.fill(); }
   // 공격자: 기존 공격 자세(고정) 검은 실루엣
-  if(DC.att){ const A=DC.att, a=A.a, sl=dcSil(a,A.pose); drawSprite(a,sl.key,Object.assign({},A.mods,{x:A.x,dx:A.bx-a.baseX,src:sl.src,alpha:1})); }
+  if(DC.att){ const A=DC.att, a=A.a;
+    const rk=clamp((t-DCF.rtS)/(DCF.rtE-DCF.rtS),0,1), e=rk*rk*(3-2*rk);      // 끝부분: 공격 자세 실루엣이 실제 전투 화면의 제자리·자세로 돌아간다(컷 종료 시 위치 일치)
+    let key=A.pose, mods=A.mods, x=A.x, dx=A.bx-a.baseX;
+    if(e>0){ const lk=a.pose&&a.mips[a.pose]?a.pose:'idle'; if(e>.4){ key=lk; mods=Object.assign({},a.mods); delete mods.alpha; delete mods.shatter; } x=A.x+(a.x-A.x)*e; dx=dx*(1-e); }
+    const sl=dcSil(a,key); drawSprite(a,sl.key,Object.assign({},mods,{x,dx,src:sl.src,alpha:1})); }
   // 사망자: 기존 피격 자세 + 밀림 → 검은 채로 파쇄
   for(const v of DC.vics){ const a=v.a; if(v.done&&t>=DCF.shEnd) continue;
     const key=a.def.poses.hit?'hit':'idle', sl=dcSil(a,key), rc=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1)), x=v.x+a.away()*rc;
@@ -4027,11 +4033,22 @@ function bloodSplat(big){          // 진한 검붉은 핏자국 스프라이트
   g.globalCompositeOperation='source-atop'; const rg=g.createRadialGradient(0,0,S0*.1,0,0,S0*.95); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(10,0,2,.35)'); g.fillStyle=rg; g.fillRect(-S0,-S0,S0*2,S0*2);
   return {cv,S0};
 }
+function dcLiveM(){      /* 컷 중에도 실제 전투 카메라가 지금 어디를 보는지(컷 끝에서 되돌아갈 화면) 계산 — 그리지는 않음 */
+  const LM=ENV.bg==='layers'&&LAYERS.ready; let cam=LM?camTotal():S.pan.x, sy=0;
+  if(LM){ const mx=(BG.zoom-1)*W/2-3, my=(BG.zoom-1)*H/2-3, mp=Math.max(1,...LAYER_KEYS.map(k=>BG.layers[k].par)); cam=clamp(cam,-mx/mp,mx/mp); sy=clamp(S.pan.y,-my,my)-S.pan.y; }
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); xcXf(); if(CIN.e>0) cinXf();
+  if(CAM.z!==1){ ctx.translate(CAM.fx,CAM.fy); ctx.scale(CAM.z,CAM.z); ctx.translate(-CAM.fx,-CAM.fy); }
+  ctx.translate(W/2+cam,H/2+sy+S.pan.y); ctx.scale(1+S.punch,1+S.punch); ctx.translate(-W/2,-H/2);
+  if(STAGE.dy) ctx.translate(0,STAGE.dy);
+  if(S.wz!==1){ ctx.translate(W/2,H); ctx.scale(S.wz,S.wz); ctx.translate(-W/2,-H); }
+  if(S.cz!==1){ ctx.translate(W/2,GROUND); ctx.scale(S.cz,S.cz); ctx.translate(-W/2,-GROUND); }
+  const m=ctx.getTransform(); ctx.restore(); return m;
+}
 function draw(){
   RENDER.sync();
   ctx.setTransform(dpr,0,0,dpr,0,0);
   { const cut=DC.on&&DC.t<DCF.shEnd; document.body.classList.toggle('dccut',DC.on); if(DC.on) document.body.style.setProperty('--uia',cut?'0':String(clamp((DC.t-DCF.shEnd)/(DCF.total-DCF.shEnd),0,1)));
-    if(cut){ ctx.clearRect(0,0,W,H); drawDeathCut(1); return; } }
+    if(cut){ try{ DC.ML=dcLiveM(); }catch(e){ DC.ML=null; } ctx.clearRect(0,0,W,H); drawDeathCut(1); return; } }
   ctx.clearRect(0,0,W,H);
   let sx=0,sy=0;
   if(S.shake.amp>0){ sx=(Math.random()*2-1)*S.shake.amp*ENV.shakeK; sy=(Math.random()*2-1)*S.shake.amp*.7*ENV.shakeK; }
