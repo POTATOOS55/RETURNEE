@@ -3507,7 +3507,7 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
    치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
    시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1280 파쇄 / 1280–1380 전투 복귀 */
 const DCF={ hit:80, slowEnd:680, backEnd:780, shEnd:1280, total:1380, slow:.3, joinMs:250, duck:.45,
-  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:10, nSpray:84, grav:1500 };
+  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:34, nChunk:6, nSpray:120, grav:1500 };
 const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
 function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
   if(t<=DCF.hit) return t;
@@ -3540,21 +3540,20 @@ DC.start=function(list){
   try{ SFX.play('arrow_body'); }catch(e){}
 };
 DC.genBlood=function(v,idx){
-  const R=Math.random, d=DC.dir, o=[], hx=v.hp.x, hy=v.hp.y, g=DCF.grav;
+  const R=Math.random, d=-DC.dir, o=[], hx=v.hp.x, hy=v.hp.y, g=DCF.grav;
   const mk=(type,e)=>Object.assign({type,vi:idx,x0:hx+(R()-.5)*14,y0:hy+(R()-.5)*18},e);
-  for(let i=0;i<9;i++) o.push(mk('core',{te:i*9,vx:d*(120+R()*340),vy:-(140+R()*300),r0:15+R()*13,life:300+R()*160,nz:R()*9,x0:hx+d*i*5+(R()-.5)*30,y0:hy-i*7+(R()-.5)*26}));      // 분출 밑동(덩어리)
   for(let i=0;i<DCF.nMass;i++){
-    const up=i<9, ang=up?(-58-R()*32)*Math.PI/180:(-6-R()*54)*Math.PI/180, sp=up?640+R()*700:420+R()*720, bk=!up&&R()<.14?-1:1;
-    o.push(mk('mass',{te:R()*130,vx:Math.cos(ang)*sp*d*bk*(up?.6:1),vy:Math.sin(ang)*sp,r0:(up?6:4)+R()*(up?8:6),life:560+R()*360,nz:R()*9,tr:70+R()*90}));      // 가늘고 거친 줄기 + 끝 방울
+    const k=R(), ang=(k<.7?-(8+R()*48):k<.9?-(62+R()*28):-(15+R()*40))*Math.PI/180, bk=k>=.9?-1:1, sp=520+R()*620;      // 앞(공격자 쪽) 주력 · 위 · 약간 뒤
+    o.push(mk('mass',{te:R()*120,vx:Math.cos(ang)*sp*d*bk*(k>=.7&&k<.9?.4:1),vy:Math.sin(ang)*sp,r0:2.2+R()*3.2,life:560+R()*380,nz:R()*9,tr:100+R()*110}));      // 가는 줄기 + 끝 방울
   }
   for(let i=0;i<DCF.nChunk;i++){
-    const ang=(-12-R()*58)*Math.PI/180, sp=480+R()*640; const n=5+(R()*3|0), pts=[]; const sz=9+R()*17;
+    const ang=(-12-R()*58)*Math.PI/180, sp=480+R()*640; const n=5+(R()*3|0), pts=[]; const sz=4+R()*8;
     for(let k=0;k<n;k++){ const aa=k/n*Math.PI*2, rr=sz*(.55+R()*.6); pts.push([Math.cos(aa)*rr,Math.sin(aa)*rr*(.7+R()*.5)]); }
     o.push(mk('chunk',{te:R()*70,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,rot:R()*6,vr:(R()-.5)*14,pts,life:760+R()*220}));
   }
   for(let i=0;i<DCF.nSpray;i++){
     const ang=(-85+R()*92)*Math.PI/180, sp=520+R()*980;
-    o.push(mk('spray',{te:R()*95,vx:Math.cos(ang)*sp*d*(R()<.1?-.5:1),vy:Math.sin(ang)*sp,r:1.2+R()*3,life:520+R()*420}));
+    o.push(mk('spray',{te:R()*95,vx:Math.cos(ang)*sp*d*(R()<.1?-.5:1),vy:Math.sin(ang)*sp,r:.9+R()*2.4,life:520+R()*420}));
   }
   DC.bl=DC.bl.concat(o);
 };
@@ -3580,8 +3579,28 @@ function dcGetBuf(){
     dcDot=document.createElement('canvas'); dcDot.width=dcDot.height=64; const g=dcDot.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.5,'rgba(0,0,0,.85)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); }
 }
+function drawOxi(v,sl,dr,u,ks){      /* 산화: 검은 실루엣이 거친 입자 단위로 깎여 사라지고 재처럼 떠오름 (조각 파쇄 대체) */
+  const a=v.a, img=sl.src, w=img.width, h=img.height;
+  if(!v.ox||v.ox.src!==img){ const gw=90, gh=Math.max(8,Math.round(gw*h/w)), tm=new Float32Array(gw*gh), R=Math.random;
+    for(let y=0;y<gh;y++) for(let x=0;x<gw;x++) tm[y*gw+x]=.1+.62*R()+.28*(y/gh);
+    const mk=document.createElement('canvas'); mk.width=gw; mk.height=gh; const tp=document.createElement('canvas'); tp.width=w; tp.height=h;
+    v.ox={src:img,gw,gh,tm,mk,tp,mg:mk.getContext('2d',{willReadFrequently:true}),tg:tp.getContext('2d')};
+    v.ox.mg.drawImage(img,0,0,gw,gh); const ad=v.ox.mg.getImageData(0,0,gw,gh).data; v.ox.op=new Uint8Array(gw*gh); for(let i=0;i<gw*gh;i++) v.ox.op[i]=ad[i*4+3]>60?1:0; v.ox.mg.clearRect(0,0,gw,gh); }
+  const o=v.ox, gw=o.gw, gh=o.gh, id=o.mg.createImageData(gw,gh), dd=id.data;
+  for(let i=0;i<gw*gh;i++){ const on=u<o.tm[i]?255:0; dd[i*4+3]=on; }
+  o.mg.putImageData(id,0,0);
+  o.tg.globalCompositeOperation='source-over'; o.tg.clearRect(0,0,w,h); o.tg.drawImage(img,0,0);
+  o.tg.globalCompositeOperation='destination-in'; o.tg.imageSmoothingEnabled=false; o.tg.drawImage(o.mk,0,0,w,h);
+  drawSprite(a,sl.key,Object.assign({},dr,{src:o.tp}));
+  // 떠오르는 재 입자
+  const p=a.def.poses[sl.key], k=a.def.size*p.scale/MIP, wx=a.baseX+dr.x+p.ox+(dr.dx||0);
+  ctx.fillStyle='#000';
+  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+.3) continue; const f=(u-ti)/.3, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
+    const X=wx+a.flip*k*(cx-p.ax*MIP)+Math.sin(i*1.7+f*5)*10*f, Y=GROUND+p.oy+k*(cy-p.footY*MIP)-f*f*90-f*40, r=(1+(i%4))*(1-f)*.9*ks/ks;
+    ctx.beginPath(); ctx.arc(X,Y,Math.max(.4,r),0,7); ctx.fill(); }
+}
 function drawDeathCut(al){
-  const t=DC.t, s=dcStory(t), M=DC.M||ctx.getTransform(), dp=dpr;
+  const t=DC.t, s=dcStory(t), M=DC.M||ctx.getTransform(), dp=dpr, ks0=M.a/dpr;
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.globalAlpha=al;
   const gr=ctx.createRadialGradient(W/2,H*.5,0,W/2,H*.5,W*.62); gr.addColorStop(0,DCF.bg[0]); gr.addColorStop(.55,DCF.bg[1]); gr.addColorStop(1,DCF.bg[2]);
   ctx.fillStyle=gr; ctx.fillRect(0,0,W,H);
@@ -3596,7 +3615,7 @@ function drawDeathCut(al){
     const key=a.def.poses.hit?'hit':'idle', sl=dcSil(a,key), rc=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1)), x=v.x+a.away()*rc;
     const sq=1+.05*(1-clamp(s/110,0,1));
     const dr={x,dx:v.bx-a.baseX,src:sl.src,alpha:1,sy:sq};
-    if(t>=DCF.backEnd) drawShatter(a,{u:clamp((t-DCF.backEnd)/(DCF.shEnd-DCF.backEnd),0,1),key:sl.key,src:sl.src,dr});
+    if(t>=DCF.backEnd) drawOxi(v,sl,dr,clamp((t-DCF.backEnd)/(DCF.shEnd-DCF.backEnd),0,1),ks0);
     else drawSprite(a,sl.key,dr); }
   // 입자: 덩어리(메타볼) → 임계 처리, 조각·튀김은 또렷한 검은 도형
   dcGetBuf(); const bw=dcBuf.width, bh=dcBuf.height, kx=bw/W, ky=bh/H, Ms=(x,y)=>({x:(M.a*x+M.c*y+M.e)/dp,y:(M.b*x+M.d*y+M.f)/dp}), ks=M.a/dp, GY=GROUND;
@@ -3604,7 +3623,7 @@ function drawDeathCut(al){
   const crisp=[]; let any=false;
   for(const p of DC.bl){
     const tau=s-p.te; if(tau<0||tau>p.life) continue; let ps=dcPos(p,tau);
-    if(ps.y>=GY+6&&p.type!=='chunk'||ps.y>=GY+10){ if(!p.landed){ p.landed=true; if(p.type==='mass'&&p.r0>11){ const n=7+(Math.random()*3|0), rw=18+Math.random()*30, pts=[]; for(let i=0;i<n;i++){ const aa=i/n*Math.PI*2, rr=rw*(.6+Math.random()*.7); pts.push([Math.cos(aa)*rr,Math.sin(aa)*rr*.13]); }
+    if(ps.y>=GY+6&&p.type!=='chunk'||ps.y>=GY+10){ if(!p.landed){ p.landed=true; if(p.type==='mass'&&p.r0>3.2&&Math.random()<.6){ const n=7+(Math.random()*3|0), rw=7+Math.random()*16, pts=[]; for(let i=0;i<n;i++){ const aa=i/n*Math.PI*2, rr=rw*(.6+Math.random()*.7); pts.push([Math.cos(aa)*rr,Math.sin(aa)*rr*.13]); }
         DC.splat.push({t:s,x:ps.x,y:GY+4+Math.random()*10,pts}); } } continue; }
     const q=Ms(ps.x,ps.y), f=tau/p.life;
     if(p.type==='core'){ const r=p.r0*Math.pow(1-f,.7)*ks; if(r<1.2) continue; any=true;
@@ -3621,7 +3640,7 @@ function drawDeathCut(al){
       for(let i=0;i<=n;i++){ const tt=t0+(tau-t0)*i/n, pp=dcPos(p,tt), m=Ms(pp.x,pp.y); P.push(m); Wd.push(r*(.1+.9*Math.pow(i/n,1.25))*(1+.45*Math.sin(p.nz*3+i*2.3))); }
       const Lf=[],Rt=[]; for(let i=0;i<=n;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(n,i+1)]; let dx=b.x-a.x, dy=b.y-a.y; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l; Lf.push([P[i].x-dy*Wd[i],P[i].y+dx*Wd[i]]); Rt.push([P[i].x+dy*Wd[i],P[i].y-dx*Wd[i]]); }
       ctx.beginPath(); Lf.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1])); for(let i=n;i>=0;i--) ctx.lineTo(Rt[i][0],Rt[i][1]); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(P[n].x,P[n].y,r*1.08,r*.92,Math.atan2(P[n].y-P[n-1].y,P[n].x-P[n-1].x),0,7); ctx.fill(); continue; }
+      ctx.beginPath(); ctx.ellipse(P[n].x,P[n].y,r*1.55,r*1.2,Math.atan2(P[n].y-P[n-1].y,P[n].x-P[n-1].x),0,7); ctx.fill(); continue; }
     if(p.type==='spray'){ const r=p.r*ks*(1-f*.5); ctx.beginPath(); ctx.arc(q.x,q.y,r,0,7); ctx.fill(); }
     else { const rot=p.rot+p.vr*(s-p.te)/1000, c=Math.cos(rot), sn=Math.sin(rot), sc=ks*(1-f*.3); ctx.beginPath();
       p.pts.forEach((pt,i)=>{ const x=q.x+(pt[0]*c-pt[1]*sn)*sc, y=q.y+(pt[0]*sn+pt[1]*c)*sc; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.closePath(); ctx.fill(); }
