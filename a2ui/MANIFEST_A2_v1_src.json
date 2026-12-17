@@ -1,0 +1,317 @@
+[
+  {
+    "file": "ui_combat_hud_frame.png",
+    "source": "generated_images/exec-1c8b4bc2-5d36-4103-ad3e-f29042db3990.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      12,
+      211,
+      2161,
+      508
+    ],
+    "bytes": 743258,
+    "sha256": "309455f60addeff39f8285f21684f37816649342b8a3085bd3ca3d433cd236b6"
+  },
+  {
+    "file": "ui_combat_turn_ornament.png",
+    "source": "generated_images/exec-f96c6bec-a9ce-4bc9-a30c-f3d794a24257.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      51,
+      212,
+      2118,
+      458
+    ],
+    "bytes": 154106,
+    "sha256": "08d2e4a50f040f48096bd70bd7f26408f18f1cb09f2be6f616bbd44f17886f84"
+  },
+  {
+    "file": "ui_combat_turn_slot.png",
+    "source": "generated_images/exec-5eff7b4d-1b32-4d80-bdd8-69d36ab5a3ff.png",
+    "size": [
+      2042,
+      770
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      93,
+      141,
+      1954,
+      630
+    ],
+    "bytes": 1034934,
+    "sha256": "64863932db7d8f296acc20e79a2a83b47a5ae4a81b96a060b1346d1f6a0f78a0"
+  },
+  {
+    "file": "ui_combat_action_button.png",
+    "source": "generated_images/exec-4b696d5f-b0ee-4b2d-9773-4491198c92f0.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      250,
+      221,
+      1004,
+      1032
+    ],
+    "bytes": 615191,
+    "sha256": "57fb34ac2516b3a3a03a376a180a2287edd31bc1f1dd94a0b985480c3e7b7bd0"
+  },
+  {
+    "file": "ui_combat_tooltip_frame.png",
+    "source": "ui_assets/ui_combat_tooltip_frame.png",
+    "size": [
+      1774,
+      887
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      75,
+      139,
+      1700,
+      745
+    ],
+    "bytes": 1192111,
+    "sha256": "52c5de91bb86f56dfde73189158458dbad613652fa9c2b22df37481fa97d78d3"
+  },
+  {
+    "file": "ui_combat_status_header.png",
+    "source": "ui_assets/ui_combat_status_header.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      14,
+      267,
+      2158,
+      451
+    ],
+    "bytes": 530213,
+    "sha256": "dda4f93ae3ddb305c72f58a28b55b7c0d15572589891f028c4069f7b26794c45"
+  },
+  {
+    "file": "ui_combat_eye_frame.png",
+    "source": "ui_assets/ui_combat_eye_frame.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      27,
+      243,
+      2145,
+      481
+    ],
+    "bytes": 160280,
+    "sha256": "65173dd1f08c45e52b7c065dd17204463037a5513ee9c61b642adf060e41ea68"
+  },
+  {
+    "file": "ui_combat_gauge_frame.png",
+    "source": "ui_assets/ui_combat_gauge_frame_v3.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      15,
+      243,
+      2157,
+      479
+    ],
+    "bytes": 613194,
+    "sha256": "e4d0482de36af348816ea4424b7fabc777111a825d32bbdce49bcffe710f99a5"
+  },
+  {
+    "file": "ui_icon_attack.png",
+    "source": "ui_assets/ui_icon_attack_v3.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      302,
+      312,
+      976,
+      987
+    ],
+    "bytes": 269679,
+    "sha256": "33d8dc7998c22aa1daf80b807647646dbf9635c0b31a402033b58c0670ecab5a"
+  },
+  {
+    "file": "ui_icon_defend.png",
+    "source": "ui_assets/ui_icon_defend.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      335,
+      242,
+      917,
+      1016
+    ],
+    "bytes": 511401,
+    "sha256": "c72c78af97836457802938228bc228c5a579097aadf3f8cf8905e183029d89b2"
+  },
+  {
+    "file": "ui_icon_swap.png",
+    "source": "ui_assets/ui_icon_swap.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      274,
+      378,
+      984,
+      953
+    ],
+    "bytes": 378871,
+    "sha256": "23902a790830964ea7e0545012946c52eec1774ef59e2a49ad1e52d4b3cd72ce"
+  },
+  {
+    "file": "ui_icon_innate.png",
+    "source": "ui_assets/ui_icon_innate.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      103,
+      99,
+      1150,
+      1152
+    ],
+    "bytes": 724900,
+    "sha256": "c4287e44ec1a0babd12fd3c484dfaf6b0b4e9f74176484e724f2a78150b7f78a"
+  },
+  {
+    "file": "ui_icon_technique.png",
+    "source": "ui_assets/ui_icon_technique.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      289,
+      323,
+      955,
+      961
+    ],
+    "bytes": 409808,
+    "sha256": "53a83724e55bc6f50961a3dd7f0f0c96f0d04538f3b062bbb6bc690b7ab9989c"
+  },
+  {
+    "file": "ui_icon_special.png",
+    "source": "ui_assets/ui_icon_special.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      254
+    ],
+    "alpha_bbox": [
+      190,
+      191,
+      1345,
+      864
+    ],
+    "bytes": 1356212,
+    "sha256": "18ecfe6f186c2e6f078ae1bd3c5d1f695bdd38afe44fba441ad8eb14bd38a136"
+  },
+  {
+    "file": "ui_target_bracket.png",
+    "source": "ui_assets/ui_target_bracket_v2.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      348,
+      340,
+      888,
+      774
+    ],
+    "bytes": 116573,
+    "sha256": "b9fbdd0e6081029dce3bc38b8cd07e1c17cd34e41e933d08f72694d519f28e67"
+  }
+]
