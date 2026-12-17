@@ -10,7 +10,7 @@ drawHpBar=function(u,cx,top,al,wOv){
   const txt=`${Math.max(0,Math.ceil(u.hv))}`; A2T(txt,G.x+G.w+6,G.y+G.h/2+SZ.hp*FS*.33,SZ.hp,'#d9d2c6','left',1.6);
   ctx.restore(); return {left:G.x,right:G.x+G.w+8+A2W(txt,SZ.hp),top,bottom:top+G.h,h:G.h}; };
 UIBB.hp_ally=[0,0,140,9.7]; UIBB.hp_enemy=[0,0,232,14.1];
-UI_CFG.hp.ally.w=140; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=SZ.name; UI_CFG.hp.numSize=SZ.hp;
+UI_CFG.hp.ally.w=140; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=Math.round(SZ.name/.78); UI_CFG.hp.numSize=SZ.hp;
 
 /* ------------------------------------------------------------ 상단 턴 순서 */
 const SLOT_H=33, SLOT_SK=.57;
@@ -24,11 +24,11 @@ drawTopBar=function(){
   let ids=BT.order.filter(id=>unitOf(id)), extra=0;
   if(ids.length>CHIP_MAX){ const v=ids.filter(id=>!unitOf(id).dead); if(v.length<ids.length) ids=v; }
   if(ids.length>CHIP_MAX){ const ci=Math.max(0,ids.indexOf(BT.cur)), st=Math.min(ci,ids.length-CHIP_MAX); extra=ids.length-CHIP_MAX; ids=ids.slice(st,st+CHIP_MAX); }
-  const orn=A2.cv.orn, ow=540, ox=8, oy=3;
+  const orn=A2.cv.orn, ow=610, ox=8, oy=3;
   const rows=ids.length; const slh=SLOT_H, sl=slh*SLOT_SK, y0=oy+25, avail=ow-24; let x=ox+22;
   ctx.globalAlpha=.95; put2('orn',ox,oy,ow,ow*(orn.height/orn.width)); ctx.globalAlpha=1;
   const lab=id=>dispName(unitOf(id)); let fs=SZ.order; const gap=-sl+11;
-  const pad=sl+8, meas=()=>ids.map(id=>Math.max(84,Math.ceil(A2W(lab(id),fs)+pad*2)));
+  const pad=sl+8, meas=()=>ids.map(id=>Math.max(88,Math.ceil(A2W(lab(id),fs)+pad*2)));
   let ws=meas(); while(fs>12&&ws.reduce((a,b)=>a+b,0)+gap*ids.length>avail){ fs-=.5; ws=meas(); }
   ids.forEach((id,i)=>{ const u=unitOf(id), done=BT.doneIds.includes(id), cur=BT.cur===id, w=ws[i];
     ctx.globalAlpha=u.dead?.28:done?.42:1;

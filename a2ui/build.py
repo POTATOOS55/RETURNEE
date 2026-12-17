@@ -15,7 +15,9 @@ rep("const HPB=(k_,w_)=>{ const bb=UIBB[k_]; return (bb[3]-bb[1])*(w_||(k_==='hp
 # 적 공격 예고 화살표: 밝기·굵기·발광 낮춤
 rep("o.shadowColor=hex; o.shadowBlur=13*den; o.drawImage(cv,0,0); o.drawImage(cv,0,0); o.shadowBlur=0;","o.shadowColor=hex; o.shadowBlur=5*den; o.drawImage(cv,0,0); o.shadowBlur=0;")
 rep("o.drawImage(cv,0,0); o.globalCompositeOperation='lighter'; o.globalAlpha=.22; o.drawImage(cv,0,0);","o.drawImage(cv,0,0); o.globalCompositeOperation='lighter'; o.globalAlpha=.08; o.drawImage(cv,0,0);")
-rep('arrow:{ body:8, head:23, alpha:.8, emph:.95, dim:.22, bow:70 },','arrow:{ body:5.5, head:20, alpha:.6, emph:.78, dim:.18, bow:70 },')
+rep('arrow:{ body:8, head:23, alpha:.8, emph:.95, dim:.22, bow:70 },','arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },')
+rep("ctx.fillStyle='rgba(8,5,6,.58)'; ctx.fillRect(n[1]-5,n[2]-ns+1,nw_,ns+5); ctx.restore(); }","ctx.restore(); }")
+rep('arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },','arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },',0) if False else None
 i=s.index("<script>\n(() => {\n'use strict';")
 j=s.index("})();\n</script>",i)
 s=s[:j]+"\n/* ===== A2 전투 UI 통합 시험 (표시 전용 패치) ===== */\n"+js+"\n"+s[j:]
