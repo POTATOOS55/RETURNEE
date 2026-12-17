@@ -6381,7 +6381,7 @@ A2.fillTex=function(x,y,w,h,col){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h)
   ctx.restore(); };
 function fillGauge(G,frac,col,al,opt){ ctx.save(); ctx.globalAlpha*=al===undefined?1:al; const w=G.iw*clamp(frac,0,1); if(w>.4) A2.fillTex(G.ix,G.iy,w,G.ih,col);
   ctx.restore(); }
-function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#1c1612'; ctx.fillRect(0,HUDX.y0,W,HUDX.h); ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
+function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
 
 function stageFlash(u){ const s=shStage(u.shatter), o=A2.st[u.uid]||(A2.st[u.uid]={s,t:-1e9}); if(s>o.s) o.t=BT.clock; o.s=s; return clamp(1-(BT.clock-o.t)/900,0,1); }
 function hudLeft(me,al){
