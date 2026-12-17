@@ -3505,8 +3505,8 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
 }
 /* ================================================================== 귀환자 사망 컷 (적흑 컷인) — 시험 빌드 /deathcut/
    치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
-   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1500 산화 / 1500–1700 전투 복귀 */
-const DCF={ hit:80, slowEnd:680, backEnd:780, shEnd:1500, total:1700, slow:.3, joinMs:250, duck:.45,
+   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1080 정지 / 1080–2510 산화 / ~2810 크리처만 / 2810–3010 전투 복귀 */
+const DCF={ hit:80, slowEnd:680, backEnd:780, oxStart:1080, oxDur:1100, ashX:.3, shEnd:2810, total:3010, slow:.3, joinMs:250, duck:.45,
   bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:5, nSpray:70, grav:1500 };
 const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
 function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
@@ -3583,13 +3583,13 @@ function dcFade(s,a,b){ return s<a?1:s>=b?0:1-(s-a)/(b-a); }
 DC.genAsset=function(v,idx){
   const R=Math.random, d=-DC.dir, hx=v.hp.x, hy=v.hp.y, F=[];
   const sa=R()<.5?'splat_a':'splat_b', sb=sa==='splat_a'?'splat_b':'splat_a';
-  F.push({k:R()<.5?'burst_a':'burst_c',x:hx,y:hy,d,w:R()<.5?300:360,te:0,rev:150,fa:700,fb:900,rot:(R()-.5)*.12,drift:.12});      // 주 분출(앞쪽)
-  F.push({k:'burst_b',x:hx,y:hy+6,d,w:150+R()*30,te:25,rev:170,fa:620,fb:800,rot:.2+(R()-.5)*.1,drift:.08,axis:'y'});      // 위로 치솟는 분출
-  F.push({k:'streaks',x:hx,y:hy-10,d,w:380+R()*60,te:15,rev:200,fa:560,fb:740,rot:-.1+(R()-.5)*.1,drift:.05});
-  F.push({k:'drops',x:hx+d*170,y:hy-50,d,w:420,te:60,rev:1,fa:600,fb:820,rot:0,drift:.16,pop:true});
-  for(let i=0;i<4;i++){ const sp=380+R()*520, ang=(-8-R()*52)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:18+R()*24,te:R()*90,life:650+R()*250,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1}); }
-  F.push({k:sa,splat:true,x:hx+d*(90+R()*60),y:GROUND+8,w:200+R()*60,te:260,rev:140,d:R()<.5?1:-1});
-  F.push({k:sb,splat:true,x:hx+d*(220+R()*80),y:GROUND+14,w:150+R()*60,te:340,rev:140,d:R()<.5?1:-1});
+  F.push({k:R()<.5?'burst_a':'burst_c',x:hx,y:hy,d,w:R()<.5?215:255,te:0,rev:150,fa:470,fb:900,rot:(R()-.5)*.12,drift:.12});      // 주 분출(앞쪽)
+  F.push({k:'burst_b',x:hx,y:hy+6,d,w:105+R()*22,te:25,rev:170,fa:440,fb:860,rot:.2+(R()-.5)*.1,drift:.08,axis:'y'});      // 위로 치솟는 분출
+  F.push({k:'streaks',x:hx,y:hy-10,d,w:270+R()*45,te:15,rev:200,fa:430,fb:820,rot:-.1+(R()-.5)*.1,drift:.05});
+  F.push({k:'drops',x:hx+d*120,y:hy-35,d,w:300,te:60,rev:1,fa:480,fb:880,rot:0,drift:.16,pop:true});
+  for(let i=0;i<4;i++){ const sp=380+R()*520, ang=(-8-R()*52)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:14+R()*18,te:R()*90,life:650+R()*250,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1}); }
+  F.push({k:sa,splat:true,x:hx+d*(90+R()*60),y:GROUND+8,w:150+R()*50,te:260,rev:140,d:R()<.5?1:-1});
+  F.push({k:sb,splat:true,x:hx+d*(220+R()*80),y:GROUND+14,w:115+R()*45,te:340,rev:140,d:R()<.5?1:-1});
   DC.fx=(DC.fx||[]).concat(F);
 };
 function dcDrawFx(s){      /* M(월드) 좌표계에서 호출 */
@@ -3599,11 +3599,11 @@ function dcDrawFx(s){      /* M(월드) 좌표계에서 호출 */
     ctx.save();
     if(f.chunk){ if(tau>f.life){ ctx.restore(); continue; } const g=DCF.grav*.6, sec=tau/1000; ctx.translate(f.x+f.vx*sec,f.y+f.vy*sec+.5*g*sec*sec); ctx.rotate(f.rot+f.vr*sec); const k=1-tau/f.life*.5; dw*=k; dh*=k; ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
     if(f.splat){ const k=easeOutCubic(clamp(tau/f.rev,0,1)); ctx.translate(f.x,f.y); ctx.scale(f.d*k,1); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
-    al=dcFade(tau,f.fa,f.fb); if(al<=0){ ctx.restore(); continue; } ctx.globalAlpha*=al; ctx.translate(0,30*(1-al));
+    const dp=clamp((tau-f.fa)/(f.fb-f.fa),0,1); if(dp>=1){ ctx.restore(); continue; } const pp=Math.pow(dp,1.4); if(dp>.92) ctx.globalAlpha*=(1-dp)/.08;      // 흘러내림: 위에서부터 깎이며 바닥으로 늘어짐(반투명 구간 거의 없음)
     const e=f.pop?1:easeOutCubic(clamp(tau/f.rev,0,1)), sc=1+f.drift*clamp(tau/700,0,1)+(f.pop?-.3*(1-clamp(tau/500,0,1)):0);
-    ctx.translate(f.x,f.y); ctx.scale(f.d,1); ctx.rotate(f.rot); dw*=sc; dh*=sc;
-    const ox=-m.ax*dw, oy=-m.ay*dh;
-    ctx.beginPath(); if(f.axis==='y') ctx.rect(ox-4,oy+dh*(1-e),dw+8,dh*e+4); else ctx.rect(ox,oy-4,dw*e+2,dh+8);
+    ctx.translate(f.x,f.y+pp*(GROUND+10-f.y)*.85); ctx.scale(f.d,1+pp*.5); ctx.rotate(f.rot*(1-pp)); dw*=sc; dh*=sc;
+    const ox=-m.ax*dw, oy=-m.ay*dh, cut=dh*pp;
+    ctx.beginPath(); if(f.axis==='y') ctx.rect(ox-4,oy+dh*(1-e)+cut,dw+8,Math.max(0,dh*e-cut)+4); else ctx.rect(ox,oy-4+cut,dw*e+2,Math.max(0,dh-cut)+8);
     ctx.clip(); ctx.drawImage(im,ox,oy,dw,dh); ctx.restore();
   }
 }
@@ -3630,7 +3630,7 @@ function drawOxi(v,sl,dr,u,ks){      /* 산화: 검은 실루엣이 거친 입�
   // 떠오르는 재 입자
   const p=a.def.poses[sl.key], k=a.def.size*p.scale/MIP, wx=a.baseX+dr.x+p.ox+(dr.dx||0);
   ctx.fillStyle='#000';
-  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+.42) continue; const f=(u-ti)/.42, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
+  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+DCF.ashX) continue; const f=(u-ti)/DCF.ashX, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
     const X=wx+a.flip*k*(cx-p.ax*MIP)+Math.sin(i*1.7+f*5)*10*f, Y=GROUND+p.oy+k*(cy-p.footY*MIP)-f*f*90-f*40, r=(1+(i%4))*(1-f)*.9*ks/ks;
     ctx.beginPath(); ctx.arc(X,Y,Math.max(.4,r),0,7); ctx.fill(); }
 }
@@ -3650,7 +3650,7 @@ function drawDeathCut(al){
     const key=a.def.poses.hit?'hit':'idle', sl=dcSil(a,key), rc=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1)), x=v.x+a.away()*rc;
     const sq=1+.05*(1-clamp(s/110,0,1));
     const dr={x,dx:v.bx-a.baseX,src:sl.src,alpha:1,sy:sq};
-    if(t>=DCF.backEnd) drawOxi(v,sl,dr,clamp((t-DCF.backEnd)/(DCF.shEnd-DCF.backEnd),0,1),ks0);
+    if(t>=DCF.oxStart) drawOxi(v,sl,dr,clamp((t-DCF.oxStart)/DCF.oxDur,0,1+DCF.ashX),ks0);
     else drawSprite(a,sl.key,dr); }
   dcDrawFx(s);      // 흑혈 에셋
   // 입자: 덩어리(메타볼) → 임계 처리, 조각·튀김은 또렷한 검은 도형
