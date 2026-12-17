@@ -12,12 +12,16 @@ s=re.sub(r'<title>.*?</title>','<title>RETURNEE 0% — A2 전투 UI 통합 시�
 rep("if(u.defending){ cx_+=chip('방어',cx_,cy_,'#a9bcc6')+4; UIH.icons.push({x:cx_-30,y:cy_-9,w:28,h:17,tip:'방어 — 라운드 종료까지 받는 피해 절반'}); }","if(A2.ready) A2.defOverlay(u,f_*cf_);")
 # HP 바 높이(게이지 프레임 비율)
 rep("const HPB=(k_,w_)=>{ const bb=UIBB[k_]; return (bb[3]-bb[1])*(w_||(k_==='hp_ally'?UI_CFG.hp.ally.w:UI_CFG.hp.enemy.w))/(bb[2]-bb[0]); };","const HPB=(k_,w_)=>{ const bb=UIBB[k_]; return (bb[3]-bb[1])*(w_||(k_==='hp_ally'?UI_CFG.hp.ally.w:UI_CFG.hp.enemy.w))/(bb[2]-bb[0]); };")
-# 적 공격 예고 화살표: 밝기·굵기·발광 낮춤
-rep("o.shadowColor=hex; o.shadowBlur=13*den; o.drawImage(cv,0,0); o.drawImage(cv,0,0); o.shadowBlur=0;","o.shadowColor=hex; o.shadowBlur=5*den; o.drawImage(cv,0,0); o.shadowBlur=0;")
-rep("o.drawImage(cv,0,0); o.globalCompositeOperation='lighter'; o.globalAlpha=.22; o.drawImage(cv,0,0);","o.drawImage(cv,0,0); o.globalCompositeOperation='lighter'; o.globalAlpha=.08; o.drawImage(cv,0,0);")
-rep('arrow:{ body:8, head:23, alpha:.8, emph:.95, dim:.22, bow:70 },','arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },')
 rep("ctx.fillStyle='rgba(8,5,6,.58)'; ctx.fillRect(n[1]-5,n[2]-ns+1,nw_,ns+5); ctx.restore(); }","ctx.restore(); }")
-rep('arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },','arrow:{ body:3.6, head:17, alpha:.42, emph:.62, dim:.12, bow:70 },',0) if False else None
+
+# 라운드 배너: v1.9.8(swat)과 동일 — 가로 붉은 선 유지, 갈라진 밑줄/마름모 제거
+sw=open('../swat/index.html',encoding='utf-8').read()
+a=sw.index('function drawRoundBanner(){'); b=sw.index('BT.drawHud=function',a); newb=sw[a:b].rstrip()+'\n'
+a2=s.index('function drawRoundBanner(){'); b2=s.index('BT.drawHud=function',a2); s=s[:a2]+newb+s[b2:]
+rep("const FXD={ banner:2100,","const FXD={ banner:1100,")
+# 집합체(눈 뜨는 라운드): 암전·눈 뜨기 연출이 끝난 뒤에 배너
+rep("BT.fx.banner={n:e.n,t:BT.clock}; BT.doneIds=[];","BT.fx.banner=(ES.opts.sleepRound1&&e.n===2)?null:{n:e.n,t:BT.clock}; BT.doneIds=[];")
+rep("BT.blackout=0; BT.noise=0; blog((u&&DSP.creature(u.kind).wakeLog)","BT.blackout=0; BT.noise=0; BT.fx.banner={n:BT.round,t:BT.clock}; blog((u&&DSP.creature(u.kind).wakeLog)")
 i=s.index("<script>\n(() => {\n'use strict';")
 j=s.index("})();\n</script>",i)
 s=s[:j]+"\n/* ===== A2 전투 UI 통합 시험 (표시 전용 패치) ===== */\n"+js+"\n"+s[j:]
