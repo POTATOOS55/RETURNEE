@@ -14,6 +14,7 @@ rep("if(u.defending){ cx_+=chip('방어',cx_,cy_,'#a9bcc6')+4; UIH.icons.push({x
 rep("const HPB=(k_,w_)=>{ const bb=UIBB[k_]; return (bb[3]-bb[1])*(w_||(k_==='hp_ally'?UI_CFG.hp.ally.w:UI_CFG.hp.enemy.w))/(bb[2]-bb[0]); };","const HPB=(k_,w_)=>{ const bb=UIBB[k_]; return (bb[3]-bb[1])*(w_||(k_==='hp_ally'?UI_CFG.hp.ally.w:UI_CFG.hp.enemy.w))/(bb[2]-bb[0]); };")
 rep("ctx.fillStyle='rgba(8,5,6,.58)'; ctx.fillRect(n[1]-5,n[2]-ns+1,nw_,ns+5); ctx.restore(); }","ctx.restore(); }")
 
+rep('arrow:{ body:8, head:23, alpha:.8, emph:.95, dim:.22, bow:70 },','arrow:{ body:6.2, head:20.5, alpha:.8, emph:.95, dim:.22, bow:70 },')   # 화살표 약간만 얇게
 # 라운드 배너: v1.9.8(swat)과 동일 — 가로 붉은 선 유지, 갈라진 밑줄/마름모 제거
 sw=open('../swat/index.html',encoding='utf-8').read()
 a=sw.index('function drawRoundBanner(){'); b=sw.index('BT.drawHud=function',a); newb=sw[a:b].rstrip()+'\n'

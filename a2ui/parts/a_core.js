@@ -11,7 +11,7 @@ const BB={ hud:[12,211,2161,508], orn:[51,212,2118,458], slot:[93,141,1954,630],
   atk:[302,312,976,987], def:[335,242,917,1016], swap:[274,378,984,953], inn:[103,99,1150,1152], tech:[289,323,955,961], spec:[190,191,1345,864], brk:[348,340,888,774] };
 A2.BB=BB;
 const FS=1.0;                                   // 기존 전투 UI 글자 배율(SF)과 같은 기준 — 지시서의 글자 크기는 이 논리 단위
-const SZ={ name:18, hp:16, order:16, tname:22, desc:16, head:16 };
+const SZ={ name:18, hp:16, order:16, tname:18, desc:16, head:16 };
 const COL={ ivory:'#e9e0cf', ivoryDim:'#b7ad9d', warm:'#efe4c8', mute:'#8d857c', ally:'#c9d3cc', enemy:'#e2c9c4', red:'#a4474d', blue:'#5f7da6' };
 const LS='0.3px';
 
@@ -34,7 +34,7 @@ T=function(txt,x,y,size,col,align,ow){
 /* ------------------------------------------------------------ 에셋 로딩 (원본 PNG 그대로, 유효 영역만 잘라 캔버스로 보관) */
 A2.load=async function(){
   await Promise.all(Object.entries(FILES).map(async([k,f])=>{
-    const im=await loadImg('../a2ui/assets/'+f+'.png'); if(im.decode) await im.decode().catch(()=>{});
+    const im=await loadImg((k==='hud'?'../a2ui/user_assets/hud_frame_user':'../a2ui/assets/'+f)+'.png'); if(im.decode) await im.decode().catch(()=>{});
     const b=BB[k], c=document.createElement('canvas'); c.width=b[2]-b[0]; c.height=b[3]-b[1]; c.getContext('2d').drawImage(im,b[0],b[1],c.width,c.height,0,0,c.width,c.height); A2.cv[k]=c; }));
   { const im=await loadImg('../a2ui/user_assets/hp_bar_plain.png'); if(im.decode) await im.decode().catch(()=>{}); const b=[16,245,2156,476], c=document.createElement('canvas'); c.width=b[2]-b[0]; c.height=b[3]-b[1]; c.getContext('2d').drawImage(im,b[0],b[1],c.width,c.height,0,0,c.width,c.height); A2.cv.hpb=c; }
   A2.buildTints(); A2.ready=true; };
@@ -47,7 +47,8 @@ A2.buildTints=function(){
   A2.cv.btn=recolor(A2.cv.btn,warmDark([.66,.56,.52])); A2.cv.slot=recolor(A2.cv.slot,warmDark([.62,.57,.52])); A2.cv.gauge=recolor(A2.cv.gauge,warmDark([.7,.6,.56]));
   A2.cv.btnD=recolor(A2.cv.btn,(r,g,b)=>{ const L=.299*r+.587*g+.114*b; return [(L+(r-L)*.55)*.68,(L+(g-L)*.55)*.68,(L+(b-L)*.55)*.68]; });
   const sat=.36, br=.72;                       // 지시서 초기 시험값: 행동 아이콘 밝기 80%, 채도 46%
-  A2.ic={}; for(const k of ['atk','def','swap','inn','tech','spec']) A2.ic[k]=recolor(A2.cv[k],(r,g,b)=>{ const L=.299*r+.587*g+.114*b, s=Math.max(.35,Math.min(1.15,L/175)); return [196*s,160*s,116*s]; });   // 옅은 구릿빛(시안 색감)
+  A2.ic={}; for(const k of ['atk','def','swap','inn','tech','spec']) A2.ic[k]=recolor(A2.cv[k],(r,g,b)=>{ const L=.299*r+.587*g+.114*b, s=Math.max(.35,Math.min(1.15,L/175)); return [170*s,138*s,118*s]; });   // 옅은 구릿빛(덜 노랗게)
+  for(const k of Object.keys(A2.ic)){ const c=A2.ic[k], g=c.getContext('2d'), im=g.getImageData(0,0,c.width,c.height), d=im.data; let sd=11+k.length; for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++){ const i=(y*c.width+x)*4; if(d[i+3]===0) continue; sd=(sd*1664525+1013904223)>>>0; const n=(sd/4294967296-.5)*.34, br=1+n+(((x*3+y)%11===0)?.07:0); d[i]=Math.min(255,d[i]*br); d[i+1]=Math.min(255,d[i+1]*br); d[i+2]=Math.min(255,d[i+2]*br); } g.putImageData(im,0,0); }   // 브러시드 금속 질감
   // 방어 상태 표시: 같은 방어 아이콘을 옅은 하늘빛으로 보정
   A2.defSky=recolor(A2.cv.def,(r,g,b)=>{ const L=(.299*r+.587*g+.114*b)/170, s=Math.max(.62,Math.min(1.22,L)); return [150*s,196*s,230*s]; });
   // 대상 브래킷: 적=원본(붉은 균열), 아군=옅은 청백색(윤곽/속 색만 치환)
@@ -113,8 +114,15 @@ function drawGaugeFrameAt(x,y,w){ const h=w*(A2.cv.gauge.height/A2.cv.gauge.widt
   return {x,y,w,h,ix,iy,iw,ih}; }
 A2.hpBox=(x,y,w)=>{ const c=A2.cv.hpb||A2.cv.gauge, h=w*(c.height/c.width); return {x,y,w,h,ix:x+w*(80/2140),iy:y+h*(40/231),iw:w*(1990/2140),ih:h*(158/231)}; };
 A2.gaugeBox=(x,y,w)=>{ const h=w*(A2.cv.gauge.height/A2.cv.gauge.width); return {x,y,w,h,ix:x+w*(70/2142),iy:y+h*(38/236),iw:w*(2002/2142),ih:h*(159/236)}; };
-function fillGauge(G,frac,col,al,opt){ ctx.save(); ctx.globalAlpha*=al===undefined?1:al; const w=G.iw*clamp(frac,0,1); if(w>.4){ ctx.fillStyle=col; ctx.fillRect(G.ix,G.iy,w,G.ih);
-    const gl=ctx.createLinearGradient(0,G.iy,0,G.iy+G.ih); gl.addColorStop(0,'rgba(255,255,255,.14)'); gl.addColorStop(.55,'rgba(255,255,255,0)'); gl.addColorStop(1,'rgba(0,0,0,.25)'); ctx.fillStyle=gl; ctx.fillRect(G.ix,G.iy,w,G.ih); }
+function texPat(){ if(A2.st.texP) return A2.st.texP; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), im=g.createImageData(64,64), d=im.data; let sd=7; const rnd=()=>{ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; };
+  for(let y=0;y<64;y++) for(let x=0;x<64;x++){ const i=(y*64+x)*4, n=rnd(), h=((x+y)%5===0)?.5:0, v=n>.5?255:0; d[i]=d[i+1]=d[i+2]=v; d[i+3]=Math.round((Math.abs(n-.5)*70+h*40)); } g.putImageData(im,0,0); return A2.st.texP=ctx.createPattern(c,'repeat'); }
+A2.fillTex=function(x,y,w,h,col){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); ctx.fillStyle=col; ctx.fillRect(x,y,w,h);
+  const gl=ctx.createLinearGradient(0,y,0,y+h); gl.addColorStop(0,'rgba(255,255,255,.11)'); gl.addColorStop(.45,'rgba(255,255,255,0)'); gl.addColorStop(1,'rgba(0,0,0,.38)'); ctx.fillStyle=gl; ctx.fillRect(x,y,w,h);
+  ctx.globalAlpha=.55; ctx.fillStyle=texPat(); ctx.fillRect(x,y,w,h); ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(255,255,255,.16)'; ctx.fillRect(x,y,w,1); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(x,y+h-1,w,1);
+  if(w>2){ const eg=ctx.createLinearGradient(x+w-4,0,x+w,0); eg.addColorStop(0,'rgba(255,255,255,0)'); eg.addColorStop(1,'rgba(255,255,255,.30)'); ctx.fillStyle=eg; ctx.fillRect(x+w-4,y,4,h); }
+  ctx.restore(); };
+function fillGauge(G,frac,col,al,opt){ ctx.save(); ctx.globalAlpha*=al===undefined?1:al; const w=G.iw*clamp(frac,0,1); if(w>.4) A2.fillTex(G.ix,G.iy,w,G.ih,col);
   ctx.restore(); }
 function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#1c1612'; ctx.fillRect(0,HUDX.y0,W,HUDX.h); ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
 
@@ -127,7 +135,7 @@ function hudLeft(me,al){
   const hv=Math.max(0,Math.ceil(me.hv!==undefined?me.hv:me.hp)), cy=y1+hh*.5, fy=s=>cy+s*FS*.36;
   A2Fit(PORT_NAME[id]||me.name,x+8,fy(SZ.name),SZ.name,13,w*.46,COL.ivory,'left',1.6);
   A2Fit(`HP ${hv}/${me.maxhp}`,x+w-8,fy(SZ.hp),SZ.hp,12,w*.40,'#d9d2c6','right',1.6);
-  { const ly=y1+hh-1, lg=ctx.createLinearGradient(x+2,0,x+w-2,0); lg.addColorStop(0,'rgba(150,112,76,0)'); lg.addColorStop(.12,'rgba(158,120,82,.8)'); lg.addColorStop(.88,'rgba(158,120,82,.8)'); lg.addColorStop(1,'rgba(150,112,76,0)'); ctx.fillStyle=lg; ctx.fillRect(x+2,ly,w-4,1.2); }
+  { const ly=y1+hh-1, lg=ctx.createLinearGradient(x+2,0,x+w-2,0); lg.addColorStop(0,'rgba(120,100,92,0)'); lg.addColorStop(.12,'rgba(128,106,98,.85)'); lg.addColorStop(.88,'rgba(128,106,98,.85)'); lg.addColorStop(1,'rgba(120,100,92,0)'); ctx.fillStyle=lg; ctx.fillRect(x+2,ly,w-4,1.2); }
   // 눈 초상화(기존 초상 자산 재사용): 프레임 안쪽 창에 크롭
   if(UIS.lastP!==id){ UIS.prevP=UIS.lastP; UIS.lastP=id; UIS.pt=BT.clock; }
   const f=clamp((BT.clock-UIS.pt)/180,0,1), ew=w*(2118-24)/2118, ex=x+w*12/2118, ey=y2+eh*.06, ehh=eh*.88;
@@ -192,9 +200,9 @@ function targetUid(){ const me=unitOf(BT.cur), shownRet=me&&me.team==='R'?me.uid
 function hudRight(){
   const P=panels().R, x=P.x, w=P.w, t=targetUid(), u=t.uid?unitOf(t.uid):null, hx=x+8, ry=P.y;
   ctx.save();
-  { const tx=x-9, ty=ry-2, tw=Math.min(w*.62,190)+9, th=21, sl=11, g=ctx.createLinearGradient(tx,0,tx+tw,0); g.addColorStop(0,'rgba(124,30,36,.82)'); g.addColorStop(.55,'rgba(78,20,25,.55)'); g.addColorStop(1,'rgba(40,10,14,0)');
+  { const tx=x-9, ty=ry-2, tw=Math.min(w*.62,190)+9, th=21, sl=11, g=ctx.createLinearGradient(tx,0,tx+tw,0); g.addColorStop(0,'rgba(84,20,26,.9)'); g.addColorStop(.55,'rgba(54,14,18,.6)'); g.addColorStop(1,'rgba(30,8,10,0)');
     ctx.save(); ctx.beginPath(); ctx.moveTo(tx+sl,ty); ctx.lineTo(tx+tw,ty); ctx.lineTo(tx+tw,ty+th); ctx.lineTo(tx,ty+th); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
-    const lg=ctx.createLinearGradient(tx,0,tx+tw,0); lg.addColorStop(0,'rgba(206,70,76,.9)'); lg.addColorStop(1,'rgba(150,40,46,0)'); ctx.strokeStyle=lg; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(tx+tw,ty+.6); ctx.lineTo(tx+sl,ty+.6); ctx.lineTo(tx,ty+th-.6); ctx.lineTo(tx+tw,ty+th-.6); ctx.stroke(); ctx.restore(); }
+    const lg=ctx.createLinearGradient(tx,0,tx+tw,0); lg.addColorStop(0,'rgba(132,38,44,.9)'); lg.addColorStop(1,'rgba(96,26,30,0)'); ctx.strokeStyle=lg; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(tx+tw,ty+.6); ctx.lineTo(tx+sl,ty+.6); ctx.lineTo(tx,ty+th-.6); ctx.lineTo(tx+tw,ty+th-.6); ctx.stroke(); ctx.restore(); }
   A2T(t.mode==='pin'?'대상 정보 · 선택됨':'대상 정보',hx+10,ry+13,SZ.head,'#d8cfc3','left',1.6);
   if(!u){ A2T('아군이나 적에 마우스를 올리면 정보가 표시됩니다.',hx,ry+44,SZ.desc,'#7a736c','left',1.6); ctx.restore(); return; }
   const ally=u.team==='R', nm=dispName(u), ncol=ally?COL.ally:COL.enemy, hv=Math.max(0,Math.ceil(u.hv!==undefined?u.hv:u.hp));
