@@ -1,16 +1,16 @@
 /* ------------------------------------------------------------ 유닛 HP 바 (게이지 프레임 에셋 · 기존 잔상 gv 유지) */
 drawHpBar=function(u,cx,top,al,wOv){
-  const ally=u.team==='R', cfg0=ally?UI_CFG.hp.ally:UI_CFG.hp.enemy, w=wOv||cfg0.w, G=A2.gaugeBox(cx-w/2,top,w);
+  const ally=u.team==='R', cfg0=ally?UI_CFG.hp.ally:UI_CFG.hp.enemy, w=wOv||cfg0.w, bw=ally?Math.min(100,w-36):Math.min(160,w-40), left=cx-w/2, G=A2.gaugeBox(left,top,bw);
   ctx.save(); ctx.globalAlpha=al; put2('gauge',G.x,G.y,G.w,G.h);
   ctx.save(); ctx.beginPath(); ctx.rect(G.ix,G.iy,G.iw,G.ih); ctx.clip();
   const f=(v,col)=>{ const ww=G.iw*clamp(v/u.maxhp,0,1); if(ww>.3){ ctx.fillStyle=col; ctx.fillRect(G.ix,G.iy,ww,G.ih); } };
-  f(u.gv,'rgba(206,196,186,.55)');                                        // 기존 HP 감소 잔상(그대로 유지)
-  f(u.hv,ally?'#6f8a78':'#8c3f43');                                        // 귀환자=회녹색, 크리쳐=기존 둔한 적색
-  const gl=ctx.createLinearGradient(0,G.iy,0,G.iy+G.ih); gl.addColorStop(0,'rgba(255,255,255,.08)'); gl.addColorStop(1,'rgba(0,0,0,.22)'); ctx.fillStyle=gl; ctx.fillRect(G.ix,G.iy,G.iw,G.ih); ctx.restore();
-  const txt=`${Math.max(0,Math.ceil(u.hv))}`; A2T(txt,G.ix+G.iw-4,G.iy+G.ih/2+SZ.hp*FS*.33,SZ.hp,COL.ivory,'right',2.2);
-  ctx.restore(); return {left:G.x,right:G.x+G.w,top,bottom:top+G.h,h:G.h}; };
-UIBB.hp_ally=[0,0,2142,236]; UIBB.hp_enemy=[0,0,2142,236];
-UI_CFG.hp.ally.w=128; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=SZ.name; UI_CFG.hp.numSize=SZ.hp;
+  f(u.gv,'rgba(206,196,186,.5)');                                        // 기존 HP 감소 잔상(유지)
+  f(u.hv,ally?'#5f7566':'#74393b');                                        // 귀환자=회녹색, 크리쳐=둔한 적색
+  ctx.restore();
+  const txt=`${Math.max(0,Math.ceil(u.hv))}`; A2T(txt,G.x+G.w+6,G.y+G.h/2+SZ.hp*FS*.33,SZ.hp,'#d9d2c6','left',1.6);
+  ctx.restore(); return {left:G.x,right:G.x+G.w+8+A2W(txt,SZ.hp),top,bottom:top+G.h,h:G.h}; };
+UIBB.hp_ally=[0,0,140,11.2]; UIBB.hp_enemy=[0,0,232,17.6];
+UI_CFG.hp.ally.w=140; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=SZ.name; UI_CFG.hp.numSize=SZ.hp;
 
 /* ------------------------------------------------------------ 상단 턴 순서 */
 const SLOT_H=28, SLOT_SK=.57;

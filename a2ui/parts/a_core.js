@@ -16,11 +16,10 @@ const COL={ ivory:'#e9e0cf', ivoryDim:'#b7ad9d', warm:'#efe4c8', mute:'#8d857c',
 const LS='0.3px';
 
 /* ------------------------------------------------------------ 글자: 기존 T() 와 같은 외곽선, 자간 0.3px */
-function ft(size){ return `700 ${(size*FS).toFixed(1)}px HOL,UIK,"Noto Sans KR",sans-serif`; }
+function ft(size){ return `400 ${(size*FS).toFixed(1)}px HOL,UIK,"Noto Sans KR",sans-serif`; }
 function A2T(txt,x,y,size,col,align,ow){
   ctx.save(); ctx.font=ft(size); try{ ctx.letterSpacing=LS; }catch(e){} ctx.textAlign=align||'left'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
-  const lw=ow===undefined?2.6:ow; if(lw>0){ ctx.lineWidth=lw; ctx.strokeStyle='rgba(6,3,4,.92)'; ctx.strokeText(txt,x,y); } ctx.fillStyle=col; ctx.fillText(txt,x,y);
-  if(size<=20){ ctx.lineWidth=size<=15?.7:.5; ctx.strokeStyle=col; ctx.strokeText(txt,x,y); }
+  const lw=ow===undefined?1.8:Math.min(ow,1.8); if(lw>0){ ctx.lineWidth=lw; ctx.strokeStyle='rgba(6,3,4,.72)'; ctx.strokeText(txt,x,y); } ctx.fillStyle=col; ctx.fillText(txt,x,y);
   ctx.restore(); }
 function A2W(txt,size){ ctx.save(); ctx.font=ft(size); try{ ctx.letterSpacing=LS; }catch(e){} const w=ctx.measureText(txt).width; ctx.restore(); return w; }
 function A2Fit(txt,x,y,size,minSize,maxW,col,align,ow){ let fs=size; while(fs>minSize&&A2W(txt,fs)>maxW) fs-=.5; A2T(txt,x,y,fs,col,align,ow); return fs; }
@@ -28,9 +27,8 @@ function A2Wrap(txt,size,maxW){ const out=[]; for(const para of String(txt).spli
 A2.T=A2T; A2.W=A2W; A2.SZ=SZ;
 /* 기존 T()/HT() 에도 자간을 걸어 이름·수치·칩 등 전투 UI 글자 전체에 같은 자간을 적용 */
 T=function(txt,x,y,size,col,align,ow){
-  ctx.save(); ctx.font=`700 ${((size)*SF).toFixed(1)}px HOL,UIK,"Noto Sans KR",sans-serif`; try{ ctx.letterSpacing=LS; }catch(e){} ctx.textAlign=align||'left'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
-  ctx.lineWidth=ow===undefined?3.2:ow; ctx.strokeStyle='rgba(6,3,4,.92)'; if(ctx.lineWidth>0) ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
-  if(size<=20){ ctx.lineWidth=size<=15?.9:.6; ctx.strokeStyle=col; ctx.strokeText(txt,x,y); }
+  ctx.save(); ctx.font=`400 ${((size)*SF).toFixed(1)}px HOL,UIK,"Noto Sans KR",sans-serif`; try{ ctx.letterSpacing=LS; }catch(e){} ctx.textAlign=align||'left'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
+  ctx.lineWidth=ow===undefined?1.8:Math.min(ow,1.8); ctx.strokeStyle='rgba(6,3,4,.72)'; if(ctx.lineWidth>0) ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
   ctx.restore(); };
 
 /* ------------------------------------------------------------ 에셋 로딩 (원본 PNG 그대로, 유효 영역만 잘라 캔버스로 보관) */
@@ -43,7 +41,8 @@ function put2(k,x,y,w,h,al){ const c=A2.cv[k]; if(!c) return; const s=shrinkTo(c
 A2.put=put2;
 function recolor(c,fn){ const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; const g=o.getContext('2d'); g.drawImage(c,0,0); const im=g.getImageData(0,0,o.width,o.height), d=im.data; for(let i=0;i<d.length;i+=4){ if(d[i+3]===0) continue; const r=fn(d[i],d[i+1],d[i+2]); d[i]=r[0]; d[i+1]=r[1]; d[i+2]=r[2]; } g.putImageData(im,0,0); return o; }
 A2.buildTints=function(){
-  const sat=.46, br=.80;                       // 지시서 초기 시험값: 행동 아이콘 밝기 80%, 채도 46%
+  A2.cv.btnD=recolor(A2.cv.btn,(r,g,b)=>{ const L=.299*r+.587*g+.114*b; return [(L+(r-L)*.55)*.68,(L+(g-L)*.55)*.68,(L+(b-L)*.55)*.68]; });
+  const sat=.34, br=.64;                       // 지시서 초기 시험값: 행동 아이콘 밝기 80%, 채도 46%
   A2.ic={}; for(const k of ['atk','def','swap','inn','tech','spec']) A2.ic[k]=recolor(A2.cv[k],(r,g,b)=>{ const L=.299*r+.587*g+.114*b; return [(L+(r-L)*sat)*br,(L+(g-L)*sat)*br,(L+(b-L)*sat)*br]; });
   // 방어 상태 표시: 같은 방어 아이콘을 옅은 하늘빛으로 보정
   A2.defSky=recolor(A2.cv.def,(r,g,b)=>{ const L=(.299*r+.587*g+.114*b)/170, s=Math.max(.62,Math.min(1.22,L)); return [150*s,196*s,230*s]; });
@@ -67,7 +66,7 @@ function hudFrame(){ const key=dpr+'|'+HG.w; if(_hud&&_hud.k===key) return _hud.
   for(const s of L) g.drawImage(full,(s.a-HSRC[0])*k,0,(s.b-s.a)*k,full.height,(s.dx-HG.x0)*dpr,0,s.dw*dpr+.6,c.height);
   _hud={k:key,c}; return c; }
 /* 패널 안쪽(콘텐츠) 영역 — 프레임 원본 좌표를 같은 매핑으로 변환 */
-const P_SRC={ L:[60,560], C:[610,1585], R:[1665,2128], y:[272,484] };
+const P_SRC={ L:[60,560], C:[610,1585], R:[1665,2128], y:[286,466] };
 function panels(){ const y0=mapY(P_SRC.y[0]), y1=mapY(P_SRC.y[1]); const r=k=>({x:mapX(P_SRC[k][0]),w:mapX(P_SRC[k][1])-mapX(P_SRC[k][0]),y:y0,h:y1-y0}); return {L:r('L'),C:r('C'),R:r('R')}; }
 A2.panels=panels;
 
@@ -150,8 +149,8 @@ function btnLayout(){ const P=panels().C, bh=Math.min(P.h-14,72), bw=bh*(A2.cv.b
 A2.btnLayout=btnLayout;
 function drawBtn(me,r,st){
   const ik=A2.ic[ICON_OF[r.slot]], bw=r.w, bh=r.h, cx=r.x+bw/2, cy=r.y+bh/2+st.press; ctx.save(); ctx.globalAlpha=st.locked?UI_CFG.lockedAlpha:1;
-  put2('btn',r.x,r.y+st.press,bw,bh);
-  if(st.hv&&!st.off){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.07; put2('btn',r.x,r.y+st.press,bw,bh); ctx.restore(); }
+  put2('btnD',r.x,r.y+st.press,bw,bh);
+  if(st.hv&&!st.off){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.06; put2('btnD',r.x,r.y+st.press,bw,bh); ctx.restore(); }
   // 아이콘: 버튼 안쪽에 비율 유지로 맞춤 (비활성 = 불투명도 약 30%)
   const fw=bw*.60, fh=bh*.56, s=Math.min(fw/ik.width,fh/ik.height), iw=ik.width*s, ih=ik.height*s;
   ctx.save(); ctx.globalAlpha*=st.off?.30:1; ctx.drawImage(shrinkTo(ik,'a2i'+r.slot,iw*dpr,ih*dpr),cx-iw/2,cy-ih/2,iw,ih); ctx.restore();
