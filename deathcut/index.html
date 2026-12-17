@@ -3505,9 +3505,9 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
 }
 /* ================================================================== 귀환자 사망 컷 (적흑 컷인) — 시험 빌드 /deathcut/
    치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
-   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1280 파쇄 / 1280–1380 전투 복귀 */
-const DCF={ hit:80, slowEnd:680, backEnd:780, shEnd:1280, total:1380, slow:.3, joinMs:250, duck:.45,
-  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:34, nChunk:6, nSpray:120, grav:1500 };
+   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1500 산화 / 1500–1700 전투 복귀 */
+const DCF={ hit:80, slowEnd:680, backEnd:780, shEnd:1500, total:1700, slow:.3, joinMs:250, duck:.45,
+  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:5, nSpray:70, grav:1500 };
 const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
 function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
   if(t<=DCF.hit) return t;
@@ -3542,9 +3542,10 @@ DC.start=function(list){
 DC.genBlood=function(v,idx){
   const R=Math.random, d=-DC.dir, o=[], hx=v.hp.x, hy=v.hp.y, g=DCF.grav;
   const mk=(type,e)=>Object.assign({type,vi:idx,x0:hx+(R()-.5)*14,y0:hy+(R()-.5)*18},e);
-  for(let i=0;i<DCF.nMass;i++){
-    const k=R(), ang=(k<.7?-(8+R()*48):k<.9?-(62+R()*28):-(15+R()*40))*Math.PI/180, bk=k>=.9?-1:1, sp=520+R()*620;      // 앞(공격자 쪽) 주력 · 위 · 약간 뒤
-    o.push(mk('mass',{te:R()*120,vx:Math.cos(ang)*sp*d*bk*(k>=.7&&k<.9?.4:1),vy:Math.sin(ang)*sp,r0:2.2+R()*3.2,life:560+R()*380,nz:R()*9,tr:100+R()*110}));      // 가는 줄기 + 끝 방울
+  for(let i=0;i<DCF.nMass;i++){      /* 폭죽처럼 한 점에서 방사되지 않도록: 좁은 부채꼴 + 느린 속도 + 중력에 처지는 포물선 + 굵기 섞음 */
+    const heavy=i%3===0, k=R(), ang=(k<.78?-(6+R()*34):k<.93?-(50+R()*30):-(10+R()*25))*Math.PI/180, bk=k>=.93?-1:1, sp=heavy?240+R()*260:340+R()*380;
+    o.push(mk('mass',{te:R()*200,vx:Math.cos(ang)*sp*d*bk,vy:Math.sin(ang)*sp,r0:heavy?4.5+R()*3.5:1.8+R()*2.4,life:620+R()*420,nz:R()*9,tr:55+R()*70,
+      x0:hx+d*R()*26+(R()-.5)*16,y0:hy+(R()-.5)*30}));
   }
   for(let i=0;i<DCF.nChunk;i++){
     const ang=(-12-R()*58)*Math.PI/180, sp=480+R()*640; const n=5+(R()*3|0), pts=[]; const sz=4+R()*8;
@@ -3552,7 +3553,7 @@ DC.genBlood=function(v,idx){
     o.push(mk('chunk',{te:R()*70,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,rot:R()*6,vr:(R()-.5)*14,pts,life:760+R()*220}));
   }
   for(let i=0;i<DCF.nSpray;i++){
-    const ang=(-85+R()*92)*Math.PI/180, sp=520+R()*980;
+    const ang=(-60+R()*70)*Math.PI/180, sp=260+R()*560;
     o.push(mk('spray',{te:R()*95,vx:Math.cos(ang)*sp*d*(R()<.1?-.5:1),vy:Math.sin(ang)*sp,r:.9+R()*2.4,life:520+R()*420}));
   }
   DC.bl=DC.bl.concat(o);
@@ -3563,7 +3564,7 @@ DC.tick=function(rdt){
   try{ if(SFX.bgmGain&&SFX.ac){ const g=SFX.bgmGain.gain, now=SFX.ac.currentTime;
     if(t>=DCF.hit&&DC.ducked===0){ DC.ducked=1; g.cancelScheduledValues(now); g.linearRampToValueAtTime(DCF.duck,now+.06); }
     if(t>=DCF.backEnd&&DC.ducked===1){ DC.ducked=2; g.cancelScheduledValues(now); g.linearRampToValueAtTime(1,now+.18); } } }catch(e){}
-  DC.vics.forEach(v=>{ if(!v.snd&&t>=DCF.backEnd+32){ v.snd=true; try{ const u=BT.units.find(x=>x.actor===v.a); if(u) retDeathSnd(u); else SFX.play('returnee_death'); }catch(e){} }
+  DC.vics.forEach(v=>{ if(!v.snd&&t>=DCF.backEnd+32){ v.snd=true; /* 산화 연출: 파쇄음 제거 */ }
     if(!v.done&&t>=DCF.shEnd-10){ v.done=true; if(v.a.anim) v.a.anim.dcDone=true; } });
   if(t>=DCF.total) DC.end();
 };
@@ -3595,7 +3596,7 @@ function drawOxi(v,sl,dr,u,ks){      /* 산화: 검은 실루엣이 거친 입�
   // 떠오르는 재 입자
   const p=a.def.poses[sl.key], k=a.def.size*p.scale/MIP, wx=a.baseX+dr.x+p.ox+(dr.dx||0);
   ctx.fillStyle='#000';
-  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+.3) continue; const f=(u-ti)/.3, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
+  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+.42) continue; const f=(u-ti)/.42, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
     const X=wx+a.flip*k*(cx-p.ax*MIP)+Math.sin(i*1.7+f*5)*10*f, Y=GROUND+p.oy+k*(cy-p.footY*MIP)-f*f*90-f*40, r=(1+(i%4))*(1-f)*.9*ks/ks;
     ctx.beginPath(); ctx.arc(X,Y,Math.max(.4,r),0,7); ctx.fill(); }
 }
