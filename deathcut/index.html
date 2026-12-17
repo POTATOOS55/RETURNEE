@@ -3505,9 +3505,9 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
 }
 /* ================================================================== 귀환자 사망 컷 (적흑 컷인) — 시험 빌드 /deathcut/
    치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
-   시간은 실시간(ms) 기준: 0–80 타격 / 80–380 슬로(×.4) / 380–480 속도 복귀 / 480–800 파쇄 / 800–900 전투 복귀 */
-const DCF={ hit:80, slowEnd:380, backEnd:480, shEnd:800, total:900, slow:.4, joinMs:250, duck:.45,
-  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:230, nMass:26, nChunk:10, nSpray:84, grav:1500 };
+   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1280 파쇄 / 1280–1380 전투 복귀 */
+const DCF={ hit:80, slowEnd:680, backEnd:780, shEnd:1280, total:1380, slow:.3, joinMs:250, duck:.45,
+  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:10, nSpray:84, grav:1500 };
 const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
 function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
   if(t<=DCF.hit) return t;
