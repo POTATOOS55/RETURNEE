@@ -5632,12 +5632,12 @@ function iconBy(k,cx,cy,size,al,tip){
   if(tip) UIH.icons.push({x:cx-size/2,y:cy-size/2,w:size,h:size,tip});
 }
 /* 행동 이름표(라벨형): 채운 상자 없이 글씨 + 양옆 가는 꺾쇠 + 아래로 흐려지는 가는 줄 */
-function namePlate(txt,x,y,col){ ctx.save(); ctx.font='700 16px HOL,UIK,"Noto Sans KR",sans-serif'; const tw=ctx.measureText(txt).width*1.04, w=Math.round(tw+30), yy=y+11, bt=y-12, bb=y+8;
-  ctx.strokeStyle='rgba(176,160,148,.75)'; ctx.lineWidth=1.2; ctx.lineCap='square';
-  ctx.beginPath(); ctx.moveTo(x+6,bt); ctx.lineTo(x+1,bt); ctx.lineTo(x+1,bb); ctx.lineTo(x+6,bb); ctx.moveTo(x+w-6,bt); ctx.lineTo(x+w-1,bt); ctx.lineTo(x+w-1,bb); ctx.lineTo(x+w-6,bb); ctx.stroke();
-  const g=ctx.createLinearGradient(x,0,x+w,0); g.addColorStop(0,'rgba(150,52,58,0)'); g.addColorStop(.25,'rgba(150,52,58,.85)'); g.addColorStop(.75,'rgba(150,52,58,.85)'); g.addColorStop(1,'rgba(150,52,58,0)'); ctx.fillStyle=g; ctx.fillRect(x+4,yy,w-8,1.4);
-  ctx.restore(); T(txt,x+w/2,y+6,20,'#e6dccd','center',2.2); return w; }
-function chip(txt,x,y,col,kind){ if(kind==='name') return namePlate(txt,x,y,col); ctx.save(); ctx.font=`700 16.4px HOL,UIK,"Noto Sans KR",sans-serif`; const w=ctx.measureText(txt).width+18; ctx.fillStyle='rgba(10,7,9,.88)'; ctx.fillRect(x,y-14,w,28); ctx.strokeStyle='rgba(150,142,132,.6)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y-13.5,w-1,27); ctx.restore(); T(txt,x+9,y+7,21,col,'left',2); return w; }
+function namePlate(txt,x,y,col,kind){ const nm=kind==='name'; ctx.save(); ctx.font=`700 ${nm?16:14.5}px HOL,UIK,"Noto Sans KR",sans-serif`; const tw=ctx.measureText(txt).width*1.04, w=Math.round(tw+(nm?30:26)), yy=y+(nm?11:10), bt=y-(nm?12:10), bb=y+(nm?8:7);
+  ctx.strokeStyle=nm?'rgba(176,160,148,.75)':'rgba(150,140,130,.55)'; ctx.lineWidth=1.1; ctx.lineCap='square';
+  ctx.beginPath(); ctx.moveTo(x+5,bt); ctx.lineTo(x+1,bt); ctx.lineTo(x+1,bb); ctx.lineTo(x+5,bb); ctx.moveTo(x+w-5,bt); ctx.lineTo(x+w-1,bt); ctx.lineTo(x+w-1,bb); ctx.lineTo(x+w-5,bb); ctx.stroke();
+  const rc=nm?'150,52,58':'128,112,104', g=ctx.createLinearGradient(x,0,x+w,0); g.addColorStop(0,`rgba(${rc},0)`); g.addColorStop(.25,`rgba(${rc},${nm?.85:.6})`); g.addColorStop(.75,`rgba(${rc},${nm?.85:.6})`); g.addColorStop(1,`rgba(${rc},0)`); ctx.fillStyle=g; ctx.fillRect(x+4,yy,w-8,1.3);
+  ctx.restore(); T(txt,x+w/2,y+(nm?6:5.5),nm?20:18,nm?'#e6dccd':col,'center',2); return w; }
+function chip(txt,x,y,col,kind){ return namePlate(txt,x,y,col,kind); ctx.save(); ctx.font=`700 16.4px HOL,UIK,"Noto Sans KR",sans-serif`; const w=ctx.measureText(txt).width+18; ctx.fillStyle='rgba(10,7,9,.88)'; ctx.fillRect(x,y-14,w,28); ctx.strokeStyle='rgba(150,142,132,.6)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y-13.5,w-1,27); ctx.restore(); T(txt,x+9,y+7,21,col,'left',2); return w; }
 function labelColor(txt,type){ const c=UI_CFG.col; return txt==='차단됨'?c.cancel:type==='lunge'||txt==='역행 돌진'?c.strong:type==='unravel'||txt==='해체'?c.prep:type==='psy'?c.psy:c.atk; }
 function drawLabel(c,q,txt,col,withIcon,fsMul){
   const lc=UI_CFG.label, b=UIBB.label, bw=b[2]-b[0], bh=b[3]-b[1];
@@ -5810,7 +5810,7 @@ BT.drawHud=function(){                    // 개체 연동 UI + 화면 고정 UI
         if(popup){ r_=drawLabel(u,{x:q.x,y:Math.max(44,q.y)},txt,labelColor(txt,type),withIcon,isTag_?1:.8); if(!isTag_) LBLH[u.uid]={x:r_.x,y:r_.y-34,w:r_.w,h:r_.h+34}; }
         else { delete LBLH[u.uid]; const W0=UI_CFG.label.minW; r_={x:q.x-W0/2,y:Math.max(116,q.y+UI_CFG.label.dy-40),w:W0,h:40}; }
         if(pl){ const ch=[]; if(popup&&pl.name) ch.push([pl.name,'#ece0c0','name']); if(pl.prep&&!(popup&&pl.name)) ch.push(['준비','#c8b484']); if(pl.blockable) ch.push(['차단 가능','#d8d0a0']); if(pl.unavoidable) ch.push(['회피 불가','#d8808a']); if(pl.aoe) ch.push(['광역','#b8a0d0']); if(pl.noProt) ch.push(['보호 불가','#c8a0a0']); if(pl.noCnt) ch.push(['반격 불가','#c8a0a0']); if(pl.fore){ const F=pl.fore; if(F.aoe) ch.push(['다음: 광역','#b8a0d0']); if(F.evade===false) ch.push(['회피 불가','#d8808a']); if(F.phys&&!F.protect) ch.push(['보호 불가','#c8a0a0']); if(F.phys&&!F.counter) ch.push(['반격 불가','#c8a0a0']); if(F.block) ch.push(['차단 가능','#d8d0a0']); } if(pl.swap) ch.push(['진형 뒤틀림','#c8a0a0']);
-          if(!CIN.on&&popup){ let cw_=0; ctx.save(); ctx.font='700 16.4px HOL,UIK,"Noto Sans KR",sans-serif'; ch.forEach(c=>{ cw_+=ctx.measureText(c[0]).width+(c[2]==='name'?34:22); }); ctx.restore();
+          if(!CIN.on&&popup){ let cw_=0; ctx.save(); ctx.font='700 16.4px HOL,UIK,"Noto Sans KR",sans-serif'; ch.forEach(c=>{ cw_+=ctx.measureText(c[0]).width+(c[2]==='name'?34:30); }); ctx.restore();
           let cx2=r_.x+r_.w/2-cw_/2; const cy2=Math.max(98,r_.y-18); ch.forEach(c=>{ cx2+=chip(c[0],cx2,cy2,c[1],c[2])+4; }); UIH.icons.push({x:r_.x,y:cy2-12,w:r_.w,h:r_.h+(r_.y-cy2)+14,tip:atkTip(u,pl)}); if(popup&&BT.infoUid===u.uid) drawAtkBox(u,pl,r_); } } } }
     }
     // 대상 선택 안내 (예상 피해 · 사정권 밖)
@@ -6619,13 +6619,22 @@ function hp9(x,y,w,h){ const c=A2.cv.hpb||A2.cv.gauge, cw=c.width, ch=c.height, 
 A2.hp9=hp9;
 function bar9(x,y,w,h,frac,col,txt,opt){ opt=opt||{}; const G=hp9(x,y,w,h); ctx.save(); ctx.beginPath(); ctx.rect(G.ix,G.iy,G.iw,G.ih); ctx.clip();
   if(opt.ghost!==undefined){ const gw=G.iw*clamp(opt.ghost,0,1); if(gw>.3){ ctx.fillStyle='rgba(206,196,186,.5)'; ctx.fillRect(G.ix,G.iy,gw,G.ih); } }
-  const fw=G.iw*clamp(frac,0,1); if(fw>.4) A2.fillTex(G.ix,G.iy,fw,G.ih,col,.34); ctx.restore();
+  const fw=G.iw*clamp(frac,0,1); if(fw>.4){ if(window.BLOODMODE) A2.fillBlood(G.ix,G.iy,fw,G.ih,col); else A2.fillTex(G.ix,G.iy,fw,G.ih,col,.34); } ctx.restore();
   if(txt){ const fs=Math.min(opt.fs||13,G.ih/(FS*.74)); A2T(txt,x+w/2,G.iy+G.ih/2+fs*FS*.35,fs,opt.tc||'#efe7db','center',1.8); } return G; }
 A2.bar9=bar9;
 A2.hpBox=(x,y,w)=>{ const c=A2.cv.hpb||A2.cv.gauge, h=w*(c.height/c.width); return {x,y,w,h,ix:x+w*(80/2140),iy:y+h*(40/231),iw:w*(1990/2140),ih:h*(158/231)}; };
 A2.gaugeBox=(x,y,w)=>{ const h=w*(A2.cv.gauge.height/A2.cv.gauge.width); return {x,y,w,h,ix:x+w*(70/2142),iy:y+h*(38/236),iw:w*(2002/2142),ih:h*(159/236)}; };
 function texPat(){ if(A2.st.texP) return A2.st.texP; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), im=g.createImageData(64,64), d=im.data; let sd=7; const rnd=()=>{ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; };
   for(let y=0;y<64;y++) for(let x=0;x<64;x++){ const i=(y*64+x)*4, n=rnd(), h=((x+y)%5===0)?.5:0, v=n>.5?255:0; d[i]=d[i+1]=d[i+2]=v; d[i+3]=Math.round((Math.abs(n-.5)*70+h*40)); } g.putImageData(im,0,0); return A2.st.texP=ctx.createPattern(c,'repeat'); }
+A2.fillBlood=function(x,y,w,h,col){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  const g=ctx.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'rgba(255,235,230,.0)'); ctx.fillStyle=col; ctx.fillRect(x,y,w,h);
+  const d=ctx.createLinearGradient(0,y,0,y+h); d.addColorStop(0,'rgba(255,200,190,.20)'); d.addColorStop(.28,'rgba(255,255,255,0)'); d.addColorStop(.7,'rgba(0,0,0,.28)'); d.addColorStop(1,'rgba(0,0,0,.55)'); ctx.fillStyle=d; ctx.fillRect(x,y,w,h);
+  let sd=Math.floor(w*7+h*13)%97+3; const rn=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  for(let i=0;i<Math.max(3,w/16);i++){ const cx=x+rn()*w, cy=y+h*(.3+rn()*.6), r=h*(.25+rn()*.5); const rg=ctx.createRadialGradient(cx,cy,0,cx,cy,r); rg.addColorStop(0,'rgba(18,0,2,.38)'); rg.addColorStop(1,'rgba(18,0,2,0)'); ctx.fillStyle=rg; ctx.fillRect(cx-r,cy-r,r*2,r*2); }
+  for(let i=0;i<Math.max(2,w/28);i++){ const cx=x+rn()*w, L=h*(.35+rn()*.5), wd=1+rn()*1.3; const vg=ctx.createLinearGradient(0,y,0,y+L); vg.addColorStop(0,'rgba(255,170,160,.28)'); vg.addColorStop(1,'rgba(255,170,160,0)'); ctx.fillStyle=vg; ctx.fillRect(cx,y,wd,L); }
+  ctx.fillStyle='rgba(255,225,215,.32)'; ctx.beginPath(); ctx.moveTo(x,y+1.2); for(let px=0;px<=w;px+=3) ctx.lineTo(x+px,y+1.2+Math.sin(px*.35+sd)*.5); ctx.lineTo(x+w,y+2.6); ctx.lineTo(x,y+2.6); ctx.fill();
+  const eg=ctx.createLinearGradient(x+w-5,0,x+w,0); eg.addColorStop(0,'rgba(255,190,180,0)'); eg.addColorStop(1,'rgba(255,190,180,.35)'); ctx.fillStyle=eg; ctx.fillRect(x+w-5,y,5,h);
+  ctx.restore(); };
 A2.fillTex=function(x,y,w,h,col,ta){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); ctx.fillStyle=col; ctx.fillRect(x,y,w,h);
   const gl=ctx.createLinearGradient(0,y,0,y+h); gl.addColorStop(0,'rgba(255,255,255,.11)'); gl.addColorStop(.45,'rgba(255,255,255,0)'); gl.addColorStop(1,'rgba(0,0,0,.38)'); ctx.fillStyle=gl; ctx.fillRect(x,y,w,h);
   ctx.globalAlpha=(ta===undefined?.55:ta); ctx.fillStyle=texPat(); ctx.fillRect(x,y,w,h); ctx.globalAlpha=1;
@@ -6638,7 +6647,9 @@ function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation
 
 function stageFlash(u){ const s=shStage(u.shatter), o=A2.st[u.uid]||(A2.st[u.uid]={s,t:-1e9}); if(s>o.s) o.t=BT.clock; o.s=s; return clamp(1-(BT.clock-o.t)/900,0,1); }
 /* 눈 초상화 프레임: 얇은 사각 테두리라 모서리는 원본 비율 그대로, 변만 늘려 높이를 자유롭게 키운다(9분할) */
-function eyeFrameAt(x,y,w,h){ const c=A2.cv.eye, cw=c.width, ch=c.height, cs=22, k=w/cw, ds=cs*k, big=shrinkTo(c,'a2eyeS',cw*k*dpr,ch*k*dpr), q=big.width/cw;
+function eyeFrameAt(x,y,w,h){ const RR=7; ctx.save(); ctx.beginPath(); ctx.moveTo(x+RR,y); ctx.arcTo(x+w,y,x+w,y+h,RR); ctx.arcTo(x+w,y+h,x,y+h,RR); ctx.arcTo(x,y+h,x,y,RR); ctx.arcTo(x,y,x+w,y,RR); ctx.closePath(); ctx.clip(); eyeFrameRaw(x,y,w,h); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x+RR,y+.6); ctx.arcTo(x+w-.6,y+.6,x+w-.6,y+h-.6,RR-.6); ctx.arcTo(x+w-.6,y+h-.6,x+.6,y+h-.6,RR-.6); ctx.arcTo(x+.6,y+h-.6,x+.6,y+.6,RR-.6); ctx.arcTo(x+.6,y+.6,x+w-.6,y+.6,RR-.6); ctx.closePath(); ctx.strokeStyle='rgba(120,98,90,.85)'; ctx.lineWidth=1.2; ctx.stroke(); ctx.restore(); }
+function eyeFrameRaw(x,y,w,h){ const c=A2.cv.eye, cw=c.width, ch=c.height, cs=22, k=w/cw, ds=cs*k, big=shrinkTo(c,'a2eyeS',cw*k*dpr,ch*k*dpr), q=big.width/cw;
   const sx=[0,cs,cw-cs,cw], sy=[0,cs,ch-cs,ch], dx=[x,x+ds,x+w-ds,x+w], dy=[y,y+ds,y+h-ds,y+h];
   ctx.save(); ctx.imageSmoothingQuality='high';
   for(let r=0;r<3;r++) for(let i=0;i<3;i++){ if(r===1&&i===1) continue; ctx.drawImage(big,sx[i]*q,sy[r]*q,(sx[i+1]-sx[i])*q,(sy[r+1]-sy[r])*q,dx[i],dy[r],dx[i+1]-dx[i],dy[r+1]-dy[r]); }
@@ -6656,7 +6667,7 @@ function hudLeft(me,al){
   // 눈 초상화(기존 초상 자산 재사용): 프레임 안쪽 창에 크롭
   if(UIS.lastP!==id){ UIS.prevP=UIS.lastP; UIS.lastP=id; UIS.pt=BT.clock; }
   const f=clamp((BT.clock-UIS.pt)/180,0,1), ew=w-3.2, ex=x+1.6, ey=y2+1.6, ehh=eh-3.2;
-  ctx.save(); ctx.beginPath(); { const rr=4.5; ctx.moveTo(ex+rr,ey); ctx.arcTo(ex+ew,ey,ex+ew,ey+ehh,rr); ctx.arcTo(ex+ew,ey+ehh,ex,ey+ehh,rr); ctx.arcTo(ex,ey+ehh,ex,ey,rr); ctx.arcTo(ex,ey,ex+ew,ey,rr); ctx.closePath(); } ctx.clip(); ctx.fillStyle='#050304'; ctx.fillRect(ex,ey,ew,ehh);
+  ctx.save(); ctx.beginPath(); { const rr=6.5; ctx.moveTo(ex+rr,ey); ctx.arcTo(ex+ew,ey,ex+ew,ey+ehh,rr); ctx.arcTo(ex+ew,ey+ehh,ex,ey+ehh,rr); ctx.arcTo(ex,ey+ehh,ex,ey,rr); ctx.arcTo(ex,ey,ex+ew,ey,rr); ctx.closePath(); } ctx.clip(); ctx.fillStyle='#050304'; ctx.fillRect(ex,ey,ew,ehh);
   if(f<1&&UIS.prevP&&UI_CFG.portrait[UIS.prevP]) ctx.drawImage(portraitCanvas(UIS.prevP,ew,ehh),ex,ey,ew,ehh);
   ctx.globalAlpha=al*f; if(pc) ctx.drawImage(portraitCanvas(id,ew,ehh),ex,ey,ew,ehh);
   { ctx.globalAlpha=al*.30; ctx.fillStyle=texPat(); ctx.fillRect(ex,ey,ew,ehh); ctx.globalAlpha=al; }      // 그림에 아주 약한 정지 입자만
@@ -6791,7 +6802,7 @@ UIBB.hp_ally=[0,0,140,18]; UIBB.hp_enemy=[0,0,232,23];
 UI_CFG.hp.ally.w=140; UI_CFG.hp.enemy.w=232; UI_CFG.hp.nameSize=Math.round(15/.78); UI_CFG.hp.numSize=SZ.hp;
 
 /* ------------------------------------------------------------ 상단 턴 순서 */
-const SLOT_H=33, SLOT_SK=.57;
+const SLOT_H=28, SLOT_SK=.57;
 function slotImg(w,h){ const k='a2slot'+w+'x'+h+'|'+dpr; if(A2.st[k]) return A2.st[k]; const c=A2.cv.slot, q=h/c.height, end=300, cw=Math.round(w*dpr), ch=Math.round(h*dpr), o=document.createElement('canvas'); o.width=cw; o.height=ch; const g=o.getContext('2d'); g.imageSmoothingQuality='high';
   const big=shrinkTo(c,'a2slotS',c.width*q*dpr,h*dpr), e=Math.round(end*q*dpr), bw=big.width, mid=cw-2*e;
   g.drawImage(big,0,0,e,ch,0,0,e,ch); g.drawImage(big,e,0,bw-2*e,ch,e,0,Math.max(1,mid),ch); g.drawImage(big,bw-e,0,e,ch,cw-e,0,e,ch); return A2.st[k]=o; }
@@ -6806,7 +6817,7 @@ drawTopBar=function(){
   const rows=ids.length; const slh=SLOT_H, sl=slh*SLOT_SK, y0=oy+25, avail=ow-24; let x=ox+22;
   ctx.globalAlpha=.95; put2('orn',ox,oy,ow,ow*(orn.height/orn.width)); ctx.globalAlpha=1;
   const lab=id=>dispName(unitOf(id)); let fs=SZ.order; const gap=-sl+5;
-  const pad=sl+8, meas=()=>ids.map(id=>Math.max(88,Math.ceil(A2W(lab(id),fs)+pad*2)));
+  const pad=sl+8, meas=()=>ids.map(id=>Math.max(78,Math.ceil(A2W(lab(id),fs)+pad*2)));
   let ws=meas(); while(fs>12&&ws.reduce((a,b)=>a+b,0)+gap*ids.length>avail){ fs-=.5; ws=meas(); }
   ids.forEach((id,i)=>{ const u=unitOf(id), done=BT.doneIds.includes(id), cur=BT.cur===id, w=ws[i];
     ctx.globalAlpha=u.dead?.28:done?.42:1;
