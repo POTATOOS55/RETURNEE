@@ -72,7 +72,7 @@ drawTargetArrows=function(){
   const me=unitOf(BT.cur), skill=(BT.phase==='input'&&me&&BT.menu.skill)?BT.menu.skill:null; if(!skill){ A2.sel=null; } if(!skill||!A2.ready) return;
   const sk=SKILLS[skill], enemyT=!!(sk.tgt&&sk.tgt.startsWith('enemy'));
   const ids=targetsFor(me,skill); if(A2.sel&&(A2.sel.sk!==skill||!ids.includes(A2.sel.id))) A2.sel=null;
-  for(const id of ids){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id, sl=A2.sel&&A2.sel.id===id; drawBrackets(u,enemyT&&u.team!==me.team,sl?1:(hv?.6:.2)); }
+  for(const id of ids){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id, sl=A2.sel&&A2.sel.id===id; drawBrackets(u,enemyT&&u.team!==me.team,sl?1:(hv?.65:.38)); }
  };
 
 /* ------------------------------------------------------------ 툴팁 (승인 툴팁 프레임) */
@@ -100,7 +100,7 @@ drawTip=function(){
   cv_.addEventListener('touchcancel',()=>{ clearTimeout(tm); st=null; },{passive:true,capture:true});
   // 대상 고정(탭/클릭) · 해제
   cv_.addEventListener('click',e=>{ if(A2.noClick&&performance.now()<A2.noClick){ e.stopImmediatePropagation(); e.preventDefault(); A2.noClick=0; return; } if(!BT.on||BT.confirming) return; const [x,y]=toXY(e);
-    if(BT.menu.skill&&BT.phase==='input'){ const h=BT.pick(x,y), sk=SKILLS[BT.menu.skill], en=!!(sk&&sk.tgt&&sk.tgt.startsWith('enemy'));
+    if(BT.menu.skill&&BT.phase==='input'){ const h=BT.pick(x,y), sk=SKILLS[BT.menu.skill], en=!!sk;   // 적·아군 대상 모두 두 번 클릭
       if(h&&en&&!(A2.sel&&A2.sel.id===h&&A2.sel.sk===BT.menu.skill)){ A2.sel={id:h,sk:BT.menu.skill}; A2.pin=h; e.stopImmediatePropagation(); e.preventDefault(); try{ SFX.play('ui_select'); }catch(_){} BT.dirty=true; return; }
       if(h) A2.pin=h; A2.sel=null; return; }
     if(y<STAGE.h){ const b=pickBody(x,y); A2.pin=b||null; BT.dirty=true; } },true);
