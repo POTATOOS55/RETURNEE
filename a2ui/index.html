@@ -5332,7 +5332,7 @@ BT.drawOverlay=function(){      // (캐릭터군 변환 안, 세계 좌표)
   const show=(BT.phase==='input'||BT.phase==='plan')&&!BT.result&&!(CIN.on||CIN.e>0.01||acts().some(x=>x.anim&&x.anim.kind==='attack'));   /* 04-G: 공격 클로즈업·공격 연출 중에는 예고선 숨김(종료 후 기존 규칙 복원) */       // 연출 중에는 숨김, 끝나면 남은 유효한 화살표 다시 표시
   const den=dpr*S.cz*S.wz, A=UI_CFG.arrow; let n=0; const cnt={};
   if(show) for(const c of aliveC()){
-    const pl=c.plan; if(!pl||pl.cancel||BT.doneIds.includes(c.uid)) continue;
+    const pl=c.plan; if(!pl||pl.cancel||BT.doneIds.includes(c.uid)) continue; if(!(BT.hoverC===c.uid||(typeof A2!=='undefined'&&A2.pin===c.uid))) continue;
     const list=pl.aoe?aliveR().map(r=>[r.uid,0]):planUids(pl).map(id=>[id,0]); const psw=planSwap(pl); if(psw&&!pl.aoe) list.push([psw,1]);   // 뒤틀린 진형: 표적 + 자리가 바뀔 상대, 화살표 두 개
     for(const [id,sec] of list){
       const t=unitOf(id); if(!t||t.dead) continue;
