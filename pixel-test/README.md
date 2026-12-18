@@ -9,9 +9,9 @@ http://localhost:8000/pixel-test/index.html?autostart=test&mode=battle
 ```
 | 주소 끝에 붙이기 | 효과 |
 |---|---|
-| (없음) | 도트 모드 (내부 해상도 640×360) + pixelfx 타격 이펙트 |
+| (없음) | 도트 모드 (내부 해상도 960×540) + pixelfx 타격 이펙트 |
 | `&pixel=0` | 원본 a2ui 와 동일 (비교용) |
-| `&px=480` / `&px=960` | 내부 해상도 변경 (에셋은 640 기준 변환 — 다른 값이면 블록이 작거나 크게 보임) |
+| `&px=640` / `&px=1280` | 내부 해상도 변경 (에셋은 960 기준 변환 — 다른 값이면 블록이 작거나 크게 보임) |
 | `&pxfx=0` | pixelfx 끄고 기존 이미지 이펙트만 |
 | `&pxfx=both` | 기존 이미지 이펙트 위에 pixelfx 겹침 |
 
@@ -24,6 +24,6 @@ http://localhost:8000/pixel-test/index.html?autostart=test&mode=battle
 
 ## 다시 만들기
 ```
-python3 pixel-test/tools/pixelize.py --px 640
+python3 pixel-test/tools/pixelize.py --px 960
 python3 pixel-test/build.py
 ```

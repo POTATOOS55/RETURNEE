@@ -10,7 +10,7 @@
   if(!window.__PIXEL_ON) return;
   var q=new URLSearchParams(location.search), MODE=q.get('pxfx')||'only';
   if(MODE==='0') return;
-  var PXW=window.__PX||640, S=1280/PXW;                  // 효과 1픽셀이 차지하는 논리 칸 수
+  var PXW=window.__PX||960, S=1280/PXW;                  // 효과 1픽셀이 차지하는 논리 칸 수
 
   // 게임 이펙트 이름 → pixelfx 모듈. 배열이면 여러 개 동시에. null 이면 기존 이미지 이펙트 유지(교체 안 함)
   var MAP={

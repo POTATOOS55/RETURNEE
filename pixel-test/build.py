@@ -6,7 +6,7 @@
   python3 pixel-test/build.py               # 2) 시험판 페이지 생성
   → 열기:  pixel-test/index.html?autostart=test&mode=battle            (도트 모드)
            pixel-test/index.html?autostart=test&mode=battle&pixel=0    (원본 비교)
-           &px=480 / &px=960  (내부 해상도 변경, 기본 640. 에셋은 640 기준으로 변환돼 있음)
+           &px=480 / &px=960  (내부 해상도 변경, 기본 960. 에셋은 960 기준으로 변환돼 있음)
 """
 import os, re, json, glob
 
@@ -35,7 +35,7 @@ LOADER = r"""
 (function(){
   var q=new URLSearchParams(location.search);
   var ON=q.get('pixel')!=='0';
-  var PX=ON?Math.max(160,Math.min(1920,parseInt(q.get('px')||'640',10)||640)):0;
+  var PX=ON?Math.max(160,Math.min(1920,parseInt(q.get('px')||'960',10)||960)):0;
   window.__PX=PX; window.__PIXEL_ON=ON;
   if(!ON) return;
   var MAN=__MANIFEST__;
@@ -80,6 +80,7 @@ rep("for(const e of fx){\n    const u=Math.max(0,e.t)/e.life;\n    if(e.k==='img
 rep("const w=Math.floor(auto?Math.round(Math.min(this.maxW,Math.max(this.minW,cssW*d))):W*DPR0), h=auto?Math.round(w*H/W):Math.floor(H*DPR0);",
     "const PXX=window.__PX|0; const w=PXX?PXX:Math.floor(auto?Math.round(Math.min(this.maxW,Math.max(this.minW,cssW*d))):W*DPR0), h=PXX?Math.round(w*H/W):(auto?Math.round(w*H/W):Math.floor(H*DPR0));")
 rep("dpr=auto?w/W:DPR0; RK=dpr/DPR0; },", "dpr=(auto||PXX)?w/W:DPR0; RK=dpr/DPR0; },")
+rep("const LOOK={on:true,grade:0,grain:.45,","const LOOK={on:true,grade:0,grain:(window.__PIXEL_ON?0:.45),")   # 도트 모드: 필름 그레인 제거(도트 경계를 뭉개 화질 저하처럼 보임)
 s = re.sub(r'<title>.*?</title>', '<title>RETURNEE 0% — 도트 시험판 (pixel-test)</title>', s, count=1)
 
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(s)
