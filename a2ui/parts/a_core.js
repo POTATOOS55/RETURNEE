@@ -228,9 +228,9 @@ drawFixedHud=function(){
   if(shown&&!shown.dead&&!ended){
     const dimAl=mine?1:.55, RP=(typeof rtPulse==='function')?rtPulse():null; hudLeft(RP?RP.u:shown,RP?1:dimAl);
     tip=hudCenter(shown,locked||!(BT.phase==='input'||BT.phase==='anim')); hudRight();
-    if(!tip&&BT.menu.skill&&BT.phase==='input'){ const r=btnLayout().find(b=>slotSkill(shown,b.slot)===BT.menu.skill); if(r) A2.selHint={r,text:'대상을 선택하세요 (우클릭·ESC: 취소)'}; else A2.selHint=null; } else A2.selHint=null;
+    if(!tip&&BT.menu.skill&&BT.phase==='input'){ const r=btnLayout().find(b=>slotSkill(shown,b.slot)===BT.menu.skill); if(r) A2.selHint={r,text:(A2.sel&&A2.sel.sk===BT.menu.skill)?'지정한 대상을 한 번 더 누르면 공격|우클릭·ESC: 취소':'대상을 눌러 지정하세요|우클릭·ESC: 취소'}; else A2.selHint=null; } else A2.selHint=null;
     if(tip){ UIX.skillTip={r:tip.r,lines:skillTip(shown,tip.r,tip.k,tip.st)}; } else UIX.skillTip=null;
-    if(A2.selHint&&!UIX.skillTip) UIX.skillTip={r:A2.selHint.r,lines:[{t:SKILLS[BT.menu.skill].name,fs:SZ.name,c:COL.warm},{t:A2.selHint.text,fs:SZ.desc}]};
+    if(A2.selHint&&!UIX.skillTip) UIX.skillTip={r:A2.selHint.r,lines:[{t:SKILLS[BT.menu.skill].name,fs:SZ.name,c:COL.warm},...A2.selHint.text.split('|').map(t=>({t,fs:SZ.desc}))]};
   } else { UIX.skillTip=null; hudRight(); }
   // 툴팁은 HUD 요소 위에 그리므로 drawTip 에서 마지막에 처리
 };

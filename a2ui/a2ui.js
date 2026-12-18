@@ -228,9 +228,9 @@ drawFixedHud=function(){
   if(shown&&!shown.dead&&!ended){
     const dimAl=mine?1:.55, RP=(typeof rtPulse==='function')?rtPulse():null; hudLeft(RP?RP.u:shown,RP?1:dimAl);
     tip=hudCenter(shown,locked||!(BT.phase==='input'||BT.phase==='anim')); hudRight();
-    if(!tip&&BT.menu.skill&&BT.phase==='input'){ const r=btnLayout().find(b=>slotSkill(shown,b.slot)===BT.menu.skill); if(r) A2.selHint={r,text:'대상을 선택하세요 (우클릭·ESC: 취소)'}; else A2.selHint=null; } else A2.selHint=null;
+    if(!tip&&BT.menu.skill&&BT.phase==='input'){ const r=btnLayout().find(b=>slotSkill(shown,b.slot)===BT.menu.skill); if(r) A2.selHint={r,text:(A2.sel&&A2.sel.sk===BT.menu.skill)?'지정한 대상을 한 번 더 누르면 공격|우클릭·ESC: 취소':'대상을 눌러 지정하세요|우클릭·ESC: 취소'}; else A2.selHint=null; } else A2.selHint=null;
     if(tip){ UIX.skillTip={r:tip.r,lines:skillTip(shown,tip.r,tip.k,tip.st)}; } else UIX.skillTip=null;
-    if(A2.selHint&&!UIX.skillTip) UIX.skillTip={r:A2.selHint.r,lines:[{t:SKILLS[BT.menu.skill].name,fs:SZ.name,c:COL.warm},{t:A2.selHint.text,fs:SZ.desc}]};
+    if(A2.selHint&&!UIX.skillTip) UIX.skillTip={r:A2.selHint.r,lines:[{t:SKILLS[BT.menu.skill].name,fs:SZ.name,c:COL.warm},...A2.selHint.text.split('|').map(t=>({t,fs:SZ.desc}))]};
   } else { UIX.skillTip=null; hudRight(); }
   // 툴팁은 HUD 요소 위에 그리므로 drawTip 에서 마지막에 처리
 };
@@ -291,16 +291,26 @@ BT.drawGround=function(){
   if(!BT.on||!UIS.ready||!UI_CFG.show) return;
   const cu=unitOf(BT.cur);
   if(cu&&!cu.dead&&BT.phase!=='end'&&BT.phase!=='plan'){ const busy=cu.actor.anim&&cu.actor.anim.kind==='attack'; if(!busy) drawMk('mk_act',cu,MK_W(cu),.96); } };
-function bodyBox(u){ const a=u.actor, hp_=headPt(a,a.pose), p=sp(a.baseX,GROUND); let top=p.y-300*S.cz*S.wz; if(hp_){ const w0=a.world(a.pose,hp_,0); top=sp(w0.x,w0.y).y; }
+const BBC={};
+function sprBB(a,pose){ const id=a.id+':'+pose; if(BBC[id]) return BBC[id]; const m=a.mips&&a.mips[pose]; if(!m) return null; const w=m.width,h=m.height, d=m.getContext('2d').getImageData(0,0,w,h).data; let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>110){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return BBC[id]=x1<0?null:{x0,y0,x1,y1}; }
+function bodyBox(u){ try{ const a=u.actor, bb=sprBB(a,a.pose); if(bb){ const P=[[bb.x0,bb.y0],[bb.x1,bb.y0],[bb.x0,bb.y1],[bb.x1,bb.y1]].map(([x,y])=>{ const w0=a.world(a.pose,[x/MIP,y/MIP],0); return sp(w0.x,w0.y); });
+    const xs=P.map(q=>q.x), ys=P.map(q=>q.y), pad=7, x=Math.min(...xs)-pad, y=Math.min(...ys)-pad; if(isFinite(x)&&isFinite(y)) return {x,y,w:Math.max(...xs)+pad-x,h:Math.max(...ys)+pad-y}; } }catch(e){}
+  return bodyBox0(u); }
+function bodyBox0(u){ const a=u.actor, hp_=headPt(a,a.pose), p=sp(a.baseX,GROUND); let top=p.y-300*S.cz*S.wz; if(hp_){ const w0=a.world(a.pose,hp_,0); top=sp(w0.x,w0.y).y; }
   const hw=Math.max(40,footR(u)*S.cz*S.wz*1.12); return {x:p.x-hw,y:top-10,w:hw*2,h:p.y-top+12}; }
-function drawBrackets(u,enemy,al){ const b=bodyBox(u), c=enemy?A2.brkEnemy:A2.brkAlly, L=clamp(Math.min(b.w,b.h)*.3,26,48), sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brk'+(enemy?'e':'a'),cw*dpr,ch*dpr);
+function drawBrackets(u,enemy,al){ const b=bodyBox(u); { const x0=Math.max(b.x,8), y0=Math.max(b.y,66), x1=Math.min(b.x+b.w,W-8), y1=Math.min(b.y+b.h,STAGE.h-8); b.x=x0; b.y=y0; b.w=Math.max(60,x1-x0); b.h=Math.max(60,y1-y0); }
+  const c=enemy?A2.brkEnemy:A2.brkAlly, L=clamp(Math.min(b.w,b.h)*.3,26,48), sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brk'+(enemy?'e':'a'),cw*dpr,ch*dpr);
   ctx.save(); ctx.globalAlpha=al; if(enemy){ ctx.shadowColor='rgba(200,56,64,.85)'; ctx.shadowBlur=9*RK; }
   const draw=(x,y,fx,fy)=>{ ctx.save(); ctx.translate(x,y); ctx.scale(fx,fy); ctx.drawImage(im,0,0,cw,ch); ctx.restore(); };
   draw(b.x,b.y,1,1); draw(b.x+b.w,b.y,-1,1); draw(b.x,b.y+b.h,1,-1); draw(b.x+b.w,b.y+b.h,-1,-1); ctx.restore(); }
 drawTargetArrows=function(){
-  const me=unitOf(BT.cur), skill=(BT.phase==='input'&&me&&BT.menu.skill)?BT.menu.skill:null; if(!skill||!A2.ready) return;
+  const me=unitOf(BT.cur), skill=(BT.phase==='input'&&me&&BT.menu.skill)?BT.menu.skill:null; if(!skill){ A2.sel=null; } if(!skill||!A2.ready) return;
   const sk=SKILLS[skill], enemyT=!!(sk.tgt&&sk.tgt.startsWith('enemy'));
-  for(const id of targetsFor(me,skill)){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id; drawBrackets(u,enemyT&&u.team!==me.team,hv?1:.25); } };
+  const ids=targetsFor(me,skill); if(A2.sel&&(A2.sel.sk!==skill||!ids.includes(A2.sel.id))) A2.sel=null;
+  for(const id of ids){ const u=unitOf(id); if(!u||u.actor.gone||u.dead) continue; const hv=BT.hover===id, sl=A2.sel&&A2.sel.id===id; drawBrackets(u,enemyT&&u.team!==me.team,sl?1:(hv?.6:.2)); }
+ };
 
 /* ------------------------------------------------------------ 툴팁 (승인 툴팁 프레임) */
 drawTip=function(){
@@ -327,7 +337,9 @@ drawTip=function(){
   cv_.addEventListener('touchcancel',()=>{ clearTimeout(tm); st=null; },{passive:true,capture:true});
   // 대상 고정(탭/클릭) · 해제
   cv_.addEventListener('click',e=>{ if(A2.noClick&&performance.now()<A2.noClick){ e.stopImmediatePropagation(); e.preventDefault(); A2.noClick=0; return; } if(!BT.on||BT.confirming) return; const [x,y]=toXY(e);
-    if(BT.menu.skill&&BT.phase==='input'){ const h=BT.pick(x,y); if(h) A2.pin=h; return; }
+    if(BT.menu.skill&&BT.phase==='input'){ const h=BT.pick(x,y), sk=SKILLS[BT.menu.skill], en=!!(sk&&sk.tgt&&sk.tgt.startsWith('enemy'));
+      if(h&&en&&!(A2.sel&&A2.sel.id===h&&A2.sel.sk===BT.menu.skill)){ A2.sel={id:h,sk:BT.menu.skill}; A2.pin=h; e.stopImmediatePropagation(); e.preventDefault(); try{ SFX.play('ui_select'); }catch(_){} BT.dirty=true; return; }
+      if(h) A2.pin=h; A2.sel=null; return; }
     if(y<STAGE.h){ const b=pickBody(x,y); A2.pin=b||null; BT.dirty=true; } },true);
   cv_.addEventListener('contextmenu',e=>{ if(A2.touching){ e.preventDefault(); return; } A2.pin=null; },true);   // 터치 길게 누름이 시스템 메뉴/우클릭 취소로 번지지 않게
   window.addEventListener('keydown',e=>{ if(e.key==='Escape') A2.pin=null; });
