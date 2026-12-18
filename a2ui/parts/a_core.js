@@ -168,8 +168,14 @@ function drawBtn(me,r,st){
   const fw=bw*.47, fh=bh*.44, s=Math.min(fw/ik.width,fh/ik.height), iw=ik.width*s, ih=ik.height*s;
   ctx.save(); ctx.globalAlpha*=st.off?.30:.95; ctx.drawImage(shrinkTo(ik,'a2i'+r.slot,iw*dpr,ih*dpr),cx-iw/2,cy-ih/2,iw,ih); ctx.restore();
   if(st.cd>0) A2T(String(st.cd),cx,cy+SZ.name*FS*.36+1,26,'#e3d6cc','center',3.2);       // 재사용 대기: 남은 턴 숫자만 중앙에
-  if(st.sel){ ctx.strokeStyle='rgba(170,188,206,.95)'; ctx.lineWidth=1.8; ctx.shadowColor='rgba(120,150,180,.45)'; ctx.shadowBlur=5*RK; ctx.strokeRect(r.x+bw*.1,r.y+st.press+bh*.07,bw*.8,bh*.86); ctx.shadowBlur=0; }
-  else if(st.ready){ ctx.strokeStyle=`rgba(150,176,214,${.38+.14*Math.sin(S.fxClock*.008)})`; ctx.lineWidth=1.4; ctx.shadowColor='rgba(120,150,200,.35)'; ctx.shadowBlur=6*RK; ctx.strokeRect(r.x+bw*.1,r.y+st.press+bh*.07,bw*.8,bh*.86); ctx.shadowBlur=0; }
+  // 선택·준비·호버 표시: 칸(팔각) 모양을 따라가는 구릿빛 테두리 + 검붉은 안쪽 빛
+  { const oc=bw*.2, ox=r.x+bw*.06, oy=r.y+st.press+bh*.06, ow=bw*.88, oh=bh*.88, oct=()=>{ ctx.beginPath(); ctx.moveTo(ox+oc,oy); ctx.lineTo(ox+ow-oc,oy); ctx.lineTo(ox+ow,oy+oc); ctx.lineTo(ox+ow,oy+oh-oc); ctx.lineTo(ox+ow-oc,oy+oh); ctx.lineTo(ox+oc,oy+oh); ctx.lineTo(ox,oy+oh-oc); ctx.lineTo(ox,oy+oc); ctx.closePath(); };
+    const br=.5+.5*Math.sin(S.fxClock*.0035);
+    if(st.sel){ oct(); const gr=ctx.createRadialGradient(cx,cy,bw*.1,cx,cy,bw*.62); gr.addColorStop(0,'rgba(120,28,34,.10)'); gr.addColorStop(1,'rgba(120,28,34,.42)'); ctx.fillStyle=gr; ctx.fill();
+      ctx.save(); ctx.shadowColor='rgba(120,34,40,.55)'; ctx.shadowBlur=6*RK; ctx.strokeStyle=`rgba(184,150,128,${.72+.2*br})`; ctx.lineWidth=1.7; oct(); ctx.stroke(); ctx.restore(); }
+    else if(st.hv&&!st.off){ ctx.strokeStyle='rgba(170,140,120,.55)'; ctx.lineWidth=1.2; oct(); ctx.stroke(); }
+    else if(st.ready){ ctx.strokeStyle=`rgba(170,140,120,${.18+.14*br})`; ctx.lineWidth=1.1; oct(); ctx.stroke(); }
+    if(st.press>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; oct(); ctx.fillStyle='rgba(176,140,118,.22)'; ctx.fill(); ctx.restore(); } }
   ctx.restore(); }
 function skillTip(me,r,k,st){
   if(!k) return [{t:'전투 기술',fs:SZ.name,c:COL.warm},{t:'이 슬롯의 전투 기술은 아직 구현되지 않았습니다.',fs:SZ.desc},{t:'사용 조건: 해금 후 사용 가능',fs:SZ.desc,c:COL.ivoryDim}];

@@ -20,7 +20,8 @@ rep("const pl=c.plan; if(!pl||pl.cancel||BT.doneIds.includes(c.uid)) continue;\n
 # 칸 고정 괄호(노란 선)·추적 원: 화살표와 같이 호버/선택한 크리처만, 색은 UI 톤에 맞춤
 rep("const pl=c.plan; if(!pl||pl.cancel||pl.aoe||pl.lock==='none'||BT.doneIds.includes(c.uid)) continue;","const pl=c.plan; if(!pl||pl.cancel||pl.aoe||pl.lock==='none'||BT.doneIds.includes(c.uid)) continue; if(!(BT.hoverC===c.uid||(typeof A2!=='undefined'&&A2.pin===c.uid))) continue;")
 rep("'#d8b468',3,57+pl.slot","'#b09a90',3,57+pl.slot")
-rep("'rgba(130,160,196,.85)',3,41","'rgba(176,154,146,.85)',3,41")   # 보호 연결선: 파랑→UI 톤
+rep("'rgba(130,160,196,.85)',3,41","'rgba(176,154,146,.85)',3,41")
+rep("'rgba(130,160,196,.6)',2,41","'rgba(176,154,146,.7)',2,41")   # 보호 연결선: 파랑→UI 톤
 # 라운드 배너: v1.9.8(swat)과 동일 — 가로 붉은 선 유지, 갈라진 밑줄/마름모 제거
 sw=open('../swat/index.html',encoding='utf-8').read()
 a=sw.index('function drawRoundBanner(){'); b=sw.index('BT.drawHud=function',a); newb=sw[a:b].rstrip()+'\n'
