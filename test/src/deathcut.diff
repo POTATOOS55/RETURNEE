@@ -1,0 +1,311 @@
+diff --git a/main/index.html b/deathcut/index.html
+index d4e6f49..504343e 100644
+--- a/main/index.html
++++ b/deathcut/index.html
+@@ -3089,6 +3090,7 @@ function fireCues(a,an){
+ /* ================================================================== 피격 프로그램 (피격 이미지 유무와 상관없이 동작) */
+ function stepHit(a,an){
+   const h=a.def.hit, m=h.timeline.marks, t=an.t, away=a.away(), K=h.knock*(an.knockMul||1);
++  if(a.lethalU&&a.lethalU.team==='R'&&!a.lethalU.deathDone&&!a.dcReg&&t<=m[2]) DC.add(a);      // 사망 컷: 치명타 피격 순간에 시작(이어서 earlyDeath)
+   if(a.lethalU&&!a.lethalU.deathDone&&t>=m[2]&&(a.lethalU.team==='R'||(a.def.poses.death&&a.def.poses.residue))){ const u_=a.lethalU; a.lethalU=null; if(window.__earlyDeath) return window.__earlyDeath(u_); }   // C6 VIS-12: 치명타 유지 구간에서 대기 자세 복귀 없이 사망 연출로 직결
+   if(t>=m[4]) return finish(a);
+   const hasPose=!!a.def.poses.hit, rest=a.restPose();
+@@ -3134,6 +3136,7 @@ function stepActor0(a){
+     else { a.pose='idle'; a.mods=idleMods(a); }
+     return;
+   }
++  if(an.kind==='die'&&an.style==='dcut'){ if(!an.dcDone) DC.add(a); a.pose=a.def.poses.hit?'hit':'idle'; a.tint=null; a.mods={}; { const x0=an.x0||0; a.x=x0+(a.away()*8-x0)*easeOutCubic(Math.min(1,an.t/300)); } if(an.dcDone){ a.gone=true; a.anim=null; } return; }
+   if(an.kind==='die'){      /* 피격 자세 유지 → 서서히 사라짐(fade) 또는 조각으로 깨지며 사라짐(shatter) */
+     const u=clamp(an.t/an.dur,0,1); a.pose=a.def.poses.hit?'hit':'idle'; a.tint=null; { const x0=an.x0||0; a.x=x0+(a.away()*8-x0)*easeOutCubic(Math.min(1,u*2.2)); }
+     if(an.style==='cdeath'){          /* 크리쳐 전용 사망 자세 → 기존 소멸(fade) */
+@@ -3199,6 +3202,7 @@ function loopSeq(){ const sp=A.R.def.specials, sid=sp?Object.keys(sp)[0]:null; c
+ 
+ /* ================================================================== 업데이트 */
+ function update(realDt){
++  DC.tick(realDt);
+   let slowK=1; if(S.slowT>0){ if(!(S.hitstop>0)) S.slowT-=realDt; const u=1-Math.max(0,S.slowT)/S.slowDur; slowK=S.slowMin+(1-S.slowMin)*u*u; if(S.slowT<=0){ S.slowT=0; slowK=1; } }   /* 04-G: 타격 직후 짧은 슬로우(히트스톱이 끝난 뒤 시작, 느려졌다가 가속 복귀) — 표시 시계 전용 */
+   const dt=realDt*opt.speed*slowK;                    // 연출 시간 (속도 반영)
+   S.fxClock+=dt; S.voiceSet=false; camStep(dt); cinStep(dt); xcStep(dt); bloodStep(dt);
+@@ -3499,14 +3503,219 @@ function dimTarget(a){      /* 현재 행동자·행동 중인 캐릭터·대상
+   if(B.phase==='input'&&B.menu&&B.menu.skill){ const v=targetsFor(cu,B.menu.skill); if(v.some(id=>{ const t=unitOf(id); return t&&t.actor===a; })) return 0; }
+   return 1;
+ }
+-function drawShatter(a){
+-  const u=a.mods.shatter, key=a.pose, p=a.def.poses[key], img=a.sprite[key]||a.mips[key];
+-  if(u<.1){ drawSprite(a,key,{}); return; }
++/* ================================================================== 귀환자 사망 컷 (적흑 컷인) — 시험 빌드 /deathcut/
++   치명타 피격 → 붉은 배경 + 검은 실루엣(공격자·사망자)만 표시, 흑혈 분출, 검은 상태로 파쇄 → 전투 복귀. 렌더 전용(판정·턴 흐름 불변).
++   시간은 실시간(ms) 기준: 0–80 타격 / 80–680 슬로(×.3) / 680–780 속도 복귀 / 780–1080 정지 / 1080–2510 산화 / ~2810 크리처만 / 2810–3010 전투 복귀 */
++const DCF={ hit:80, slowEnd:680, backEnd:780, oxStart:1080, oxDur:1100, ashX:.3, shEnd:3210, total:3410, rtS:2150, rtE:3050, slow:.3, joinMs:250, duck:.45,
++  bg:['#d4141c','#a30c14','#3a0509'], recoil:46, recoilMs:300, nMass:26, nChunk:5, nSpray:70, grav:1500 };
++const DC={ on:false, t:0, vics:[], att:null, q:[], M:null, bl:null, ducked:0, ground:null, log:[] };
++function dcStory(t){      /* 실시간 → 연출 시간(슬로 구간만 느려짐) */
++  if(t<=DCF.hit) return t;
++  if(t<=DCF.slowEnd) return DCF.hit+(t-DCF.hit)*DCF.slow;
++  const s1=DCF.hit+(DCF.slowEnd-DCF.hit)*DCF.slow, d=t-DCF.slowEnd, L=DCF.backEnd-DCF.slowEnd;
++  if(t<=DCF.backEnd){ const k=(1-DCF.slow)/L; return s1+DCF.slow*d+.5*k*d*d; }
++  const s2=s1+DCF.slow*L+.5*((1-DCF.slow)/L)*L*L; return s2+(t-DCF.backEnd);
++}
++function dcSil(a,key){ if(!a.mips[key]) key='idle'; const c=a.tints[key]||(a.tints[key]={}); return {key,src:c.black||(c.black=makeTint(a.mips[key],'#000'))}; }
++function dcPickAtt(v){
++  let c=acts().find(x=>x!==v&&!x.gone&&x.def.kind!==v.def.kind&&x.anim&&x.anim.kind==='attack');
++  if(!c&&CIN.att&&!CIN.att.gone&&CIN.att!==v&&CIN.att.def.kind!==v.def.kind) c=CIN.att;
++  return c||null;
++}
++function dcMkV(a){ const hp=a.world('idle',a.def.hitPoint,a.x); return {a,x:a.x,bx:a.baseX,hp,snd:false,done:false}; }
++DC.add=function(a){
++  if(a.dcReg) return; a.dcReg=true;
++  if(!DC.on){ DC.start([a]); return; }
++  if(DC.t<=DCF.joinMs&&!DC.vics.some(v=>v.a===a)){ DC.vics.push(dcMkV(a)); DC.log.push({join:a.def.baseX,t:Math.round(DC.t)}); DC.genBlood(DC.vics[DC.vics.length-1],DC.vics.length-1); return; }
++  DC.q.push(a);
++};
++DC.start=function(list){
++  DC.on=true; DC.t=0; DC.ML=null; DC.ducked=0; DC.vics=list.map(dcMkV); DC.bl=[]; DC.splat=[]; DC.fx=[];
++  const a0=list[0], at=dcPickAtt(a0);
++  DC.att=at?{a:at,pose:at.pose,mods:Object.assign({},at.mods),x:at.x,bx:at.baseX}:null;
++  if(DC.att){ delete DC.att.mods.alpha; delete DC.att.mods.shatter; }
++  const ref=DC.att?DC.att.a:null; DC.dir=ref?((a0.baseX>=ref.baseX)?1:-1):-a0.def.faceDir;
++  DC.vics.forEach((v,i)=>DC.genBlood(v,i));
++  DC.log.push({start:Math.round(performance.now()),n:list.length,att:at?at.id:null});
++  try{ SFX.play('arrow_body'); }catch(e){}
++};
++DC.genBlood=function(v,idx){
++  if(DCA.ready){ DC.genAsset(v,idx); return; }
++  const R=Math.random, d=-DC.dir, o=[], hx=v.hp.x, hy=v.hp.y, g=DCF.grav;
++  const mk=(type,e)=>Object.assign({type,vi:idx,x0:hx+(R()-.5)*14,y0:hy+(R()-.5)*18},e);
++  for(let i=0;i<DCF.nMass;i++){      /* 폭죽처럼 한 점에서 방사되지 않도록: 좁은 부채꼴 + 느린 속도 + 중력에 처지는 포물선 + 굵기 섞음 */
++    const heavy=i%3===0, k=R(), ang=(k<.78?-(6+R()*34):k<.93?-(50+R()*30):-(10+R()*25))*Math.PI/180, bk=k>=.93?-1:1, sp=heavy?240+R()*260:340+R()*380;
++    o.push(mk('mass',{te:R()*200,vx:Math.cos(ang)*sp*d*bk,vy:Math.sin(ang)*sp,r0:heavy?4.5+R()*3.5:1.8+R()*2.4,life:620+R()*420,nz:R()*9,tr:55+R()*70,
++      x0:hx+d*R()*26+(R()-.5)*16,y0:hy+(R()-.5)*30}));
++  }
++  for(let i=0;i<DCF.nChunk;i++){
++    const ang=(-12-R()*58)*Math.PI/180, sp=480+R()*640; const n=5+(R()*3|0), pts=[]; const sz=4+R()*8;
++    for(let k=0;k<n;k++){ const aa=k/n*Math.PI*2, rr=sz*(.55+R()*.6); pts.push([Math.cos(aa)*rr,Math.sin(aa)*rr*(.7+R()*.5)]); }
++    o.push(mk('chunk',{te:R()*70,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,rot:R()*6,vr:(R()-.5)*14,pts,life:760+R()*220}));
++  }
++  for(let i=0;i<DCF.nSpray;i++){
++    const ang=(-60+R()*70)*Math.PI/180, sp=260+R()*560;
++    o.push(mk('spray',{te:R()*95,vx:Math.cos(ang)*sp*d*(R()<.1?-.5:1),vy:Math.sin(ang)*sp,r:.9+R()*2.4,life:520+R()*420}));
++  }
++  DC.bl=DC.bl.concat(o);
++};
++function dcPos(p,tau){ const s=tau/1000; return {x:p.x0+p.vx*s,y:p.y0+p.vy*s+.5*DCF.grav*s*s}; }
++DC.tick=function(rdt){
++  if(!DC.on) return; if(DC.hold!=null) DC.t=DC.hold; else DC.t+=rdt; const t=DC.t;      /* DC.hold: 검수용 시각 고정(시험 전용) */
++  try{ if(SFX.bgmGain&&SFX.ac){ const g=SFX.bgmGain.gain, now=SFX.ac.currentTime;
++    if(t>=DCF.hit&&DC.ducked===0){ DC.ducked=1; g.cancelScheduledValues(now); g.linearRampToValueAtTime(DCF.duck,now+.06); }
++    if(t>=DCF.backEnd&&DC.ducked===1){ DC.ducked=2; g.cancelScheduledValues(now); g.linearRampToValueAtTime(1,now+.18); } } }catch(e){}
++  DC.vics.forEach(v=>{ if(!v.snd&&t>=DCF.backEnd+32){ v.snd=true; /* 산화 연출: 파쇄음 제거 */ }
++    if(!v.done&&t>=DCF.shEnd-10){ v.done=true; if(v.a.anim) v.a.anim.dcDone=true; } });
++  if(t>=DCF.total) DC.end();
++};
++DC.end=function(){
++  try{ if(DC.ducked<2&&SFX.bgmGain&&SFX.ac){ SFX.bgmGain.gain.cancelScheduledValues(SFX.ac.currentTime); SFX.bgmGain.gain.linearRampToValueAtTime(1,SFX.ac.currentTime+.1); } }catch(e){}
++  DC.vics.forEach(v=>{ if(v.a.anim) v.a.anim.dcDone=true; v.a.dcReg=false; });
++  DC.on=false; DC.t=0; DC.vics=[]; DC.att=null; DC.bl=[]; DC.splat=[]; DC.fx=[];
++  if(DC.q.length){ const l=DC.q.splice(0); DC.start(l); }
++};
++/* ---- 흑혈 에셋(PNG, 순검정 알파) 재생: 터진 뒤 조각(덩어리·줄기·방울)으로 나뉘어 중력으로 떨어지고, 바닥에 닿으면 납작하게 합쳐져 사라짐 ---- */
++const DCA={ ready:false, img:{}, meta:{"burst_a": {"w": 1100, "h": 598, "ax": 0, "ay": 0.587}, "burst_b": {"w": 900, "h": 1002, "ax": 0.15, "ay": 1}, "burst_c": {"w": 1200, "h": 238, "ax": 0, "ay": 0.551}, "streaks": {"w": 1200, "h": 511, "ax": 0, "ay": 0.573}, "drops": {"w": 1200, "h": 657, "ax": 0.5, "ay": 0.5}, "chunk0": {"w": 536, "h": 452}, "chunk1": {"w": 374, "h": 261}, "chunk2": {"w": 308, "h": 204}, "chunk3": {"w": 280, "h": 248}, "chunk4": {"w": 209, "h": 180}, "chunk5": {"w": 153, "h": 202}, "chunk6": {"w": 219, "h": 176}, "chunk7": {"w": 14, "h": 21}, "splat_a": {"w": 1000, "h": 79, "ax": 0.5, "ay": 0.5}, "splat_b": {"w": 1000, "h": 74, "ax": 0.5, "ay": 0.5}}, frag:{"burst_a": {"w": 1100, "h": 598, "f": [[0, 138, 474, 374, 0, 0], [264, 251, 261, 322, 476, 0], [446, 239, 382, 194, 0, 376], [705, 14, 331, 140, 384, 376], [375, 196, 198, 190, 717, 376], [571, 105, 212, 168, 0, 572], [386, 385, 219, 152, 214, 572], [591, 441, 191, 103, 435, 572], [751, 289, 277, 69, 628, 572], [828, 164, 194, 78, 0, 742], [371, 36, 144, 103, 196, 742], [745, 535, 177, 50, 342, 742], [775, 410, 92, 50, 521, 742], [921, 532, 107, 42, 615, 742], [50, 191, 39, 92, 724, 742], [306, 65, 50, 49, 765, 742], [44, 401, 31, 76, 817, 742], [534, 24, 31, 24, 850, 742], [554, 93, 29, 18, 883, 742], [157, 500, 19, 23, 914, 742], [80, 427, 17, 24, 935, 742], [18, 275, 9, 45, 954, 742], [1032, 152, 30, 13, 965, 742], [1043, 311, 26, 14, 0, 847], [1034, 568, 24, 15, 28, 847], [271, 539, 20, 17, 54, 847], [908, 423, 24, 14, 76, 847], [1074, 1, 21, 13, 102, 847], [1040, 27, 18, 13, 125, 847], [539, 178, 18, 13, 145, 847], [900, 508, 19, 12, 165, 847], [311, 133, 15, 15, 186, 847], [487, 154, 18, 12, 203, 847], [530, 292, 19, 11, 223, 847], [19, 396, 8, 26, 244, 847], [246, 158, 14, 14, 254, 847], [386, 510, 16, 12, 270, 847], [172, 139, 13, 14, 288, 847], [1043, 414, 17, 10, 303, 847], [634, 292, 17, 9, 322, 847], [242, 513, 13, 11, 341, 847], [486, 133, 14, 10, 356, 847], [76, 477, 10, 13, 372, 847], [305, 564, 13, 10, 384, 847], [561, 588, 13, 10, 399, 847], [519, 119, 14, 9, 414, 847], [115, 226, 9, 14, 430, 847], [126, 461, 8, 13, 441, 847], [475, 27, 13, 7, 451, 847], [525, 575, 8, 11, 466, 847], [914, 6, 12, 7, 476, 847], [623, 61, 10, 8, 490, 847], [890, 112, 10, 8, 502, 847], [116, 188, 8, 10, 514, 847], [126, 204, 8, 10, 524, 847], [11, 381, 8, 10, 534, 847], [645, 571, 10, 8, 544, 847], [688, 265, 11, 7, 556, 847], [536, 431, 11, 7, 569, 847], [399, 160, 9, 8, 582, 847], [512, 190, 12, 6, 593, 847], [34, 386, 4, 18, 607, 847], [805, 491, 10, 7, 613, 847], [335, 500, 10, 7, 625, 847], [62, 275, 6, 11, 637, 847], [663, 288, 11, 6, 645, 847], [227, 174, 8, 8, 658, 847], [540, 534, 8, 8, 668, 847], [596, 61, 9, 7, 678, 847], [151, 167, 7, 9, 689, 847], [791, 208, 9, 7, 698, 847], [145, 479, 7, 9, 709, 847], [564, 294, 10, 6, 718, 847], [709, 36, 8, 7, 730, 847], [997, 581, 8, 7, 740, 847], [837, 212, 9, 6, 750, 847], [1064, 555, 9, 6, 761, 847], [819, 355, 10, 5, 772, 847], [594, 0, 8, 6, 784, 847], [659, 61, 8, 6, 794, 847], [723, 413, 8, 6, 804, 847], [880, 428, 8, 6, 814, 847], [724, 145, 9, 5, 824, 847], [358, 60, 7, 6, 835, 847], [750, 136, 8, 5, 844, 847], [1067, 150, 8, 5, 854, 847], [54, 302, 5, 8, 864, 847], [1087, 307, 8, 5, 871, 847], [998, 400, 8, 5, 881, 847], [870, 514, 8, 5, 891, 847], [341, 121, 6, 6, 901, 847], [248, 537, 6, 6, 909, 847], [925, 131, 7, 5, 917, 847], [1093, 145, 7, 5, 926, 847], [1018, 321, 7, 5, 935, 847], [13, 326, 5, 7, 944, 847], [739, 358, 7, 5, 951, 847], [206, 444, 7, 5, 960, 847], [606, 444, 7, 5, 969, 847], [25, 269, 4, 8, 978, 847], [577, 74, 6, 5, 984, 847], [101, 164, 5, 6, 992, 847], [724, 235, 6, 5, 999, 847], [862, 404, 6, 5, 1007, 847], [963, 443, 6, 5, 1015, 847], [882, 447, 6, 5, 0, 875], [207, 452, 6, 5, 8, 875], [89, 501, 5, 6, 16, 875], [995, 519, 6, 5, 23, 875], [434, 543, 6, 5, 31, 875], [1041, 552, 6, 5, 39, 875], [1014, 357, 7, 4, 47, 875], [294, 153, 5, 5, 56, 875], [176, 523, 5, 5, 63, 875], [99, 222, 4, 6, 70, 875], [1031, 326, 6, 4, 76, 875], [979, 355, 7, 3, 84, 875], [599, 85, 5, 4, 93, 875], [551, 121, 4, 5, 100, 875], [206, 143, 4, 5, 106, 875], [749, 400, 5, 4, 112, 875], [1079, 424, 5, 4, 119, 875], [103, 464, 4, 5, 126, 875], [692, 576, 5, 4, 132, 875], [926, 327, 6, 3, 139, 875], [26, 253, 3, 5, 147, 875], [851, 261, 5, 3, 152, 875], [59, 410, 3, 5, 159, 875], [941, 509, 4, 3, 164, 875]]}, "burst_b": {"w": 900, "h": 1002, "f": [[128, 378, 309, 525, 0, 0], [325, 220, 354, 388, 311, 0], [466, 13, 330, 279, 667, 0], [192, 98, 176, 280, 0, 527], [538, 152, 306, 150, 178, 527], [33, 841, 253, 159, 486, 527], [136, 411, 109, 209, 741, 527], [389, 517, 83, 105, 852, 527], [90, 684, 45, 157, 937, 527], [321, 9, 66, 97, 0, 809], [674, 290, 59, 65, 68, 809], [246, 303, 37, 91, 129, 809], [738, 415, 42, 80, 168, 809], [438, 594, 52, 49, 212, 809], [437, 666, 38, 52, 266, 809], [509, 598, 34, 42, 306, 809], [372, 168, 28, 50, 342, 809], [404, 125, 37, 36, 372, 809], [639, 447, 22, 53, 411, 809], [386, 0, 34, 31, 435, 809], [471, 809, 18, 58, 471, 809], [295, 859, 57, 18, 491, 809], [866, 94, 34, 28, 550, 809], [179, 72, 26, 32, 586, 809], [162, 203, 23, 33, 614, 809], [672, 518, 13, 54, 639, 809], [168, 355, 15, 45, 654, 809], [796, 135, 38, 17, 671, 809], [0, 919, 31, 20, 711, 809], [99, 430, 22, 28, 744, 809], [444, 120, 24, 20, 768, 809], [41, 780, 15, 28, 794, 809], [335, 765, 17, 23, 811, 809], [785, 54, 19, 20, 830, 809], [702, 669, 14, 27, 851, 809], [389, 84, 15, 20, 867, 809], [611, 418, 15, 20, 884, 809], [815, 504, 13, 20, 901, 809], [537, 8, 16, 16, 916, 809], [562, 541, 17, 14, 934, 809], [320, 453, 11, 20, 953, 809], [832, 51, 19, 11, 966, 809], [774, 251, 13, 16, 987, 809], [289, 92, 12, 17, 1002, 809], [817, 554, 10, 20, 0, 908], [276, 982, 28, 7, 12, 908], [103, 476, 13, 15, 42, 908], [87, 632, 13, 15, 57, 908], [449, 195, 11, 17, 72, 908], [212, 44, 13, 14, 85, 908], [122, 803, 9, 19, 100, 908], [226, 127, 11, 14, 111, 908], [261, 935, 17, 9, 124, 908], [110, 655, 10, 15, 143, 908], [123, 297, 9, 15, 155, 908], [51, 836, 7, 16, 166, 908], [74, 852, 7, 16, 175, 908], [503, 759, 8, 13, 184, 908], [87, 497, 9, 11, 194, 908], [551, 723, 7, 14, 205, 908], [466, 887, 7, 14, 214, 908], [810, 389, 8, 12, 223, 908], [148, 719, 6, 16, 233, 908], [780, 349, 9, 10, 241, 908], [503, 57, 8, 11, 252, 908], [30, 900, 8, 10, 262, 908], [52, 997, 15, 5, 272, 908], [786, 273, 8, 9, 289, 908], [299, 341, 6, 12, 299, 908], [814, 489, 8, 9, 307, 908], [701, 636, 6, 12, 317, 908], [5, 986, 18, 4, 325, 908], [519, 41, 7, 10, 345, 908], [287, 116, 7, 10, 354, 908], [150, 257, 7, 10, 363, 908], [593, 564, 8, 8, 372, 908], [336, 332, 5, 12, 382, 908], [738, 99, 8, 7, 389, 908], [197, 946, 8, 7, 399, 908], [618, 449, 6, 9, 409, 908], [526, 661, 5, 10, 417, 908], [239, 970, 10, 5, 424, 908], [491, 472, 7, 7, 436, 908], [502, 570, 7, 7, 445, 908], [793, 517, 6, 8, 454, 908], [559, 622, 6, 8, 462, 908], [374, 861, 8, 6, 470, 908], [890, 151, 6, 7, 480, 908], [62, 787, 6, 7, 488, 908], [677, 586, 5, 8, 496, 908], [549, 680, 4, 10, 503, 908], [19, 965, 8, 5, 509, 908], [650, 36, 6, 6, 519, 908], [839, 103, 6, 6, 527, 908], [379, 115, 5, 7, 535, 908], [197, 996, 8, 4, 542, 908], [240, 112, 5, 6, 552, 908], [269, 188, 5, 6, 559, 908], [802, 367, 5, 6, 566, 908], [352, 585, 5, 6, 573, 908], [321, 800, 5, 6, 580, 908], [778, 283, 5, 5, 587, 908], [548, 668, 3, 6, 594, 908]]}, "burst_c": {"w": 1200, "h": 238, "f": [[0, 17, 384, 217, 0, 0], [601, 98, 597, 52, 386, 0], [504, 117, 326, 66, 0, 219], [380, 126, 273, 78, 328, 219], [774, 78, 196, 34, 603, 219], [255, 104, 96, 66, 801, 219], [456, 79, 168, 25, 0, 299], [350, 92, 107, 34, 170, 299], [351, 134, 42, 37, 279, 299], [374, 22, 40, 17, 323, 299], [860, 178, 38, 13, 365, 299], [979, 74, 29, 10, 405, 299], [119, 26, 18, 12, 436, 299], [14, 68, 11, 19, 456, 299], [141, 14, 18, 11, 469, 299], [630, 77, 31, 6, 489, 299], [638, 107, 25, 7, 522, 299], [771, 84, 27, 6, 549, 299], [115, 0, 13, 12, 578, 299], [458, 191, 16, 9, 593, 299], [35, 43, 11, 13, 611, 299], [1147, 117, 27, 5, 624, 299], [954, 157, 21, 5, 653, 299], [1103, 119, 20, 5, 676, 299], [334, 96, 16, 6, 698, 299], [531, 60, 12, 7, 716, 299], [129, 206, 12, 7, 730, 299], [236, 38, 10, 8, 744, 299], [665, 202, 13, 6, 756, 299], [1180, 117, 19, 4, 771, 299], [740, 89, 12, 6, 792, 299], [225, 205, 12, 6, 806, 299], [777, 143, 14, 5, 820, 299], [1085, 160, 11, 6, 836, 299], [64, 217, 7, 9, 849, 299], [541, 118, 12, 5, 858, 299], [1001, 161, 10, 6, 872, 299], [397, 232, 10, 6, 884, 299], [1081, 122, 13, 4, 896, 299], [1130, 118, 12, 4, 911, 299], [909, 188, 8, 6, 925, 299], [194, 71, 9, 5, 935, 299], [137, 68, 8, 5, 946, 299], [929, 122, 10, 4, 956, 299], [1015, 112, 9, 4, 968, 299], [940, 156, 12, 3, 979, 299], [29, 205, 6, 6, 993, 299], [549, 201, 7, 5, 1001, 299], [437, 188, 8, 4, 1010, 299], [323, 192, 8, 4, 0, 338], [1047, 78, 6, 5, 10, 338], [762, 87, 7, 4, 18, 338], [244, 212, 7, 4, 27, 338], [144, 213, 7, 4, 36, 338], [637, 174, 9, 3, 45, 338], [82, 18, 5, 5, 56, 338], [878, 86, 6, 4, 63, 338], [700, 181, 6, 4, 71, 338], [929, 192, 6, 4, 79, 338], [435, 88, 7, 3, 87, 338], [237, 108, 7, 3, 96, 338], [452, 83, 5, 4, 105, 338], [861, 90, 6, 3, 112, 338], [675, 103, 6, 3, 120, 338], [764, 144, 9, 2, 128, 338], [524, 196, 6, 3, 139, 338], [606, 68, 5, 3, 147, 338], [979, 160, 5, 3, 154, 338], [1108, 163, 5, 3, 161, 338]]}, "streaks": {"w": 1200, "h": 511, "f": [[0, 237, 781, 167, 0, 0], [417, 53, 603, 145, 0, 169], [606, 406, 413, 82, 605, 169], [132, 154, 320, 91, 0, 316], [228, 237, 376, 54, 322, 316], [602, 286, 514, 25, 0, 409], [200, 338, 135, 41, 516, 409], [742, 174, 171, 32, 653, 409], [1066, 10, 117, 39, 826, 409], [61, 308, 127, 33, 0, 452], [851, 418, 46, 17, 129, 452], [1121, 295, 49, 13, 177, 452], [459, 137, 36, 14, 228, 452], [919, 164, 41, 11, 266, 452], [1185, 0, 15, 14, 309, 452], [963, 155, 15, 14, 326, 452], [1103, 498, 14, 13, 343, 452], [639, 226, 11, 10, 359, 452], [611, 233, 18, 4, 372, 452], [531, 117, 8, 8, 392, 452], [805, 404, 8, 7, 402, 452], [339, 240, 7, 7, 412, 452], [381, 390, 7, 7, 421, 452], [684, 215, 7, 6, 430, 452], [317, 241, 7, 6, 439, 452], [560, 295, 7, 6, 448, 452], [1061, 32, 6, 6, 457, 452], [360, 381, 6, 6, 465, 452], [1046, 485, 6, 6, 473, 452], [709, 211, 6, 5, 481, 452], [1088, 499, 7, 4, 489, 452], [1039, 40, 5, 5, 498, 452], [509, 126, 5, 5, 505, 452], [388, 200, 5, 5, 512, 452], [732, 205, 6, 4, 519, 452], [1080, 32, 5, 4, 527, 452], [510, 296, 5, 4, 534, 452], [586, 297, 5, 4, 541, 452], [825, 411, 5, 4, 548, 452], [663, 222, 4, 4, 555, 452], [531, 295, 4, 4, 561, 452], [344, 377, 4, 4, 567, 452], [791, 402, 4, 4, 573, 452], [1073, 493, 4, 4, 579, 452]]}, "drops": {"w": 1200, "h": 657, "f": [[619, 452, 50, 41, 0, 0], [988, 276, 39, 41, 52, 0], [703, 121, 41, 34, 93, 0], [28, 71, 32, 34, 136, 0], [28, 500, 34, 29, 170, 0], [881, 80, 31, 28, 206, 0], [795, 526, 28, 29, 239, 0], [140, 263, 28, 28, 269, 0], [431, 358, 26, 27, 299, 0], [1055, 593, 22, 26, 327, 0], [444, 102, 16, 16, 351, 0], [386, 485, 16, 16, 369, 0], [1174, 513, 16, 16, 387, 0], [262, 608, 16, 16, 405, 0], [217, 378, 15, 15, 423, 0], [1098, 417, 15, 15, 440, 0], [627, 39, 14, 15, 457, 0], [211, 54, 14, 15, 473, 0], [377, 147, 14, 14, 489, 0], [815, 172, 14, 14, 505, 0], [656, 236, 13, 14, 521, 0], [466, 160, 13, 13, 536, 0], [455, 578, 12, 13, 551, 0], [556, 613, 11, 11, 565, 0], [272, 70, 11, 10, 578, 0], [1165, 237, 10, 11, 591, 0], [309, 218, 9, 10, 603, 0], [857, 482, 9, 9, 614, 0], [270, 577, 9, 9, 625, 0], [672, 636, 9, 9, 636, 0], [45, 223, 8, 9, 647, 0], [67, 240, 9, 8, 657, 0], [824, 383, 8, 9, 668, 0], [878, 498, 8, 9, 678, 0], [238, 640, 8, 9, 688, 0], [79, 36, 8, 8, 698, 0], [726, 281, 8, 8, 708, 0], [1027, 308, 8, 8, 718, 0], [877, 327, 8, 8, 728, 0], [68, 431, 8, 8, 738, 0], [1103, 19, 7, 8, 748, 0], [67, 122, 7, 8, 757, 0], [433, 180, 7, 8, 766, 0], [213, 228, 8, 7, 775, 0], [142, 394, 7, 8, 785, 0], [243, 411, 8, 7, 794, 0], [506, 82, 7, 7, 804, 0], [1193, 167, 7, 7, 813, 0], [1113, 309, 7, 7, 822, 0], [1045, 402, 7, 7, 831, 0], [334, 462, 7, 7, 840, 0], [1114, 533, 7, 7, 849, 0], [665, 71, 7, 6, 858, 0], [477, 135, 7, 6, 867, 0], [632, 312, 6, 7, 876, 0], [1102, 650, 6, 7, 884, 0], [973, 24, 6, 6, 892, 0], [1083, 29, 6, 6, 900, 0], [395, 83, 6, 6, 908, 0], [945, 99, 6, 6, 916, 0], [140, 176, 6, 6, 924, 0], [0, 190, 6, 6, 932, 0], [123, 193, 6, 6, 940, 0], [956, 275, 6, 6, 948, 0], [357, 296, 6, 6, 956, 0], [765, 324, 6, 6, 964, 0], [875, 413, 6, 6, 972, 0], [1038, 419, 6, 6, 980, 0], [729, 420, 6, 6, 988, 0], [117, 457, 6, 6, 996, 0], [599, 539, 6, 6, 1004, 0], [490, 569, 6, 6, 1012, 0], [132, 578, 6, 6, 0, 43], [723, 586, 6, 6, 8, 43], [1077, 587, 6, 6, 16, 43], [60, 617, 6, 6, 24, 43], [1140, 640, 6, 6, 32, 43], [930, 15, 5, 6, 40, 43], [658, 33, 5, 6, 47, 43], [478, 81, 6, 5, 54, 43], [201, 247, 6, 5, 62, 43], [1103, 256, 6, 5, 70, 43], [609, 359, 5, 6, 78, 43], [305, 571, 6, 5, 85, 43], [867, 641, 6, 5, 93, 43], [254, 0, 5, 5, 101, 43], [167, 1, 5, 5, 108, 43], [954, 117, 5, 5, 115, 43], [766, 121, 5, 5, 122, 43], [1109, 172, 5, 5, 129, 43], [916, 193, 5, 5, 136, 43], [540, 298, 5, 5, 143, 43], [267, 300, 5, 5, 150, 43], [588, 322, 5, 5, 157, 43], [116, 334, 5, 5, 164, 43], [538, 423, 5, 5, 171, 43], [533, 440, 5, 5, 178, 43], [72, 509, 5, 5, 185, 43], [882, 528, 5, 5, 192, 43], [226, 537, 5, 5, 199, 43], [920, 569, 5, 5, 206, 43], [1004, 595, 5, 5, 213, 43], [533, 629, 5, 5, 220, 43], [637, 70, 5, 4, 227, 43], [15, 294, 5, 4, 234, 43], [514, 409, 5, 4, 241, 43], [1195, 433, 5, 4, 248, 43], [958, 476, 5, 4, 255, 43], [373, 510, 5, 4, 262, 43], [244, 43, 4, 4, 269, 43], [1166, 86, 4, 4, 275, 43], [996, 100, 4, 4, 281, 43], [1095, 115, 4, 4, 287, 43], [86, 152, 4, 4, 293, 43], [842, 161, 4, 4, 299, 43], [369, 173, 4, 4, 305, 43], [327, 212, 4, 4, 311, 43], [285, 387, 4, 4, 317, 43], [1160, 501, 4, 4, 323, 43], [94, 633, 4, 4, 329, 43]]}} };
++(function(){ const names=Object.keys(DCA.meta).concat(Object.keys(DCA.frag).map(k=>k+'_frag')); let n=0;
++  names.forEach(k=>{ const im=new Image(); im.onload=()=>{ if(++n===names.length) DCA.ready=true; }; im.onerror=()=>{}; im.src='../deathcut/assets/blood/'+k+'.png'; DCA.img[k]=im; }); })();
++const DC_G=2300;
++DC.genAsset=function(v,idx){
++  const R=Math.random, d=-DC.dir, hx=v.hp.x-d*24, hy=v.hp.y, F=[];      // 몸 안쪽에서 터져 나오게
++  const sa=R()<.5?'splat_a':'splat_b', sb=sa==='splat_a'?'splat_b':'splat_a';
++  F.push({k:R()<.5?'burst_a':'burst_c',x:hx,y:hy,d,w:R()<.5?215:255,te:0,rev:150,fa:330,rot:(R()-.5)*.12,drift:.12});      // 주 분출(앞쪽)
++  F.push({k:'burst_b',x:hx,y:hy+6,d,w:105+R()*22,te:25,rev:170,fa:310,rot:.2+(R()-.5)*.1,drift:.08,axis:'y'});      // 위로 치솟는 분출
++  F.push({k:'streaks',x:hx,y:hy-10,d,w:270+R()*45,te:15,rev:200,fa:300,rot:-.1+(R()-.5)*.1,drift:.05});
++  F.push({k:'drops',x:hx+d*120,y:hy-35,d,w:300,te:60,rev:1,fa:380,rot:0,drift:.16,pop:true});
++  for(const f of F){ const fm=DCA.frag[f.k]; let mx=1; fm.f.forEach(q=>{ mx=Math.max(mx,q[2]*q[3]); });
++    f.fr=fm.f.map(q=>{ const sz=Math.sqrt(q[2]*q[3]/mx); return {delay:R()*170+120*(1-sz)*(.5+R()*.5),gm:.8+R()*.6,vx:R()*60,v0:-40+R()*70,rot:(R()-.5)*1.1,tl:null}; }); }
++  for(let i=0;i<4;i++){ const sp=230+R()*300, ang=(-10-R()*55)*Math.PI/180; F.push({k:'chunk'+(i%7),chunk:true,x:hx+(R()-.5)*20,y:hy+(R()-.5)*20,vx:Math.cos(ang)*sp*d,vy:Math.sin(ang)*sp,w:14+R()*18,te:R()*90,rot:R()*6,vr:(R()-.5)*8,d:R()<.5?1:-1,tl:null}); }
++  F.push({k:sa,splat:true,x:hx+d*(90+R()*60),y:GROUND+8,w:150+R()*50,te:260,rev:140,d:R()<.5?1:-1});
++  F.push({k:sb,splat:true,x:hx+d*(220+R()*80),y:GROUND+14,w:115+R()*45,te:340,rev:140,d:R()<.5?1:-1});
++  DC.fx=(DC.fx||[]).concat(F);
++};
++function dcDrawFx(s){      /* M(월드) 좌표계에서 호출 */
++  const gy=GROUND+12, rcl=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1));      // 사망자 밀림을 피 원점이 따라감
++  for(const f of DC.fx||[]){
++    const im=DCA.img[f.k], m=DCA.meta[f.k]; if(!im||!im.complete) continue; const tau=s-f.te; if(tau<0) continue;
++    let dw=f.w, dh=dw*m.h/m.w;
++    ctx.save();
++    if(f.chunk){      // 덩어리 파편: 포물선 → 바닥에서 납작하게
++      const sec=tau/1000; let y=f.y+f.vy*sec+.5*DC_G*.6*sec*sec; if(y>=gy&&f.tl==null) f.tl=tau; let a=y>=gy-50?.35+.65*clamp((gy-y)/50,0,1):1, sy=1, sx=1;
++      if(f.tl!=null){ y=gy; const q=tau-f.tl; sy=1-.8*clamp(q/90,0,1); sx=1+.3*clamp(q/90,0,1); a=.35*(1-clamp((q-90)/90,0,1)); if(a<=0){ ctx.restore(); continue; } }
++      ctx.globalAlpha*=a; ctx.translate(f.x-f.d*rcl*0+f.vx*sec,y); ctx.scale(sx,sy); ctx.rotate(f.tl!=null?0:f.rot+f.vr*sec); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
++    if(f.splat){ const k=easeOutCubic(clamp(tau/f.rev,0,1))*(1+.2*clamp((s-650)/650,0,1)); ctx.translate(f.x,f.y); ctx.scale(f.d*k,1); ctx.drawImage(im,-dw/2,-dh/2,dw,dh); ctx.restore(); continue; }
++    const e=f.pop?1:easeOutCubic(clamp(tau/f.rev,0,1)), sc=1+f.drift*clamp(tau/700,0,1)+(f.pop?-.3*(1-clamp(tau/500,0,1)):0);
++    dw*=sc; dh*=sc; const ox=-m.ax*dw, oy=-m.ay*dh;
++    if(tau<f.fa){      // 분출(한 덩어리로 펼쳐짐)
++      ctx.translate(f.x-f.d*rcl,f.y); ctx.scale(f.d,1); ctx.rotate(f.rot);
++      ctx.beginPath(); if(f.axis==='y') ctx.rect(ox-4,oy+dh*(1-e),dw+8,dh*e+4); else ctx.rect(ox,oy-4,dw*e+2,dh+8);
++      ctx.clip(); ctx.drawImage(im,ox,oy,dw,dh); ctx.restore(); continue; }
++    // 조각 단계
++    const fm=DCA.frag[f.k], at=DCA.img[f.k+'_frag'], kx=dw/fm.w, ky=dh/fm.h, cr=Math.cos(f.rot), sr=Math.sin(f.rot), tf0=tau-f.fa; ctx.restore();
++    for(let i=0;i<fm.f.length;i++){ const q=fm.f[i], p=f.fr[i], tf=tf0-p.delay, sec=Math.max(0,tf)/1000;
++      const lx=ox+(q[0]+q[2]/2)*kx, ly=oy+(q[1]+q[3])*ky;      // 조각 아래 중앙(이펙트 국부 좌표)
++      const bx=f.x-f.d*DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1))+f.d*(lx*cr-ly*sr), by0=f.y+(lx*sr+ly*cr);      // 월드 좌표(회전·좌우반전 반영)
++      let dy=p.v0*sec+.5*DC_G*p.gm*sec*sec, dx=f.d*p.vx*sec, a=1, sx=1, sy=1;
++      if(by0+dy>=gy){ dy=gy-by0; if(p.tl==null) p.tl=tf; }
++      { const rem=gy-(by0+dy); if(rem<60) a=.35+.65*clamp(rem/60,0,1); }      // 바닥에 닿기 전 살짝 옅어짐
++      if(p.tl!=null){ const qq=tf-p.tl; sy=1-.85*clamp(qq/90,0,1); sx=1+.3*clamp(qq/90,0,1); a=.35*(1-clamp((qq-90)/90,0,1)); if(a<=0) continue; }
++      ctx.save(); ctx.globalAlpha*=a; ctx.translate(bx+dx,by0+dy); ctx.rotate(f.d*f.rot+(p.tl!=null?0:p.rot*clamp(sec*2.2,0,1))); ctx.scale(f.d*sx,sy);
++      ctx.drawImage(at,q[4],q[5],q[2],q[3],-q[2]*kx/2,-q[3]*ky,q[2]*kx,q[3]*ky); ctx.restore(); }
++  }
++}
++
++let dcBuf=null, dcBufC=null, dcDot=null;
++function dcGetBuf(){
++  if(!dcBuf){ const w=Math.round(W/3), h=Math.round(H/3); dcBuf=document.createElement('canvas'); dcBuf.width=w; dcBuf.height=h; dcBufC=dcBuf.getContext('2d',{willReadFrequently:true});
++    dcDot=document.createElement('canvas'); dcDot.width=dcDot.height=64; const g=dcDot.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32);
++    gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.5,'rgba(0,0,0,.85)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); }
++}
++function drawOxi(v,sl,dr,u,ks){      /* 산화: 검은 실루엣이 거친 입자 단위로 깎여 사라지고 재처럼 떠오름 (조각 파쇄 대체) */
++  const a=v.a, img=sl.src, w=img.width, h=img.height;
++  if(!v.ox||v.ox.src!==img){ const gw=90, gh=Math.max(8,Math.round(gw*h/w)), tm=new Float32Array(gw*gh), R=Math.random;
++    for(let y=0;y<gh;y++) for(let x=0;x<gw;x++) tm[y*gw+x]=.1+.62*R()+.28*(y/gh);
++    const mk=document.createElement('canvas'); mk.width=gw; mk.height=gh; const tp=document.createElement('canvas'); tp.width=w; tp.height=h;
++    v.ox={src:img,gw,gh,tm,mk,tp,mg:mk.getContext('2d',{willReadFrequently:true}),tg:tp.getContext('2d')};
++    v.ox.mg.drawImage(img,0,0,gw,gh); const ad=v.ox.mg.getImageData(0,0,gw,gh).data; v.ox.op=new Uint8Array(gw*gh); for(let i=0;i<gw*gh;i++) v.ox.op[i]=ad[i*4+3]>60?1:0; v.ox.mg.clearRect(0,0,gw,gh); }
++  const o=v.ox, gw=o.gw, gh=o.gh, id=o.mg.createImageData(gw,gh), dd=id.data;
++  for(let i=0;i<gw*gh;i++){ const on=u<o.tm[i]?255:0; dd[i*4+3]=on; }
++  o.mg.putImageData(id,0,0);
++  o.tg.globalCompositeOperation='source-over'; o.tg.clearRect(0,0,w,h); o.tg.drawImage(img,0,0);
++  o.tg.globalCompositeOperation='destination-in'; o.tg.imageSmoothingEnabled=false; o.tg.drawImage(o.mk,0,0,w,h);
++  drawSprite(a,sl.key,Object.assign({},dr,{src:o.tp}));
++  // 떠오르는 재 입자
++  const p=a.def.poses[sl.key], k=a.def.size*p.scale/MIP, wx=a.baseX+dr.x+p.ox+(dr.dx||0);
++  ctx.fillStyle='#000';
++  for(let i=0;i<gw*gh;i+=2){ const ti=o.tm[i]; if(!o.op[i]||u<ti||u>ti+DCF.ashX) continue; const f=(u-ti)/DCF.ashX, cx=(i%gw+.5)/gw*w, cy=(((i/gw)|0)+.5)/gh*h;
++    const X=wx+a.flip*k*(cx-p.ax*MIP)+Math.sin(i*1.7+f*5)*10*f, Y=GROUND+p.oy+k*(cy-p.footY*MIP)-f*f*90-f*40, r=(1+(i%4))*(1-f)*.9*ks/ks;
++    ctx.beginPath(); ctx.arc(X,Y,Math.max(.4,r),0,7); ctx.fill(); }
++}
++function drawDeathCut(al){
++  const t=DC.t, s=dcStory(t), M0=DC.M||ctx.getTransform(), dp=dpr;
++  let M=M0; if(DC.ML&&t>DCF.rtS){ const rk=clamp((t-DCF.rtS)/(DCF.rtE-DCF.rtS),0,1), e=rk*rk*(3-2*rk), L=DC.ML, m=(a,b)=>a+(b-a)*e; M=new DOMMatrix([m(M0.a,L.a),m(M0.b,L.b),m(M0.c,L.c),m(M0.d,L.d),m(M0.e,L.e),m(M0.f,L.f)]); }      // 끝부분: 클로즈업 카메라가 실제 전투 화면으로 풀림
++  const ks0=M.a/dpr;
++  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.globalAlpha=al;
++  const gr=ctx.createRadialGradient(W/2,H*.5,0,W/2,H*.5,W*.62); gr.addColorStop(0,DCF.bg[0]); gr.addColorStop(.55,DCF.bg[1]); gr.addColorStop(1,DCF.bg[2]);
++  ctx.fillStyle=gr; ctx.fillRect(0,0,W,H);
++  ctx.save(); ctx.setTransform(M);
++  // 바닥에 튄 얇은 흑혈 자국 (컷 안에서만)
++  for(const sp of DC.splat){ const k=clamp((s-sp.t)/90,0,1); if(k<=0) continue; ctx.fillStyle='#000'; ctx.beginPath();
++    for(let i=0;i<sp.pts.length;i++){ const q=sp.pts[i], x=sp.x+q[0]*k, y=sp.y+q[1]*k; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); } ctx.closePath(); ctx.fill(); }
++  // 공격자: 기존 공격 자세(고정) 검은 실루엣
++  if(DC.att){ const A=DC.att, a=A.a;
++    const rk=clamp((t-DCF.rtS)/(DCF.rtE-DCF.rtS),0,1), e=rk*rk*(3-2*rk);      // 끝부분: 공격 자세 실루엣이 실제 전투 화면의 제자리·자세로 돌아간다(컷 종료 시 위치 일치)
++    let key=A.pose, mods=A.mods, x=A.x, dx=A.bx-a.baseX;
++    if(e>0){ const lk=a.pose&&a.mips[a.pose]?a.pose:'idle'; if(e>.4){ key=lk; mods=Object.assign({},a.mods); delete mods.alpha; delete mods.shatter; } x=A.x+(a.x-A.x)*e; dx=dx*(1-e); }
++    const sl=dcSil(a,key); drawSprite(a,sl.key,Object.assign({},mods,{x,dx,src:sl.src,alpha:1})); }
++  // 사망자: 기존 피격 자세 + 밀림 → 검은 채로 파쇄
++  for(const v of DC.vics){ const a=v.a; if(v.done&&t>=DCF.shEnd) continue;
++    const key=a.def.poses.hit?'hit':'idle', sl=dcSil(a,key), rc=DCF.recoil*easeOutCubic(clamp(s/DCF.recoilMs,0,1)), x=v.x+a.away()*rc;
++    const sq=1+.05*(1-clamp(s/110,0,1));
++    const dr={x,dx:v.bx-a.baseX,src:sl.src,alpha:1,sy:sq};
++    if(t>=DCF.oxStart) drawOxi(v,sl,dr,clamp((t-DCF.oxStart)/DCF.oxDur,0,1+DCF.ashX),ks0);
++    else drawSprite(a,sl.key,dr); }
++  dcDrawFx(s);      // 흑혈 에셋
++  // 입자: 덩어리(메타볼) → 임계 처리, 조각·튀김은 또렷한 검은 도형
++  dcGetBuf(); const bw=dcBuf.width, bh=dcBuf.height, kx=bw/W, ky=bh/H, Ms=(x,y)=>({x:(M.a*x+M.c*y+M.e)/dp,y:(M.b*x+M.d*y+M.f)/dp}), ks=M.a/dp, GY=GROUND;
++  dcBufC.setTransform(1,0,0,1,0,0); dcBufC.clearRect(0,0,bw,bh);
++  const crisp=[]; let any=false;
++  for(const p of DC.bl){
++    const tau=s-p.te; if(tau<0||tau>p.life) continue; let ps=dcPos(p,tau);
++    if(ps.y>=GY+6&&p.type!=='chunk'||ps.y>=GY+10){ if(!p.landed){ p.landed=true; if(p.type==='mass'&&p.r0>3.2&&Math.random()<.6){ const n=7+(Math.random()*3|0), rw=7+Math.random()*16, pts=[]; for(let i=0;i<n;i++){ const aa=i/n*Math.PI*2, rr=rw*(.6+Math.random()*.7); pts.push([Math.cos(aa)*rr,Math.sin(aa)*rr*.13]); }
++        DC.splat.push({t:s,x:ps.x,y:GY+4+Math.random()*10,pts}); } } continue; }
++    const q=Ms(ps.x,ps.y), f=tau/p.life;
++    if(p.type==='core'){ const r=p.r0*Math.pow(1-f,.7)*ks; if(r<1.2) continue; any=true;
++      for(let k=0;k<5;k++){ const pp=dcPos(p,Math.max(0,tau-k*26)), m=Ms(pp.x,pp.y), rk=r*(1-k*.15), rb=rk*kx*1.55; dcBufC.drawImage(dcDot,m.x*kx-rb,m.y*ky-rb,rb*2,rb*2); } }
++    else crisp.push([p,q,f,ps,tau]);
++  }
++  if(any){ const im=dcBufC.getImageData(0,0,bw,bh), d=im.data;
++    for(let i=3;i<d.length;i+=4){ const a=d[i]/255; const x=clamp((a-.34)/.2,0,1); d[i]=(x*x*(3-2*x))*255; }
++    dcBufC.putImageData(im,0,0); ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.globalAlpha=al; ctx.imageSmoothingEnabled=true; ctx.drawImage(dcBuf,0,0,W,H); ctx.restore(); }
++  ctx.restore();      // M 해제
++  ctx.fillStyle='#000'; 
++  for(const [p,q,f,ps,tau] of crisp){
++    if(p.type==='mass'){ const r=p.r0*Math.pow(1-f,.6)*ks; if(r<.8) continue; const t0=Math.max(0,tau-p.tr), n=9, P=[], Wd=[];
++      for(let i=0;i<=n;i++){ const tt=t0+(tau-t0)*i/n, pp=dcPos(p,tt), m=Ms(pp.x,pp.y); P.push(m); Wd.push(r*(.1+.9*Math.pow(i/n,1.25))*(1+.45*Math.sin(p.nz*3+i*2.3))); }
++      const Lf=[],Rt=[]; for(let i=0;i<=n;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(n,i+1)]; let dx=b.x-a.x, dy=b.y-a.y; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l; Lf.push([P[i].x-dy*Wd[i],P[i].y+dx*Wd[i]]); Rt.push([P[i].x+dy*Wd[i],P[i].y-dx*Wd[i]]); }
++      ctx.beginPath(); Lf.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1])); for(let i=n;i>=0;i--) ctx.lineTo(Rt[i][0],Rt[i][1]); ctx.closePath(); ctx.fill();
++      ctx.beginPath(); ctx.ellipse(P[n].x,P[n].y,r*1.55,r*1.2,Math.atan2(P[n].y-P[n-1].y,P[n].x-P[n-1].x),0,7); ctx.fill(); continue; }
++    if(p.type==='spray'){ const r=p.r*ks*(1-f*.5); ctx.beginPath(); ctx.arc(q.x,q.y,r,0,7); ctx.fill(); }
++    else { const rot=p.rot+p.vr*(s-p.te)/1000, c=Math.cos(rot), sn=Math.sin(rot), sc=ks*(1-f*.3); ctx.beginPath();
++      p.pts.forEach((pt,i)=>{ const x=q.x+(pt[0]*c-pt[1]*sn)*sc, y=q.y+(pt[0]*sn+pt[1]*c)*sc; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.closePath(); ctx.fill(); }
++  }
++  ctx.restore();
++}
++window.__DC=DC;
++
++function drawShatter(a,o){      /* o: 사망 컷용 — {u,key,src,dr}. 조각 모양·분리 계산은 기존과 동일 */
++  const u=o?o.u:a.mods.shatter, key=o?o.key:a.pose, p=a.def.poses[key], img=o?o.src:(a.sprite[key]||a.mips[key]), dr=o?o.dr:null;
++  if(u<.1){ drawSprite(a,key,dr||{}); return; }
+   const W_=img.width, H_=img.height, C=6, R=8, rn=(i,k)=>{ const v=Math.sin((i+1)*12.9898+k*78.233+a.def.baseX*.013)*43758.5453; return v-Math.floor(v); };
+   for(let r=0;r<R;r++) for(let c=0;c<C;c++){
+     const i=r*C+c, delay=.1+(R-1-r)/R*.14+rn(i,1)*.2+Math.abs(c-C/2)/C*.06, pu=clamp((u-delay)/(1-delay),0,1);
+     const jit=u<delay?(u>.1?(rn(i,4)-.5)*3:0):0;
+-    drawSprite(a,key,{piece:{x:c*W_/C,y:r*H_/R,w:W_/C,h:H_/R,ox:jit+(rn(i,2)-.35)*W_*.32*pu*pu,oy:H_*(.03+.3*rn(i,3))*pu*pu*pu+(u<delay?jit:0),rot:(rn(i,5)-.5)*1.1*pu},alpha:Math.max(0,1-pu*pu*pu)});
++    drawSprite(a,key,Object.assign({},dr||{},{piece:{x:c*W_/C,y:r*H_/R,w:W_/C,h:H_/R,ox:jit+(rn(i,2)-.35)*W_*.32*pu*pu,oy:H_*(.03+.3*rn(i,3))*pu*pu*pu+(u<delay?jit:0),rot:(rn(i,5)-.5)*1.1*pu},alpha:Math.max(0,1-pu*pu*pu)}));
+   }
+ }
+ function shakeX(a){ const r=a.rShake; if(!r||(a.anim&&a.anim.kind==='die')||a.gone) return 0; const u=r.t/r.dur; return Math.sin(r.t/1000*r.hz*Math.PI*2)*r.amp*(1-u); }   // 6-M3: 감쇠하는 수평 진동
+@@ -3824,9 +4033,22 @@ function bloodSplat(big){          // 진한 검붉은 핏자국 스프라이트
+   g.globalCompositeOperation='source-atop'; const rg=g.createRadialGradient(0,0,S0*.1,0,0,S0*.95); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(10,0,2,.35)'); g.fillStyle=rg; g.fillRect(-S0,-S0,S0*2,S0*2);
+   return {cv,S0};
+ }
++function dcLiveM(){      /* 컷 중에도 실제 전투 카메라가 지금 어디를 보는지(컷 끝에서 되돌아갈 화면) 계산 — 그리지는 않음 */
++  const LM=ENV.bg==='layers'&&LAYERS.ready; let cam=LM?camTotal():S.pan.x, sy=0;
++  if(LM){ const mx=(BG.zoom-1)*W/2-3, my=(BG.zoom-1)*H/2-3, mp=Math.max(1,...LAYER_KEYS.map(k=>BG.layers[k].par)); cam=clamp(cam,-mx/mp,mx/mp); sy=clamp(S.pan.y,-my,my)-S.pan.y; }
++  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); xcXf(); if(CIN.e>0) cinXf();
++  if(CAM.z!==1){ ctx.translate(CAM.fx,CAM.fy); ctx.scale(CAM.z,CAM.z); ctx.translate(-CAM.fx,-CAM.fy); }
++  ctx.translate(W/2+cam,H/2+sy+S.pan.y); ctx.scale(1+S.punch,1+S.punch); ctx.translate(-W/2,-H/2);
++  if(STAGE.dy) ctx.translate(0,STAGE.dy);
++  if(S.wz!==1){ ctx.translate(W/2,H); ctx.scale(S.wz,S.wz); ctx.translate(-W/2,-H); }
++  if(S.cz!==1){ ctx.translate(W/2,GROUND); ctx.scale(S.cz,S.cz); ctx.translate(-W/2,-GROUND); }
++  const m=ctx.getTransform(); ctx.restore(); return m;
++}
+ function draw(){
+   RENDER.sync();
+   ctx.setTransform(dpr,0,0,dpr,0,0);
++  { const cut=DC.on&&DC.t<DCF.shEnd; document.body.classList.toggle('dccut',DC.on); if(DC.on) document.body.style.setProperty('--uia',cut?'0':String(clamp((DC.t-DCF.shEnd)/(DCF.total-DCF.shEnd),0,1)));
++    if(cut){ try{ DC.ML=dcLiveM(); }catch(e){ DC.ML=null; } ctx.clearRect(0,0,W,H); drawDeathCut(1); return; } }
+   ctx.clearRect(0,0,W,H);
+   let sx=0,sy=0;
+   if(S.shake.amp>0){ sx=(Math.random()*2-1)*S.shake.amp*ENV.shakeK; sy=(Math.random()*2-1)*S.shake.amp*.7*ENV.shakeK; }
+@@ -3859,6 +4081,7 @@ function draw(){
+   if(ENV.fogBack) drawFogBands(0);      // 캐릭터 뒤쪽 안개 (발밑 경계를 흐려 같은 바닥에 서 있게)
+ 
+   ctx.save(); if(S.cz!==1){ ctx.translate(W/2,GROUND); ctx.scale(S.cz,S.cz); ctx.translate(-W/2,-GROUND); }   // 전투 시야: 캐릭터군만 살짝 축소 (배경은 그대로)
++  if(!DC.on) DC.M=ctx.getTransform();
+   for(const a of passives().concat(acts())){ if(a.gone) continue; const p=a.def.poses[a.pose]; if(ENV.shadow) drawCastShadow(a); drawShadow(a.world(a.pose,[p.feetX,p.footY]).x,a.def.shadowW*a.def.size*(a.def.kind==='creature'?1.18:1),a.def.kind==='creature'?.9:.62); }
+   if(window.BT) BT.drawGround();      // 발밑 표시는 캐릭터 뒤(바닥)에 그림
+   drawResidues();                     // 크리쳐 잔류물: 지면 위 · 캐릭터/크리쳐 아래 (전투 판정과 무관한 표시물)
+@@ -3923,7 +4146,8 @@ function draw(){
+   applyWarp();
+   if(opt.warp && S.voice>.5) applyChroma((S.voice-.35)*1.5);      /* 04-M: 색수차는 정점 구간에만, 세기 절반 이하 */
+   if(window.BT){ let ua=BT.blackout>0?Math.max(0,1-BT.blackout*1.25):1; if(BT.hudFadeT) ua*=1-clamp((performance.now()-BT.hudFadeT)/450,0,1); document.body.classList.toggle('bo',BT.blackout>0); document.body.style.setProperty('--uia',ua);
+-    if(ua>.02){ ctx.save(); ctx.globalAlpha=ua; BT.drawHud(); ctx.restore(); } }      // 정식 HUD·개체 연동 UI는 그레인·비네트·왜곡·색수차 뒤에 그려 가독성을 지킴
++    if(ua>.02){ ctx.save(); ctx.globalAlpha=ua; BT.drawHud(); ctx.restore(); } }
++  if(DC.on&&DC.t>=DCF.shEnd) drawDeathCut(clamp(1-(DC.t-DCF.shEnd)/(DCF.total-DCF.shEnd),0,1));      // 정식 HUD·개체 연동 UI는 그레인·비네트·왜곡·색수차 뒤에 그려 가독성을 지킴
+ }
+ 
+ /* ================================================================== UI */
+@@ -4466,7 +4690,7 @@ function retDeathSnd(u){
+ function earlyDeath(u){      /* C6 VIS-12/23: 피격 유지 구간에서 곧바로 사망 자세로. 사망음은 기존과 같은 종류 */
+   if(u.deathDone) return;
+   if(u.team==='R'){ u.deathDone=true;
+-    const a=u.actor, st_=DEATH_STYLE(), x0=a.x; a.hold=null; a.charged=false; a.mark=null; a.anim={kind:'die',t:0,style:st_,dur:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,x0,snd:()=>retDeathSnd(u)}; stepActor0(a); return; }
++    const a=u.actor, st_=DEATH_STYLE(), x0=a.x; a.hold=null; a.charged=false; a.mark=null; a.anim={kind:'die',t:0,style:'dcut',dur:1e9,x0,snd:null}; stepActor0(a); return; }
+   u.deathDone=true;
+   const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k);
+   const a=u.actor, x0=a.x; a.hold=null; a.charged=false; a.mark=null; startCreatureDeath(u); a.anim.x0=x0; stepActor0(a);
+@@ -4494,7 +4718,7 @@ async function settleDeaths(){
+   await settledAnim(...dead);
+   dead.forEach(u=>{ if(u.deathDone) return;   /* 귀환자 사망음 — 완전 파쇄자는 완전 파쇄음 우선(시험: FR.deathMode 'priority'|'both') */
+     if(u.team==='C'){ const k=({faceless:'death_02',many:'death_02',reverser:'deep_growl',aggregate:'death_aggregate',hollow_hound:'death_02'})[u.kind]; if(k) SFX.play(k); }   /* 크리쳐 사망음 */
+-    u.deathDone=true; { const st_=u.team==='C'?'fade':DEATH_STYLE(); u.actor.anim={kind:'die',t:0,style:st_,dur:u.team==='C'?1300:(st_==='shatter'?1000:900)*DEATH_CFG.retMul,snd:u.team==='R'?()=>retDeathSnd(u):null};
++    u.deathDone=true; { const st_=u.team==='C'?'fade':DEATH_STYLE(); u.actor.anim=u.team==='R'?{kind:'die',t:0,style:'dcut',dur:1e9,snd:null}:{kind:'die',t:0,style:st_,dur:1300,snd:null};
+       if(u.team==='C'&&u.actor.def.poses.death&&u.actor.def.poses.residue) startCreatureDeath(u); }   /* 크리쳐: 깨짐 없이 천천히 사라짐 */ u.actor.hold=null; u.actor.charged=false; u.actor.mark=null; });
+   await aw(WT(()=>dead.every(u=>u.actor.gone)));
+   RA=RA.filter(id=>!unitOf('u_'+id).dead); CA=CA.filter(id=>!unitOf('u_'+id).dead); BT.posDirty=false; BT.dirty=true;
