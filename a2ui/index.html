@@ -6417,19 +6417,29 @@ function hudLeft(me,al){
 /* 행동 버튼 */
 function btnLayout(){ const P=panels().C, bh=Math.min(P.h-4,84), bw=bh*(A2.cv.btn.width/A2.cv.btn.height), pitch=P.w/6, y=P.y+(P.h-bh)/2; return SLOTS.map((s,i)=>({slot:s,x:P.x+pitch*i+(pitch-bw)/2,y,w:bw,h:bh})); }
 A2.btnLayout=btnLayout;
+A2.btnStyle=(new URLSearchParams(location.search).get('btn')||'a').toLowerCase();
 function drawBtn(me,r,st){
   const ik=A2.ic[ICON_OF[r.slot]], bw=r.w, bh=r.h, cx=r.x+bw/2, cy=r.y+bh/2+st.press; ctx.save(); ctx.globalAlpha=st.locked?UI_CFG.lockedAlpha:1;
   ctx.save(); ctx.globalAlpha*=.72; put2('btnD',r.x,r.y+st.press,bw,bh); ctx.restore();
   if(st.hv&&!st.off){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.06; put2('btnD',r.x,r.y+st.press,bw,bh); ctx.restore(); }
   // 아이콘: 버튼 안쪽에 비율 유지로 맞춤 (비활성 = 불투명도 약 30%)
   const fw=bw*.47, fh=bh*.44, s=Math.min(fw/ik.width,fh/ik.height), iw=ik.width*s, ih=ik.height*s;
-  ctx.save(); ctx.globalAlpha*=st.off?.30:.95; ctx.drawImage(shrinkTo(ik,'a2i'+r.slot,iw*dpr,ih*dpr),cx-iw/2,cy-ih/2,iw,ih); ctx.restore();
+  ctx.save(); ctx.globalAlpha*=st.off?.30:(st.sel?1:.95); ctx.drawImage(shrinkTo(ik,'a2i'+r.slot,iw*dpr,ih*dpr),cx-iw/2,cy-ih/2,iw,ih); ctx.restore();
   if(st.cd>0) A2T(String(st.cd),cx,cy+SZ.name*FS*.36+1,26,'#e3d6cc','center',3.2);       // 재사용 대기: 남은 턴 숫자만 중앙에
   // 선택·준비·호버 표시: 칸(팔각) 모양을 따라가는 구릿빛 테두리 + 검붉은 안쪽 빛
   { const oc=bw*.2, ox=r.x+bw*.06, oy=r.y+st.press+bh*.06, ow=bw*.88, oh=bh*.88, oct=()=>{ ctx.beginPath(); ctx.moveTo(ox+oc,oy); ctx.lineTo(ox+ow-oc,oy); ctx.lineTo(ox+ow,oy+oc); ctx.lineTo(ox+ow,oy+oh-oc); ctx.lineTo(ox+ow-oc,oy+oh); ctx.lineTo(ox+oc,oy+oh); ctx.lineTo(ox,oy+oh-oc); ctx.lineTo(ox,oy+oc); ctx.closePath(); };
     const br=.5+.5*Math.sin(S.fxClock*.0035);
-    if(st.sel){ oct(); const gr=ctx.createRadialGradient(cx,cy,bw*.1,cx,cy,bw*.62); gr.addColorStop(0,'rgba(120,28,34,.10)'); gr.addColorStop(1,'rgba(120,28,34,.42)'); ctx.fillStyle=gr; ctx.fill();
-      ctx.save(); ctx.shadowColor='rgba(120,34,40,.55)'; ctx.shadowBlur=6*RK; ctx.strokeStyle=`rgba(184,150,128,${.72+.2*br})`; ctx.lineWidth=1.7; oct(); ctx.stroke(); ctx.restore(); }
+    if(st.sel){ const V=A2.btnStyle, fl=.82+.18*Math.sin(S.fxClock*.0031)+(((Math.floor(S.fxClock/90)*2654435761)>>>0)%7===0?.06:0);
+      // 안쪽 얼룩: 가장자리에서 번지는 검붉은 빛 + 노이즈 질감
+      ctx.save(); oct(); ctx.clip(); const gr=ctx.createRadialGradient(cx,cy,bw*.05,cx,cy,bw*.66); gr.addColorStop(0,'rgba(70,14,18,0)'); gr.addColorStop(.6,'rgba(96,20,26,.30)'); gr.addColorStop(1,'rgba(128,30,36,.62)'); ctx.fillStyle=gr; ctx.fillRect(ox,oy,ow,oh); ctx.globalAlpha=.2; ctx.fillStyle=texPat(); ctx.fillRect(ox,oy,ow,oh); ctx.restore();
+      if(V==='b'){ // B: 분필처럼 떨리는 테두리 + 모서리 붉은 균열 파편
+        const pts=[[ox+oc,oy],[ox+ow-oc,oy],[ox+ow,oy+oc],[ox+ow,oy+oh-oc],[ox+ow-oc,oy+oh],[ox+oc,oy+oh],[ox,oy+oh-oc],[ox,oy+oc],[ox+oc,oy]].map(([x,y])=>({x,y}));
+        ctx.save(); ctx.globalAlpha=.9*fl; chalk(pts,'#a0605a',1.6,23+r.slot,{dash:false}); ctx.restore();
+        const c=A2.brkEnemy, L=bw*.36, sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brkbtn',cw*dpr,ch*dpr), dr=(x,y,fx,fy)=>{ ctx.save(); ctx.translate(x,y); ctx.scale(fx,fy); ctx.drawImage(im,0,0,cw,ch); ctx.restore(); };
+        ctx.save(); ctx.globalAlpha=.9*fl; ctx.shadowColor='rgba(200,56,64,.6)'; ctx.shadowBlur=4*RK; dr(ox-1,oy-1,1,1); dr(ox+ow+1,oy-1,-1,1); dr(ox-1,oy+oh+1,1,-1); dr(ox+ow+1,oy+oh+1,-1,-1); ctx.restore(); }
+      else { // A: 프레임 안쪽 선 자체가 검붉게 달아오름
+        ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineJoin='round'; oct(); ctx.strokeStyle=`rgba(150,34,40,${.55*fl})`; ctx.lineWidth=3.2; ctx.shadowColor='rgba(150,34,40,.7)'; ctx.shadowBlur=7*RK; ctx.stroke(); ctx.restore();
+        ctx.save(); oct(); ctx.strokeStyle=`rgba(196,120,108,${.62*fl})`; ctx.lineWidth=1; ctx.stroke(); ctx.restore(); } }
     else if(st.hv&&!st.off){ ctx.strokeStyle='rgba(170,140,120,.55)'; ctx.lineWidth=1.2; oct(); ctx.stroke(); }
     else if(st.ready){ ctx.strokeStyle=`rgba(170,140,120,${.18+.14*br})`; ctx.lineWidth=1.1; oct(); ctx.stroke(); }
     if(st.press>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; oct(); ctx.fillStyle='rgba(176,140,118,.22)'; ctx.fill(); ctx.restore(); } }
