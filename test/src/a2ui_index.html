@@ -6291,9 +6291,9 @@ T=function(txt,x,y,size,col,align,ow){
 /* ------------------------------------------------------------ 에셋 로딩 (원본 PNG 그대로, 유효 영역만 잘라 캔버스로 보관) */
 A2.load=async function(){
   await Promise.all(Object.entries(FILES).map(async([k,f])=>{
-    const im=await loadImg((k==='hud'?'../a2ui/user_assets/hud_frame_user':'../a2ui/assets/'+f)+'.png'); if(im.decode) await im.decode().catch(()=>{});
+    const im=await loadImg((k==='hud'?'../test/a2ui/user_assets/hud_frame_user':'../test/a2ui/assets/'+f)+'.png'); if(im.decode) await im.decode().catch(()=>{});
     const b=BB[k], c=document.createElement('canvas'); c.width=b[2]-b[0]; c.height=b[3]-b[1]; c.getContext('2d').drawImage(im,b[0],b[1],c.width,c.height,0,0,c.width,c.height); A2.cv[k]=c; }));
-  { const im=await loadImg('../a2ui/user_assets/hp_bar_plain.png'); if(im.decode) await im.decode().catch(()=>{}); const b=[16,245,2156,476], c=document.createElement('canvas'); c.width=b[2]-b[0]; c.height=b[3]-b[1]; c.getContext('2d').drawImage(im,b[0],b[1],c.width,c.height,0,0,c.width,c.height); A2.cv.hpb=c; }
+  { const im=await loadImg('../test/a2ui/user_assets/hp_bar_plain.png'); if(im.decode) await im.decode().catch(()=>{}); const b=[16,245,2156,476], c=document.createElement('canvas'); c.width=b[2]-b[0]; c.height=b[3]-b[1]; c.getContext('2d').drawImage(im,b[0],b[1],c.width,c.height,0,0,c.width,c.height); A2.cv.hpb=c; }
   A2.buildTints(); A2.ready=true; };
 function put2(k,x,y,w,h,al){ const c=A2.cv[k]; if(!c) return; const s=shrinkTo(c,'a2'+k,w*dpr,h*dpr); if(al!==undefined){ ctx.save(); ctx.globalAlpha*=al; ctx.drawImage(s,x,y,w,h); ctx.restore(); } else ctx.drawImage(s,x,y,w,h); }
 A2.put=put2;
