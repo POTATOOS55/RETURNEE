@@ -6313,7 +6313,7 @@ A2.buildTints=function(){
   A2.brkEnemy=A2.cv.brk; };
 
 /* ------------------------------------------------------------ 하단 HUD 프레임: 비율을 지킨 채 "빈 면"만 늘려 1280 폭에 맞춘다 */
-const HG={ x0:12, y0:583, h:132, w:1256 };
+const HG={ x0:12, y0:563, h:152, w:1256 };
 const HSRC=BB.hud;       // [12,211,2161,508]
 const SEG=[[12,160,0],[160,265,1.72],[265,395,0],[395,535,1.72],[535,660,0],[660,900,1.45],[900,1290,0],[1290,1480,1.45],[1480,1670,0],[1670,1980,1.9],[1980,2161,0]];
 const SK=HG.h/(HSRC[3]-HSRC[1]);
@@ -6381,7 +6381,7 @@ A2.fillTex=function(x,y,w,h,col){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h)
   ctx.restore(); };
 function fillGauge(G,frac,col,al,opt){ ctx.save(); ctx.globalAlpha*=al===undefined?1:al; const w=G.iw*clamp(frac,0,1); if(w>.4) A2.fillTex(G.ix,G.iy,w,G.ih,col);
   ctx.restore(); }
-function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#1c1612'; ctx.fillRect(0,HUDX.y0,W,HUDX.h); ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
+function drawBase(){ ctx.save(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.drawImage(hudFrame(),HG.x0,HG.y0,HG.w,HG.h); ctx.restore(); }
 
 function stageFlash(u){ const s=shStage(u.shatter), o=A2.st[u.uid]||(A2.st[u.uid]={s,t:-1e9}); if(s>o.s) o.t=BT.clock; o.s=s; return clamp(1-(BT.clock-o.t)/900,0,1); }
 function hudLeft(me,al){

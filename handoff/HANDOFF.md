@@ -65,7 +65,7 @@
 - 수정: 크리처·귀환자 외곽 흰 테두리 제거. 원인=B01 `popSrc`의 multiply fillRect + destination-in(반투명 가장자리 색이 밝게 남음) → 픽셀 단위 곱셈(getImageData)으로 교체. 커밋 2bb5501. 6개 배경·여러 프리셋 확인, 콘솔 오류 0, 엔진 PASS 23/FAIL 0.
 
 ## 5-2. 2026-12-19 하단 HUD 복귀
-- 사용자 결정: PC로 해보니 이상해서 하단 HUD를 **감독 제공 프레임(hud_frame_user) 적용 전 A2 상태**로 복귀. `test/src/a2ui_index.html`의 3곳만 변경: HUD 이미지를 원본 `ui_combat_hud_frame.png`로, `HG`를 y0 583/h 132로, `drawBase`에 바탕색 `#1c1612` 복원. 나머지 A2 변경(체력바 질감, 아이콘 톤다운, 대상 정보 탭, 화살표, 턴 슬롯 간격)은 유지. `hud_frame_user.png`는 파일만 남아 있고 쓰이지 않음.
+- 사용자 결정: PC로 해보니 이상해서 하단 HUD **이미지만** 감독 제공 프레임(hud_frame_user) 적용 전 원본(`ui_combat_hud_frame.png`)으로 복귀. 높이(152)와 바탕색 제거(HUD 뒤 바탕 없음)는 그 이후 수정이라 **유지**. 나머지 A2 변경도 유지. `hud_frame_user.png`는 파일만 남고 쓰이지 않음.
 - 전후 비교: `test/shots_b02/hud_before_after.png` (위=변경 전, 아래=변경 후).
 
 ## 6. 남은 일
