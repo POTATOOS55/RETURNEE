@@ -6880,8 +6880,8 @@ popSrc=function(a,key){
   /* 주변광 게인: 밝기 중립(휘도 1) 정규화 → 곱셈은 ≤1로만 쓰고 부족분은 brightness 로 보상 */
   const k=P.k*(kind==='creature'?.12:1)*(E.k===undefined?1:E.k), gm=P.amb.map(v=>1+(v-1)*k), lum=.2126*gm[0]+.7152*gm[1]+.0722*gm[2], gn=gm.map(v=>v/lum), mx=Math.max(...gn), mul=gn.map(v=>v/mx), comp=mx;
   g.filter=`brightness(${(Q.b*comp).toFixed(4)}) contrast(${Q.c}) saturate(${(Q.s*(E.sat||1)).toFixed(3)})`; g.drawImage(base,0,0); g.filter='none';
-  g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${mul.map(v=>Math.round(v*255)).join(',')})`; g.fillRect(0,0,cv.width,cv.height);
-  g.globalCompositeOperation='destination-in'; g.drawImage(base,0,0);
+  /* 주변광 곱셈: 픽셀 단위(알파 유지). multiply+fillRect 후 destination-in 방식은 반투명 가장자리 색이 밝게 남아 흰 테두리가 생김 */
+  { const im=g.getImageData(0,0,cv.width,cv.height), d=im.data, m0=mul[0],m1=mul[1],m2=mul[2]; for(let i=0;i<d.length;i+=4){ d[i]=d[i]*m0; d[i+1]=d[i+1]*m1; d[i+2]=d[i+2]*m2; } g.putImageData(im,0,0); }
   /* 빛 방향/접지: 알파 안쪽만(source-atop) */
   g.globalCompositeOperation='source-atop';
   const W=cv.width,H=cv.height, topA=P.top*(E.top===undefined?1:E.top), ft=P.foot*(E.foot===undefined?1:E.foot);
