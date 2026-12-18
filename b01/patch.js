@@ -7,12 +7,12 @@ const B01={ on:true, bg:null, log:[],
    * top: 위쪽 빛(머리·어깨 +) / foot: 발쪽 접지 어둠 / side: 측면광 {dir:+1 오른쪽에서, c:색, a:세기}
    * sh: 그림자 {dir:+1/-1 방향, len:길이, a:농도배율, sy:납작함, col:접촉그림자 색} */
   P:{
-    alley01:  { amb:[.96,1.00,1.06], k:.55, top:.035, foot:.10, side:null, sh:{dir:1,len:.30,a:.80,sy:.20,col:'6,6,8',cw:1.0} },
-    mech01:   { amb:[.97,1.03,1.02], k:.55, top:.04,  foot:.10, side:{dir:1,c:'150,170,160',a:.030}, sh:{dir:-1,len:.38,a:.88,sy:.20,col:'6,7,6',cw:1.0} },
-    street01: { amb:[1.06,1.00,.93], k:.70, top:.02,  foot:.09, side:{dir:1,c:'236,170,120',a:.050}, sh:{dir:-1,len:.55,a:.95,sy:.19,col:'10,6,4',cw:1.05} },
-    cell01:   { vig:{dx:30,sx:1.08}, amb:[.97,1.00,1.05], k:.60, top:.03,  foot:.09, side:{dir:1,c:'170,186,206',a:.050}, sh:{dir:-1,len:.50,a:.92,sy:.19,col:'6,6,9',cw:1.05} },
-    hall01:   { amb:[1.00,1.01,1.00], k:.40, top:.05,  foot:.08, side:null, sh:{dir:1,len:.18,a:.72,sy:.22,col:'8,7,6',cw:.95} },
-    parking01:{ vig:{dx:50,sx:1.12}, amb:[.95,1.02,1.04], k:.60, top:.05,  foot:.12, side:null, sh:{dir:1,len:.22,a:.85,sy:.21,col:'5,6,7',cw:1.0} }
+    alley01:  { amb:[.92,1.00,1.12], k:1.0, top:0.056, foot:0.15, side:null, sh:{dir:1,len:0.39,a:0.96,sy:.24,col:'6,6,8',cw:1.0} },
+    mech01:   { amb:[.94,1.06,1.04], k:1.0, top:0.064, foot:0.15, side:{dir:1,c:'150,170,160',a:0.060}, sh:{dir:-1,len:0.49,a:1.06,sy:.24,col:'6,7,6',cw:1.0} },
+    street01: { amb:[1.06,1.00,.92], k:1.0, top:0.032, foot:0.14, side:{dir:1,c:'236,170,120',a:0.060}, sh:{dir:-1,len:0.72,a:1.14,sy:.24,col:'10,6,4',cw:1.05} },
+    cell01:   { vig:{dx:30,sx:1.08}, amb:[.94,1.00,1.10], k:1.0, top:0.048, foot:0.14, side:{dir:1,c:'170,186,206',a:0.100}, sh:{dir:-1,len:0.65,a:1.10,sy:.24,col:'6,6,9',cw:1.05} },
+    hall01:   { amb:[1.00,1.02,1.00], k:1.0, top:0.080, foot:0.12, side:null, sh:{dir:1,len:0.23,a:0.86,sy:.24,col:'8,7,6',cw:.95} },
+    parking01:{ vig:{dx:50,sx:1.12}, amb:[.90,1.04,1.08], k:1.0, top:0.080, foot:0.18, side:null, sh:{dir:1,len:0.29,a:1.02,sy:.24,col:'5,6,7',cw:1.0} }
   },
   lock:{},
   EXC:{ /* 캐릭터별 예외: 공통 보정(밝기 고정)만으로는 배경 대비 밝기가 어긋나는 경우만. exp=스프라이트 평균 휘도 배율 */
