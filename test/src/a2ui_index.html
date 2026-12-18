@@ -2320,7 +2320,7 @@ let bgSrc=null, bgT=null, bgImgCanvas=null; const BGI_M=70;     // 배경 이미
  * 단일 대상 공격이 시작되면 공격자·대상 쪽으로 카메라를 이동·확대하고, 배경·비참가자를 흐리게/어둡게 한다. 공격이 끝나면 정확히 원래대로 복구한다.
  * - 캐릭터 이동은 Actor.cinDx(렌더 좌표 오프셋)만 쓴다. 엔진 데이터·레이아웃(def.baseX)·판정·순서·충전/CD 는 건드리지 않는다.
  * - 시간은 연출 시간(속도 설정 반영). 공격 타임라인에 추가 대기는 없다. */
-const CINV={ bigH:420, bigZ:1.16, bigMin:1.0, bigK:.0006, zoom:1.75, zMin:1.25, zMax:1.9, enter:130, exit:170, tau:42, gapMelee:340, gapReach:400, gapRange:680, zRange:.85, zMinRange:1.08, rangeBias:.22, gapClose:345, zClose:1.0, zMinClose:1.40, gapExtra:165, zMinMulti:1.0, multiPad:150, recoilZ:.92, recoilMs:360,
+const CINV={ bigH:420, bigZ:1.16, bigMin:1.0, bigK:.0006, zoom:1.75, zMin:1.25, zMax:1.9, enter:130, exit:170, tau:42, gapMelee:340, gapReach:400, gapRange:680, zRange:.85, zMinRange:1.08, gapArcher:600, zArcher:.95, zMinArcher:1.18, rangeBias:.22, gapClose:345, zClose:1.0, zMinClose:1.40, gapExtra:165, zMinMulti:1.0, multiPad:150, recoilZ:.92, recoilMs:360,
   npDim:.46, npBlurPx:4.2, npSat:.55, bgDim:{back:.42,ground:.36,fg:.36}, bgBlurPx:{back:5.5,ground:3,fg:4}, bgSat:.7, numK:1.5, numKBig:1.7, numTop:.17, numLow:.45, lz:{back:.965,ground:1,fg:1.05},
   radOn:true, rad:{down:4,blur:1.6,inner:.17,outer:.50,innerMulti:.26,outerMulti:.62,cy:.50,ky:1.9,dark:.5}, feet:.88, cLo:.45, topM:26, sideM:70, retreat:.25, rOut:90, rHold:100, rBack:150, rLead:40, edgeM:36 };
 const CIN={ on:false, u:0, e:0, z:1, zT:1.35, fx:W/2, fy:H/2, cx:W/2, cy:H*.46, tfx:W/2, tfy:H/2, tcx:W/2, tcy:H*.46, att:null, vic:null, set:new Set(), n:0, log:[], retreats:0, maxZ:1, ev:0 };
@@ -2380,7 +2380,7 @@ function cinBegin(aa,va,sup,extras){
     if(an.D.type==='charge'||an.D.type==='swing'||an.D.type==='lunge'||an.D.type==='revlunge'||an.D.type==='bite') an.dash=aa.computeDash(an.D,va);
     if(an.D.type==='reach'||an.D.armStretch) an.armTo=aa.computeArm(an.D,va);
     aa.cinDx=sA; va.cinDx=sV; CIN.att=aa; CIN.vic=va; CIN.reuse=(CIN.reuse||0)+1; if(CIN.log.length<400) CIN.log.push({reuse:aa.id+'>'+va.id,dash:an.dash!==undefined?Math.round(an.dash):undefined}); return true; }
-  const kind=cinMelee(an.D), closeR=(kind==='range'&&(aa.id==='researcher'||aa.id==='photographer')), maxGap=kind==='melee'?CINV.gapMelee:kind==='reach'?CINV.gapReach:(closeR?CINV.gapClose:CINV.gapRange);
+  const kind=cinMelee(an.D), closeR=(kind==='range'&&(aa.id==='researcher'||aa.id==='photographer')), archerCl=(kind==='range'&&aa.id==='archer'), maxGap=kind==='melee'?CINV.gapMelee:kind==='reach'?CINV.gapReach:(closeR?CINV.gapClose:archerCl?CINV.gapArcher:CINV.gapRange);
   const ax=aa.def.baseX+(aa.stepTo||0), vx=va.def.baseX+(va.stepTo||0), sgn=(vx>=ax)?1:-1, gap=Math.abs(vx-ax), g2=Math.min(gap,maxGap), kx=S.cz*S.wz||1;
   const X=x=>W/2+(x-W/2)*kx, Xi=X_=>W/2+(X_-W/2)/kx;
   let mid=(ax+vx)/2;
@@ -2389,8 +2389,8 @@ function cinBegin(aa,va,sup,extras){
   const exs=(extras||[]).filter(e=>e&&e!==aa&&e!==va&&!e.gone).sort((p,q)=>Math.abs(p.def.baseX+(p.stepTo||0)-vx)-Math.abs(q.def.baseX+(q.stepTo||0)-vx)), multi=exs.length>0;      // 04-G: 대상이 여럿(광역·다중)이면 전원을 한 구도에 모은다
   const fy=([aa,va].concat(exs).reduce((t,a)=>t+hp(a),0))/(2+exs.length), gy=spBase(0,GROUND).y, topY=Math.min.apply(null,[aa,va].concat(exs).map(tp)), my=Math.max(0,(BG?(BG.zoom-1)*H/2:0)-3), mx=Math.max(0,(BG?(BG.zoom-1)*W/2:0)-4);
   const cyFor=z=>{ const SVH=STAGE.h; let c=SVH*CINV.feet-(gy-fy)*z; c=clamp(c,SVH*CINV.cLo,SVH*.58); c=Math.max(c,SVH-z*(H+STAGE.dy+my-fy)); c=Math.min(c,z*(fy+my-STAGE.dy)); return c; };
-  const zMin=multi?CINV.zMinMulti:kind==='range'?(closeR?CINV.zMinClose:CINV.zMinRange):CINV.zMin;      // 원거리: 더 먼 구도(배율 ×0.85, 하한 108%)
-  let z=clamp((opt.cinZ||CINV.zoom)*(kind==='range'?(closeR?CINV.zClose:CINV.zRange):1),zMin,CINV.zMax), zl=z;
+  const zMin=multi?CINV.zMinMulti:kind==='range'?(closeR?CINV.zMinClose:archerCl?CINV.zMinArcher:CINV.zMinRange):CINV.zMin;      // 원거리: 더 먼 구도(배율 ×0.85, 하한 108%)
+  let z=clamp((opt.cinZ||CINV.zoom)*(kind==='range'?(closeR?CINV.zClose:archerCl?CINV.zArcher:CINV.zRange):1),zMin,CINV.zMax), zl=z;
   for(;zl>=zMin-1e-6;zl=Math.round((zl-.025)*1000)/1000){ const cy=cyFor(zl); if(cy+(topY-fy)*zl>=CINV.topM) break; }
   z=Math.max(zMin,Math.min(z,zl));
   { const hb=a=>{ const pp=a.def.poses&&a.def.poses.idle; return pp?pp.footY*a.k('idle'):0; }, hmax=Math.max.apply(null,[aa,va].concat(exs).map(hb));      // C6.1 VIS-30: 큰 크리처(집합체 등)는 주 실루엣이 잘리지 않도록 크기 기준 배율 보정
@@ -6590,19 +6590,20 @@ drawTopBar=function(){
   let ids=BT.order.filter(id=>unitOf(id)), extra=0;
   if(ids.length>CHIP_MAX){ const v=ids.filter(id=>!unitOf(id).dead); if(v.length<ids.length) ids=v; }
   if(ids.length>CHIP_MAX){ const ci=Math.max(0,ids.indexOf(BT.cur)), st=Math.min(ci,ids.length-CHIP_MAX); extra=ids.length-CHIP_MAX; ids=ids.slice(st,st+CHIP_MAX); }
+  const TA=(typeof CIN!=='undefined')?clamp(1-CIN.e*1.4,0,1):1; if(TA<=.01){ ctx.restore(); return; }      // 공격 클로즈업 중에는 턴 순서 칸을 페이드아웃, 끝나면 페이드인
   const orn=A2.cv.orn, ow=610, ox=8, oy=3;
   const rows=ids.length; const slh=SLOT_H, sl=slh*SLOT_SK, y0=oy+25, avail=ow-24; let x=ox+22;
-  ctx.globalAlpha=.95; put2('orn',ox,oy,ow,ow*(orn.height/orn.width)); ctx.globalAlpha=1;
+  ctx.globalAlpha=.95*TA; put2('orn',ox,oy,ow,ow*(orn.height/orn.width)); ctx.globalAlpha=TA;
   const lab=id=>dispName(unitOf(id)); let fs=SZ.order; const gap=-sl+5;
   const pad=sl+8, meas=()=>ids.map(id=>Math.max(78,Math.ceil(A2W(lab(id),fs)+pad*2)));
   let ws=meas(); while(fs>12&&ws.reduce((a,b)=>a+b,0)+gap*ids.length>avail){ fs-=.5; ws=meas(); }
   ids.forEach((id,i)=>{ const u=unitOf(id), done=BT.doneIds.includes(id), cur=BT.cur===id, w=ws[i];
-    ctx.globalAlpha=u.dead?.28:done?.42:1;
+    ctx.globalAlpha=(u.dead?.28:done?.42:1)*TA;
     ctx.drawImage(slotImg(w,slh),x,y0,w,slh);
     if(cur){ const P=slotPoly(x,y0,w,slh,1.5); ctx.beginPath(); P.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fillStyle='rgba(38,9,13,.6)'; ctx.fill(); ctx.save(); ctx.shadowColor='rgba(96,24,30,.3)'; ctx.shadowBlur=2*RK; ctx.strokeStyle='#762a30'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore(); }
     A2Fit(lab(id),x+w/2,y0+slh/2+fs*FS*.35,fs,10,w-pad*1.7,cur?'#cdc4b4':done?'#6a655d':'#99938a','center',2);
     if(u.dead){ ctx.strokeStyle='rgba(176,168,160,.7)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x+sl+4,y0+slh/2); ctx.lineTo(x+w-sl-4,y0+slh/2); ctx.stroke(); }
-    ctx.globalAlpha=1; x+=w+gap; });
+    ctx.globalAlpha=TA; x+=w+gap; });
   if(extra){ A2T('+'+extra,x+sl+6,y0+slh/2+fs*FS*.35,fs,'#b9b0a4','left',2); }
   if(BT.extra){ const en=(unitOf(BT.extra.to)||{}).name||'?', fn=(unitOf(BT.extra.from)||{}).name||'?'; A2T('↪ 양도 행동 — '+fn+' → '+en+' (정상 순서와 별개 · 충전 없음)',ox+6,y0+slh+17,SZ.order,'#e6c07a','left',2); }
   UIH.icons.push({x:ox,y:oy+14,w:ow,h:slh+16,tip:'턴 순서 (왼쪽부터 먼저 행동)'});
