@@ -52,25 +52,8 @@ creatureOffsets=function(){
       }
     }
   }
-  /* ---- 크리처: 크기 구분 없이 모든 이웃 쌍 검사(기존은 1칸×1칸만). 오른쪽 끝을 넘으면 왼쪽 이웃을 당겨 흡수 ---- */
-  const cs=BT.units.filter(u=>u.team==='C'&&!u.dead).sort((a,b)=>a.cell-b.cell);
-  const maxOv=()=>{ let mx=0; for(let i=0;i<cs.length-1;i++){ const A=B02.mask(cs[i].actor),B=B02.mask(cs[i+1].actor); if(!A||!B) continue; const xa=unitX(cs[i]), xb=unitX(cs[i+1]); mx=Math.max(mx,B02.cover(A,B,xb-xa,true)[0]); } return mx; };
-  let oldOff=null, oldMax=0; if(cs.length>1){ _cOff(); oldOff=cs.map(u=>u.offX||0); oldMax=maxOv(); cs.forEach(u=>{ u.offX=0; }); }
-  if(cs.length>1){
-    const ms=cs.map(u=>B02.mask(u.actor)); if(ms.every(Boolean)){
-      const bx=cs.map(u=>{ let x=0; for(let i=0;i<u.size;i++) x+=CRE_X[u.cell-1+i]; return x/u.size; });
-      const x=bx.slice(), sep=[]; for(let i=0;i<cs.length-1;i++){ const base=bx[i+1]-bx[i]; sep.push(B02.minSep(ms[i],ms[i+1],base,130,B02.T.cre,true)); }
-      for(let i=0;i<cs.length-1;i++) x[i+1]=Math.max(x[i+1],x[i]+sep[i]);
-      const lim=(i)=>B02.creRight-(ms[i].r+ms[i].x0)*B02.RES, last=cs.length-1;
-      if(x[last]>lim(last)){ x[last]=lim(last); for(let i=last-1;i>=0;i--) x[i]=Math.min(x[i],x[i+1]-sep[i]); }
-      const frontR=rs.length?RET_X[rs[0].slot-1]+(rs[0].offX||0)+((B02.mask(rs[0].actor)||{r:0,x0:0}).r+(B02.mask(rs[0].actor)||{x0:0}).x0)*B02.RES:-1e9;
-      for(let i=0;i<cs.length;i++){ const minX=frontR+B02.creGap-(ms[i].l+ms[i].x0)*B02.RES; if(x[i]<minX) x[i]=Math.min(minX,bx[i]); }
-      cs.forEach((u,i)=>{ u.offX=Math.max(-115,Math.min(115,Math.round(x[i]-bx[i]))); });
-      const newMax=maxOv();
-      if(newMax>oldMax-5){ cs.forEach((u,i)=>{ u.offX=oldOff[i]; }); log.creKept='기존 보정 유지(개선 폭 5%p 미만: '+oldMax.toFixed(1)+'→'+newMax.toFixed(1)+')'; }
-      else log.creMax=[+oldMax.toFixed(1),+newMax.toFixed(1)];
-      log.cre=cs.map(u=>[u.id,u.offX]);
-    }
-  }
+  /* ---- 크리처: 기존 겹침 보정(원본 creatureOffsets)을 그대로 사용. B02는 크리처 위치를 건드리지 않는다 ---- */
+  const cs=BT.units.filter(u=>u.team==='C'&&!u.dead);
+  if(cs.length>1){ _cOff(); log.cre=cs.map(u=>[u.id,u.offX||0]); log.creKept='원본 보정 그대로'; }
   B02.log=log;
 };
