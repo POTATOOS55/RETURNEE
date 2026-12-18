@@ -160,7 +160,7 @@ function hudLeft(me,al){
 /* 행동 버튼 */
 function btnLayout(){ const P=panels().C, bh=Math.min(P.h-4,84), bw=bh*(A2.cv.btn.width/A2.cv.btn.height), pitch=P.w/6, y=P.y+(P.h-bh)/2; return SLOTS.map((s,i)=>({slot:s,x:P.x+pitch*i+(pitch-bw)/2,y,w:bw,h:bh})); }
 A2.btnLayout=btnLayout;
-A2.btnStyle=(new URLSearchParams(location.search).get('btn')||'a').toLowerCase();
+A2.btnStyle=(new URLSearchParams(location.search).get('btn')||'b').toLowerCase();
 function drawBtn(me,r,st){
   const ik=A2.ic[ICON_OF[r.slot]], bw=r.w, bh=r.h, cx=r.x+bw/2, cy=r.y+bh/2+st.press; ctx.save(); ctx.globalAlpha=st.locked?UI_CFG.lockedAlpha:1;
   ctx.save(); ctx.globalAlpha*=.72; put2('btnD',r.x,r.y+st.press,bw,bh); ctx.restore();
@@ -175,14 +175,12 @@ function drawBtn(me,r,st){
     if(st.sel){ const V=A2.btnStyle, fl=.82+.18*Math.sin(S.fxClock*.0031)+(((Math.floor(S.fxClock/90)*2654435761)>>>0)%7===0?.06:0);
       // 안쪽 얼룩: 가장자리에서 번지는 검붉은 빛 + 노이즈 질감
       ctx.save(); oct(); ctx.clip(); const gr=ctx.createRadialGradient(cx,cy,bw*.05,cx,cy,bw*.66); gr.addColorStop(0,'rgba(70,14,18,0)'); gr.addColorStop(.6,'rgba(96,20,26,.30)'); gr.addColorStop(1,'rgba(128,30,36,.62)'); ctx.fillStyle=gr; ctx.fillRect(ox,oy,ow,oh); ctx.globalAlpha=.2; ctx.fillStyle=texPat(); ctx.fillRect(ox,oy,ow,oh); ctx.restore();
-      if(V==='b'){ // B: 분필처럼 떨리는 테두리 + 모서리 붉은 균열 파편
+      { // B안(확정): 분필처럼 떨리는 테두리 + 모서리 붉은 균열 파편
         const pts=[[ox+oc,oy],[ox+ow-oc,oy],[ox+ow,oy+oc],[ox+ow,oy+oh-oc],[ox+ow-oc,oy+oh],[ox+oc,oy+oh],[ox,oy+oh-oc],[ox,oy+oc],[ox+oc,oy]].map(([x,y])=>({x,y}));
         ctx.save(); ctx.globalAlpha=.9*fl; chalk(pts,'#a0605a',1.6,23+r.slot,{dash:false}); ctx.restore();
         const c=A2.brkEnemy, L=bw*.36, sc=L/Math.max(c.width,c.height), cw=c.width*sc, ch=c.height*sc, im=shrinkTo(c,'a2brkbtn',cw*dpr,ch*dpr), dr=(x,y,fx,fy)=>{ ctx.save(); ctx.translate(x,y); ctx.scale(fx,fy); ctx.drawImage(im,0,0,cw,ch); ctx.restore(); };
         ctx.save(); ctx.globalAlpha=.9*fl; ctx.shadowColor='rgba(200,56,64,.6)'; ctx.shadowBlur=4*RK; dr(ox-1,oy-1,1,1); dr(ox+ow+1,oy-1,-1,1); dr(ox-1,oy+oh+1,1,-1); dr(ox+ow+1,oy+oh+1,-1,-1); ctx.restore(); }
-      else { // A: 프레임 안쪽 선 자체가 검붉게 달아오름
-        ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineJoin='round'; oct(); ctx.strokeStyle=`rgba(150,34,40,${.55*fl})`; ctx.lineWidth=3.2; ctx.shadowColor='rgba(150,34,40,.7)'; ctx.shadowBlur=7*RK; ctx.stroke(); ctx.restore();
-        ctx.save(); oct(); ctx.strokeStyle=`rgba(196,120,108,${.62*fl})`; ctx.lineWidth=1; ctx.stroke(); ctx.restore(); } }
+      }
     else if(st.hv&&!st.off){ ctx.strokeStyle='rgba(170,140,120,.55)'; ctx.lineWidth=1.2; oct(); ctx.stroke(); }
     else if(st.ready){ ctx.strokeStyle=`rgba(170,140,120,${.18+.14*br})`; ctx.lineWidth=1.1; oct(); ctx.stroke(); }
     if(st.press>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; oct(); ctx.fillStyle='rgba(176,140,118,.22)'; ctx.fill(); ctx.restore(); } }
