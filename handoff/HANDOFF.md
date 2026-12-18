@@ -22,7 +22,7 @@
 ## 2. 현재 repo 상태 (최신 커밋)
 - `fbed0d4` B02: 크리처 배치는 원본 보정 그대로(귀환자 쪽 보정만 유지) ← 이 인수인계 직전 상태. 그 위에 `handoff/` 커밋이 추가됨.
 - `main/index.html` (1,017,244 B): **변경 없음, 비교 기준**. sha256 1eed4283…66db10.
-- `test/index.html` (1,104,463 B): 통합 시험 빌드(A2 UI + 사망 컷 + B01 + B02). sha256 9d10224f…291523. `test/build.py`가 `test/src/*`에서 생성:
+- `test/index.html` (1,104,463 B): 통합 시험 빌드(A2 UI + 사망 컷 + B01 + B02). sha256 ba307c34…(2026-12-19 수정 후). `test/build.py`가 `test/src/*`에서 생성:
   - `src/a2ui_index.html`(A2 UI 기반), `src/deathcut.diff`(사망 컷, main 대비 diff·헤더 hunk 제외), `src/b01_patch.js`(렌더링), `src/b02_patch.js`(배치).
   - 재빌드: `cd test && python3 build.py` (A2 마커 뒤의 IIFE 끝 `})();\n</script>` 직전에 b01→b02 패치를 삽입, `const X=RET_X[pl.slot];`를 `window.__B02rx`로 치환, 타이틀 "RETURNEE 0% — 통합 시험 빌드 (A2 UI + 사망 컷 + B01 렌더링)").
   - 에셋: `test/a2ui/assets`, `test/a2ui/user_assets`(hud_frame_user.png, hp_bar_plain.png), `test/deathcut/assets/blood`. 경로는 `../test/a2ui/…`, `../test/deathcut/…`. `<base href="../main/">`로 본편 에셋 공유. `swat/`은 A2 라운드 배너 소스라 **삭제 금지**.
@@ -59,6 +59,10 @@
 ## 5. Drive
 - 폴더 `v4.1_b01_전투렌더링개선_시험` id `1tAflrJn3wK5yZuHnl8qd6AKf_7KHeAhP` (부모 `1hFpDqM2sNLRsFfiITwThkmA5SDwsuykn`): B01_REPORT.md, b01_patch.js만 있음. 이전 `v4.0_a2ui_전투UI_시험` id `1YQxPNAYyoa_CE4nCa7oJrrX3n163G86g`.
 - Drive 커넥터는 약 64KB 한도라 index.html(≈1MB)은 못 올림 → **전체 원본은 GitHub repo가 정본**. 이 인수인계 문서·목록·검사 스크립트는 Drive에도 올림(가능한 만큼).
+
+## 5-1. 2026-12-19 결정·수정
+- 사용자 결정: B02 귀환자 보정은 시험 빌드에 **유지**(본편 적용만 보류), 소형 크리처는 추후 크기 조정 때 같이 다룸, A2 호버 툴팁은 **넣기로 함**(추가 사항 모아서 한꺼번에 요청 예정, 아직 미구현).
+- 수정: 크리처·귀환자 외곽 흰 테두리 제거. 원인=B01 `popSrc`의 multiply fillRect + destination-in(반투명 가장자리 색이 밝게 남음) → 픽셀 단위 곱셈(getImageData)으로 교체. 커밋 2bb5501. 6개 배경·여러 프리셋 확인, 콘솔 오류 0, 엔진 PASS 23/FAIL 0.
 
 ## 6. 남은 일
 1. 사용자가 귀환자 보정(B02)을 화면으로 확인 → 유지/제외 결정.
